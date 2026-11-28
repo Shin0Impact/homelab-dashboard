@@ -146,15 +146,28 @@ router.get("/services/hidden", authenticateToken, requireAdmin, async (req, res)
 
 // Writes: registering, editing, or removing a service entry is an
 // infrastructure change, so it's Admin-only, same as container start/stop.
+// Only these fields may be set from a request (no mass-assignment).
+function pickServiceFields(b = {}) {
+  const out = {};
+  for (const k of ["name", "category", "icon", "containerName", "url", "image", "stack"]) {
+    if (typeof b[k] === "string") out[k] = b[k].slice(0, 300);
+  }
+  if (b.port === null || (Number.isInteger(b.port) && b.port > 0 && b.port < 65536)) out.port = b.port;
+  for (const k of ["hidden", "is_favorite", "favorite", "online"]) {
+    if (typeof b[k] === "boolean") out[k] = b[k];
+  }
+  return out;
+}
+
 router.post("/services", authenticateToken, requireAdmin, (req, res) => {
   try {
     const custom = getCustomServices();
     const newService = {
-      id: req.body.id || `custom-${crypto.randomUUID()}`,
+      id: `custom-${crypto.randomUUID()}`,
       isCustom: true,
       online: true,
       hidden: false,
-      ...req.body,
+      ...pickServiceFields(req.body),
     };
 
     custom.push(newService);
@@ -170,7 +183,8 @@ router.put("/services/:id", authenticateToken, requireAdmin, async (req, res) =>
     let custom = getCustomServices();
     const { id } = req.params;
 
-    let containerName = req.body.containerName || "";
+    const fields = pickServiceFields(req.body);
+    let containerName = fields.containerName || "";
     if (!containerName) {
       try {
         const rawContainers = await docker.listContainers({ all: true });
@@ -186,7 +200,7 @@ router.put("/services/:id", authenticateToken, requireAdmin, async (req, res) =>
         s.id === id || (containerName && s.containerName === containerName),
     );
 
-    const updatedData = { id, containerName, ...req.body };
+    const updatedData = { id, ...fields, containerName };
 
     if (existingIndex > -1) {
       custom[existingIndex] = { ...custom[existingIndex], ...updatedData };

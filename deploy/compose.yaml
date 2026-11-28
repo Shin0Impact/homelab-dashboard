@@ -1,0 +1,36 @@
+# Dockge-style stack: /opt/stacks/homelab-dashboard/compose.yaml
+# Source lives in /opt/appdata/homelab-dashboard/src, data in .../data.
+services:
+  homelab-dashboard:
+    build:
+      context: /opt/appdata/homelab-dashboard/src
+    image: homelab-dashboard:local
+    container_name: homelab-dashboard
+    restart: unless-stopped
+    network_mode: host
+    user: "${PUID}:${PGID}"
+    group_add:
+      - "${DOCKER_GID}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      - NODE_ENV=production
+      - PORT=${PORT:-3333}
+      - STACKS_DIR=/opt/stacks
+      - SELF_STACK=homelab-dashboard
+      - FILE_ROOTS=/opt/appdata=App data,/mnt/4TB1=4TB Drive
+      - DISK_PATHS=/opt/stacks=System,/mnt/4TB1=4TB Drive
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock
+      - /usr/bin/tailscale:/usr/bin/tailscale:ro
+      - /opt/stacks:/opt/stacks
+      - /opt/appdata:/opt/appdata
+      - /mnt/4TB1:/mnt/4TB1
+      - /opt/appdata/homelab-dashboard/data:/app/server/data
+    labels:
+      - homepage.name=Homelab OS
+      - homepage.group=Infra
+      - homepage.href=http://10.0.0.224:3333

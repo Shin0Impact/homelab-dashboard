@@ -42,7 +42,8 @@ export function inferCategoryAndIcon(rawName, image = "") {
   }
 
   const dashboardIconBase =
-    "https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png";
+    process.env.ICON_BASE_URL ||
+    "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png";
 
   let category = "Infra";
   let fallbackIcon = "container";
@@ -50,7 +51,7 @@ export function inferCategoryAndIcon(rawName, image = "") {
   if (
     fullText.includes("open-webui") ||
     fullText.includes("ollama") ||
-    fullText.includes("ai")
+    /(^|[^a-z0-9])ai([^a-z0-9]|$)/.test(fullText)
   ) {
     category = "AI";
     fallbackIcon = "bot";
