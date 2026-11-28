@@ -97,6 +97,7 @@ export function Files({ isAdmin = false }) {
   }
 
   const rowItems = (e) => [
+    { header: e.name },
     { label: e.dir ? "Open folder" : "Preview", icon: e.dir ? Folder : FileIcon, disabled: !e.dir && !canPreview(e), onClick: () => (e.dir ? setCwd(join(e.name)) : setPreviewName(e.name)) },
     canEdit(e) && { label: "Edit", icon: FileEdit, onClick: () => setEditName(e.name) },
     { divider: true },

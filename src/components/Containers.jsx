@@ -40,6 +40,7 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
   }
 
   const containerItems = (s, online, url, working) => [
+    { header: s.name },
     url && { label: "Open", icon: ExternalLink, onClick: () => window.open(url, "_blank", "noopener") },
     { label: "Live logs", icon: ScrollText, disabled: !isAdmin, onClick: () => setLogs(s) },
     { label: "Terminal", icon: SquareTerminal, disabled: !isAdmin || !online, onClick: () => setShell(s) },

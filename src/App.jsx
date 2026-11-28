@@ -303,7 +303,7 @@ function AppShell() {
         </div>
       </main>
       </div>
-      <ContextMenuLayer onHome={() => goTo("dashboard")} onSearch={() => setPaletteOpen(true)} />
+      <ContextMenuLayer page={meta.title} onHome={() => goTo("dashboard")} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} services={services} isAdmin={isAdmin} onNavigate={goTo} />
     </div>
   )

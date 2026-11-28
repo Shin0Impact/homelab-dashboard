@@ -8,6 +8,7 @@ import { getLaunchUrl } from "../../lib/utils"
 export function ServiceTile({ service, isOnline, isLoading, onToggle, isAdmin }) {
   const url = getLaunchUrl(service)
   const ctx = useContextMenu(() => [
+    { header: service.name },
     url && { label: "Open in new tab", icon: ExternalLink, onClick: () => window.open(url, "_blank", "noopener") },
     url && { label: "Copy address", icon: Copy, onClick: () => copyText(url) },
     isAdmin && url && { divider: true },

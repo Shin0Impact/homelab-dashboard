@@ -68,6 +68,54 @@ function fieldItems(el) {
   ]
 }
 
+// The list row or card around the clicked point: a table row, list item, or an element
+// that looks like one of several identical siblings.
+function rowAround(target) {
+  let el = target
+  for (let i = 0; i < 8 && el && el !== document.body; i++, el = el.parentElement) {
+    if (el.matches?.("tr, li, [data-row]")) return el
+    const r = el.getBoundingClientRect()
+    if (r.height > 260) break
+    const kin = el.parentElement ? [...el.parentElement.children].filter((c) => c.tagName === el.tagName && c.className === el.className) : []
+    if (kin.length >= 2 && el.querySelector("button, a[href]")) return el
+  }
+  return null
+}
+
+// A panel, card or form around the point (anything that isn't the whole page).
+function panelAround(target) {
+  const el = target.closest?.("section, article, form, [role=dialog], [aria-label]:not(button):not(input):not(a):not(svg), .rounded-xl, .rounded-2xl")
+  if (!el) return null
+  const r = el.getBoundingClientRect()
+  return r.height > 700 || r.width > window.innerWidth * 0.98 && r.height > 500 ? null : el
+}
+
+const labelOf = (el) => (el.getAttribute("aria-label") || el.getAttribute("data-tip") || el.getAttribute("title") || el.textContent || "").replace(/\s+/g, " ").trim()
+
+// What you can do to this row: its own buttons and links, listed in the menu.
+function rowItems(row) {
+  const heading = row.querySelector("h1, h2, h3, h4")?.textContent?.trim()
+  const title = (row.getAttribute("data-label") || row.getAttribute("aria-label") || heading || row.innerText.split("\n").map((x) => x.trim()).find(Boolean) || "").slice(0, 60)
+  const seen = new Set()
+  const actions = []
+  for (const c of row.querySelectorAll("button, a[href]")) {
+    if (c.closest("[role=menu]")) continue
+    const label = labelOf(c).slice(0, 40)
+    if (!label || seen.has(label.toLowerCase())) continue
+    seen.add(label.toLowerCase())
+    actions.push({ label, disabled: c.disabled || c.getAttribute("aria-disabled") === "true", danger: /delete|remove|stop|trash|revoke/i.test(label), onClick: () => c.click() })
+    if (actions.length >= 10) break
+  }
+  const items = []
+  if (title) items.push({ header: title })
+  items.push(...actions)
+  if (title) {
+    if (actions.length) items.push({ divider: true })
+    items.push({ label: "Copy name", icon: Copy, onClick: () => copyText(title) })
+  }
+  return items
+}
+
 function Menu({ menu }) {
   const ref = useRef(null)
   const [pos, setPos] = useState({ x: menu.x, y: menu.y })
@@ -88,7 +136,7 @@ function Menu({ menu }) {
   }
 
   useEffect(() => {
-    const ok = menu.items.map((it, i) => (it.divider || it.disabled ? -1 : i)).filter((i) => i >= 0)
+    const ok = menu.items.map((it, i) => (it.divider || it.header || it.disabled ? -1 : i)).filter((i) => i >= 0)
     const down = (e) => { if (!ref.current?.contains(e.target)) closeMenu() }
     const key = (e) => {
       if (e.key === "Escape") { e.preventDefault(); closeMenu() }
@@ -124,7 +172,9 @@ function Menu({ menu }) {
       className="fixed z-[300] min-w-[200px] max-w-[300px] animate-[toast-in_0.12s_ease-out] select-none rounded-xl border border-border bg-popover/95 p-1.5 text-sm shadow-2xl backdrop-blur-2xl"
     >
       {menu.items.map((it, i) =>
-        it.divider ? (
+        it.header ? (
+          <div key={i} className="truncate px-3 pb-1.5 pt-1 text-xs font-medium text-muted-foreground">{it.header}</div>
+        ) : it.divider ? (
           <div key={i} className="my-1 h-px bg-border" role="separator" />
         ) : (
           <button
@@ -170,11 +220,11 @@ function TipBubble({ tip }) {
   )
 }
 
-export function ContextMenuLayer({ onHome, onSearch }) {
+export function ContextMenuLayer({ onHome, onSearch, page }) {
   const [menu, setMenu] = useState(current)
   const [tip, setTip] = useState(null)
   const actions = useRef({})
-  actions.current = { onHome, onSearch }
+  actions.current = { onHome, onSearch, page }
 
   useEffect(() => {
     subs.add(setMenu)
@@ -196,6 +246,17 @@ export function ContextMenuLayer({ onHome, onSearch }) {
       if (field) {
         field.focus()
         items = fieldItems(field)
+      } else if (rowAround(t) && !t.closest?.("a[href]")) {
+        items = rowItems(rowAround(t))
+      } else if (!t.closest?.("a[href]") && panelAround(t)) {
+        const panel = panelAround(t)
+        const ctl = t.closest?.("button")
+        items = rowItems(panel)
+        if (ctl && !ctl.closest("[role=menu]")) {
+          const name = labelOf(ctl).slice(0, 40)
+          if (name) items.unshift({ label: name, disabled: ctl.disabled, danger: /delete|remove|stop|trash|revoke/i.test(name), onClick: () => ctl.click() }, { divider: true })
+        }
+        items.push({ divider: true }, { label: "Home", icon: Home, onClick: () => actions.current.onHome?.() }, { label: "Search", icon: Search, hint: "Ctrl K", onClick: () => actions.current.onSearch?.() }, { label: "Refresh page", icon: RefreshCw, onClick: () => window.location.reload() })
       } else {
         const a = t.closest?.("a[href]")
         const sel = window.getSelection?.().toString().trim()
@@ -203,6 +264,7 @@ export function ContextMenuLayer({ onHome, onSearch }) {
         if (a) items.push({ label: "Open link in new tab", icon: ExternalLink, onClick: () => window.open(a.href, "_blank", "noopener") }, { label: "Copy link address", icon: LinkIcon, onClick: () => copyText(a.href) })
         if (sel) items.push({ label: "Copy", icon: Copy, onClick: () => copyText(sel) })
         if (items.length) items.push({ divider: true })
+        if (!items.length && actions.current.page) items.push({ header: actions.current.page })
         items.push(
           { label: "Home", icon: Home, onClick: () => actions.current.onHome?.() },
           { label: "Search", icon: Search, hint: "Ctrl K", onClick: () => actions.current.onSearch?.() },
