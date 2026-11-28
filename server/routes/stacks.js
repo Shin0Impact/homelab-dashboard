@@ -246,6 +246,34 @@ router.put("/:name", authenticateToken, requireAdmin, async (req, res) => {
   res.end();
 });
 
+// ---- live logs for the whole stack ----------------------------------------
+async function resolveStackDir(name) {
+  let dir = stackDir(name);
+  if (dir && fs.existsSync(dir) && findComposeFile(dir)) return dir;
+  const info = (await projectStatus()).get(name);
+  if (NAME_RE.test(name) && info?.workingDir && fs.existsSync(info.workingDir)) return info.workingDir;
+  return null;
+}
+
+router.get("/:name/logs", authenticateToken, requireAdmin, async (req, res) => {
+  const { name } = req.params;
+  const dir = await resolveStackDir(name);
+  if (!dir) return res.status(404).json({ message: "Stack not found" });
+  const tail = Math.min(Math.max(parseInt(req.query.tail, 10) || 200, 10), 2000);
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("X-Accel-Buffering", "no");
+  const child = spawn("docker", ["compose", "-p", name, "logs", "-f", "--tail", String(tail), "--no-color", "--timestamps"], {
+    cwd: dir,
+    env: { ...process.env, COMPOSE_ANSI: "never", NO_COLOR: "1" },
+  });
+  child.stdout.on("data", (d) => res.write(d));
+  child.stderr.on("data", (d) => res.write(d));
+  child.on("error", (e) => { res.write(`\n[error] ${e.message}\n`); res.end(); });
+  child.on("close", () => res.end());
+  res.on("close", () => child.kill("SIGTERM")); // viewer closed the pane
+});
+
 // ---- actions (streamed output) ----------------------------------------
 router.post("/:name/:action", authenticateToken, requireAdmin, async (req, res) => {
   const { name, action } = req.params;

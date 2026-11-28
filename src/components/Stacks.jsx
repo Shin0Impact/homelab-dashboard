@@ -4,6 +4,7 @@ import {
   AlertCircle, X, Save, Loader2, Rocket, Terminal,
 } from "lucide-react"
 import { authFetch, streamFetch } from "../lib/api"
+import { dockerRunToCompose } from "../lib/dockerRun"
 import { useToast } from "./Toast"
 import { useConfirm } from "./ConfirmDialog"
 
@@ -70,6 +71,9 @@ export function Stacks({ onRefresh, isAdmin = true }) {
 
   const [editor, setEditor] = useState(null) // { name, isNew, tab, compose, env, loading }
   const [saving, setSaving] = useState(false)
+  const [logs, setLogs] = useState({ name: null, text: "", live: false })
+  const logAbort = useRef(null)
+  const [runImport, setRunImport] = useState(null) // null = closed, string = text in the box
   const [editorOutput, setEditorOutput] = useState("")
 
   const load = useCallback(async () => {
@@ -95,6 +99,51 @@ export function Stacks({ onRefresh, isAdmin = true }) {
   const afterChange = async () => {
     await load()
     if (onRefresh) onRefresh()
+  }
+
+  const closeLogs = useCallback(() => {
+    logAbort.current?.abort()
+    logAbort.current = null
+    setLogs({ name: null, text: "", live: false })
+  }, [])
+  useEffect(() => () => logAbort.current?.abort(), [])
+  useEffect(() => { if (!editor) setRunImport(null) }, [editor])
+
+  const openLogs = async (name) => {
+    logAbort.current?.abort()
+    const ctrl = new AbortController()
+    logAbort.current = ctrl
+    setLogs({ name, text: "", live: true })
+    try {
+      const res = await authFetch(`/api/stacks/${encodeURIComponent(name)}/logs?tail=300`, { signal: ctrl.signal })
+      if (!res.ok || !res.body) {
+        const j = await res.json().catch(() => ({}))
+        throw new Error(j.message || "Could not open logs")
+      }
+      const reader = res.body.getReader()
+      const dec = new TextDecoder()
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        setLogs((l) => (l.name === name ? { ...l, text: (l.text + dec.decode(value, { stream: true })).slice(-200000) } : l))
+      }
+    } catch (err) {
+      if (err.name !== "AbortError") setLogs((l) => (l.name === name ? { ...l, text: l.text + `\n[${err.message}]\n` } : l))
+    } finally {
+      if (logAbort.current === ctrl) setLogs((l) => ({ ...l, live: false }))
+    }
+  }
+
+  const importRun = () => {
+    try {
+      const { yaml, name, warnings } = dockerRunToCompose(runImport)
+      setEditor((ed) => ({ ...ed, tab: "compose", compose: yaml, name: ed.isNew && !ed.name ? name : ed.name }))
+      setRunImport(null)
+      if (warnings.length) toast.error(warnings.join(" "))
+      else toast.success("Converted. Check the result, then deploy.")
+    } catch (err) {
+      toast.error(err.message)
+    }
   }
 
   const runAction = async (name, action) => {
@@ -269,6 +318,7 @@ export function Stacks({ onRefresh, isAdmin = true }) {
                   {s.managed && (
                     <ActionButton icon={FileCode} label={isAdmin ? "Edit" : "View"} onClick={() => openEditor(s.name)} disabled={!isAdmin} />
                   )}
+                  <ActionButton icon={Terminal} label="Logs" disabled={!isAdmin || s.state === "inactive"} onClick={() => (logs.name === s.name ? closeLogs() : openLogs(s.name))} />
                   <ActionButton icon={Play} label="Start" tone="green" disabled={!isAdmin || s.isSelf} onClick={() => runAction(s.name, s.state === "inactive" ? "up" : "start")} />
                   <ActionButton icon={Square} label="Stop" disabled={!isAdmin || s.isSelf || s.state === "inactive"} onClick={() => runAction(s.name, "stop")} />
                   <ActionButton icon={RotateCw} label="Restart" disabled={!isAdmin || s.isSelf || s.state === "inactive"} onClick={() => runAction(s.name, "restart")} />
@@ -280,6 +330,15 @@ export function Stacks({ onRefresh, isAdmin = true }) {
                 </div>
               </div>
               {showOut && <OutputPane text={output.text} running={output.running} />}
+              {logs.name === s.name && (
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                    <span>{logs.live ? "Live logs, newest at the bottom" : "Log stream ended"}</span>
+                    <button onClick={closeLogs} className="hover:text-foreground">Close logs</button>
+                  </div>
+                  <OutputPane text={logs.text || (logs.live ? "" : "No log output.")} running={logs.live} />
+                </div>
+              )}
             </div>
           )
         })}
@@ -327,6 +386,27 @@ export function Stacks({ onRefresh, isAdmin = true }) {
                 </button>
               ))}
             </div>
+
+            {editor.tab === "compose" && !editor.loading && (
+              runImport === null ? (
+                <button onClick={() => setRunImport("")} className="self-start text-xs text-primary hover:underline">Start from a docker run command</button>
+              ) : (
+                <div className="space-y-2 rounded-xl border border-border p-3">
+                  <textarea
+                    autoFocus
+                    value={runImport}
+                    onChange={(e) => setRunImport(e.target.value)}
+                    placeholder="Paste a docker run command, for example: docker run -d --name app -p 8080:80 nginx"
+                    className="h-24 w-full resize-none rounded-lg border border-border bg-input/40 p-2 font-mono text-xs outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                  <div className="flex gap-2">
+                    <button onClick={importRun} disabled={!runImport.trim()} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">Convert to compose</button>
+                    <button onClick={() => setRunImport(null)} className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">Cancel</button>
+                  </div>
+                  {editor.compose.trim() && <p className="text-[11px] text-muted-foreground">This replaces what is in the editor now.</p>}
+                </div>
+              )
+            )}
 
             {editor.loading ? (
               <div className="flex h-64 items-center justify-center text-muted-foreground">
