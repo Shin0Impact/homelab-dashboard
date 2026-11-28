@@ -74,7 +74,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false }) {
       <section className="space-y-4" aria-label="Favorite services">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Favorites</h2>
-          <label className="flex w-full max-w-xs items-center gap-2 border border-border bg-card px-3 py-1.5 text-sm">
+          <label className="flex w-full max-w-xs items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <input
               value={query}
@@ -87,7 +87,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false }) {
         </div>
 
         {Object.keys(groups).length === 0 ? (
-          <p className="border border-dashed border-border p-6 text-sm text-muted-foreground">
+          <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
             {services.some((s) => s.is_favorite || s.favorite)
               ? "No favorites match that filter."
               : "No favorites yet. Open Services and star the containers you want here."}
@@ -95,7 +95,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false }) {
         ) : (
           Object.entries(groups).map(([category, list]) => (
             <div key={category} className="space-y-2">
-              <h3 className="text-sm font-medium text-muted-foreground">{category}</h3>
+              <h3 className="pt-2 text-sm font-medium text-muted-foreground">{category}</h3>
               <div className="grid grid-cols-1 gap-2 min-[520px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                 {list.map((s) => (
                   <ServiceTile key={s.id} service={s} isOnline={isOnlineFn(s)} isLoading={!!loadingMap[s.id]} onToggle={toggle} isAdmin={isAdmin} />

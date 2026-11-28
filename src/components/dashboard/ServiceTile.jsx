@@ -9,15 +9,15 @@ export function ServiceTile({ service, isOnline, isLoading, onToggle, isAdmin })
   const sub = service.port ? `port ${service.port}` : service.image?.split("/").pop() || ""
 
   return (
-    <div className="group relative flex items-center gap-3 border border-border bg-card px-3 py-2.5 transition-colors hover:bg-secondary/60">
+    <div className="group relative flex items-center gap-3.5 rounded-xl border border-border bg-card px-4 py-3.5 transition-colors hover:border-primary/50 hover:bg-secondary/50">
       {url && (
         <a href={url} target="_blank" rel="noreferrer" className="absolute inset-0" aria-label={`Open ${service.name}`} />
       )}
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-secondary">
-        <ServiceIcon service={service} className="h-5 w-5" />
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary">
+        <ServiceIcon service={service} className="h-6 w-6" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium leading-tight">{service.name}</p>
+        <p className="truncate text-[15px] font-medium leading-tight">{service.name}</p>
         <p className="truncate text-xs text-muted-foreground">{url ? sub : "no web port"}</p>
       </div>
       <StatusDot online={isOnline} />

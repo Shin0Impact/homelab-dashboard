@@ -45,7 +45,7 @@ export function Topbar({ title, subtitle }) {
 
 function Wordmark() {
   return (
-    <span className="num text-xl font-semibold leading-none tracking-wide">
+    <span className="text-xl font-semibold leading-none">
       Homelab<span className="text-primary"> OS</span>
     </span>
   )
@@ -63,10 +63,10 @@ export function Sidebar({ user, current, onNavigate, onLogout }) {
       <button
         onClick={() => onSelect(item.key)}
         aria-current={active ? "page" : undefined}
-        className={`flex w-full items-center gap-3 border-l-2 px-4 py-2 text-left text-[15px] transition-colors ${
+        className={`flex w-[calc(100%-1rem)] items-center gap-3 mx-2 rounded-lg px-3 py-2 text-left text-[15px] transition-colors ${
           active
-            ? "border-primary bg-secondary text-foreground"
-            : "border-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+            ? "bg-secondary text-foreground"
+            : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
         }`}
       >
         <Icon className={`h-4 w-4 ${active ? "text-primary" : ""}`} />
@@ -140,7 +140,7 @@ export function Sidebar({ user, current, onNavigate, onLogout }) {
       {/* Desktop sidebar */}
       <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-sidebar md:flex">
         <div className="px-4 pb-5 pt-5"><Wordmark /></div>
-        <nav className="flex-1 space-y-px" aria-label="Main">
+        <nav className="flex-1 space-y-0.5" aria-label="Main">
           {NAV.map((item) => <NavButton key={item.key} item={item} onSelect={onNavigate} />)}
         </nav>
         <div className="space-y-1 border-t border-border p-4 text-sm">
