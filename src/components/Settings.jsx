@@ -6,12 +6,20 @@ import { AppearanceSettings } from "./settings/AppearanceSettings"
 import { UserSettings } from "./settings/UserSettings"
 import { BackupSettings } from "./settings/BackupSettings"
 import { NotificationSettings } from "./settings/NotificationSettings"
+import { Maintenance } from "./Maintenance"
 import { authFetch, getToken } from "../lib/api"
 
-export function Settings({ isAdmin = true }) {
+export function Settings({ isAdmin = true, scrollTo = null, maintenanceTab = null }) {
   const dispatch = useDispatch()
   const { categories, theme, refresh } = useSelector((state) => state.settings)
   const token = getToken()
+
+  // "Check for updates" and friends open Settings scrolled to the Maintenance section.
+  useEffect(() => {
+    if (!scrollTo) return
+    const t = setTimeout(() => document.getElementById(scrollTo)?.scrollIntoView({ behavior: "smooth", block: "start" }), 150)
+    return () => clearTimeout(t)
+  }, [scrollTo, maintenanceTab])
 
   useEffect(() => {
     async function loadBackendSettings() {
@@ -48,12 +56,21 @@ export function Settings({ isAdmin = true }) {
   }, [categories, theme, refresh, token, isAdmin])
 
   return (
-    <div className="grid max-w-4xl grid-cols-1 gap-6 p-8 lg:grid-cols-2">
+    <div className="grid max-w-5xl grid-cols-1 gap-6 p-4 sm:p-8 lg:grid-cols-2">
       <CategoriesSettings isAdmin={isAdmin} />
       <AppearanceSettings />
       <UserSettings token={token} isAdmin={isAdmin} />
       <BackupSettings isAdmin={isAdmin} />
       <div className="lg:col-span-2"><NotificationSettings isAdmin={isAdmin} /></div>
+      {isAdmin && (
+        <section id="maintenance" className="scroll-mt-4 space-y-4 lg:col-span-2" aria-label="Maintenance">
+          <div>
+            <h2 className="text-xl font-bold tracking-tight">Maintenance</h2>
+            <p className="text-sm text-muted-foreground">Updates, backups, schedules and activity</p>
+          </div>
+          <Maintenance key={maintenanceTab || "default"} isAdmin={isAdmin} initialTab={maintenanceTab} embedded />
+        </section>
+      )}
     </div>
   )
 }

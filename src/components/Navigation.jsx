@@ -2,7 +2,7 @@ import React, { useState, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   LayoutDashboard, Sliders, Layers, Activity, Settings as SettingsIcon,
-  LogOut, Box, Store, FolderOpen, MoreHorizontal, X, Wrench, Network, Search,
+  LogOut, Box, Store, FolderOpen, MoreHorizontal, X, Network, Search,
 } from "lucide-react"
 import { StatusDot as Led } from "./UIHelpers"
 
@@ -13,7 +13,6 @@ export const NAV = [
   { key: "apps", label: "App Store", icon: Store, group: "Apps" },
   { key: "files", label: "Files", icon: FolderOpen, group: "Apps" },
   { key: "manage", label: "Services", icon: Sliders, group: "Apps" },
-  { key: "maintenance", label: "Maintenance", icon: Wrench, group: "System" },
   { key: "network", label: "Network", icon: Network, group: "System" },
   { key: "metrics", label: "Metrics", icon: Activity, group: "System" },
   { key: "settings", label: "Settings", icon: SettingsIcon, group: "System" },
@@ -57,7 +56,8 @@ function Wordmark() {
   )
 }
 
-export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
+export function Sidebar({ user, current: page, onNavigate, onLogout, onSearch }) {
+  const current = page === "maintenance" ? "settings" : page // Maintenance lives at the bottom of Settings
   const [moreOpen, setMoreOpen] = useState(false)
   const name = user?.username || "admin"
   const conn = useMemo(connectionLabel, [])

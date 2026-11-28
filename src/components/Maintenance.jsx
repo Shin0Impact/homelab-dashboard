@@ -11,11 +11,11 @@ const TABS = [
   { key: "activity", label: "Activity" },
 ]
 
-export function Maintenance({ isAdmin, initialTab }) {
+export function Maintenance({ isAdmin, initialTab, embedded = false }) {
   const [tab, setTab] = useState(TABS.some((t) => t.key === initialTab) ? initialTab : "updates")
   if (!isAdmin) return <p className="p-8 text-sm text-muted-foreground">Maintenance needs an Admin account.</p>
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6 md:p-8">
+    <div className={embedded ? "space-y-5" : "mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6 md:p-8"}>
       <div className="flex gap-1 border-b border-border" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}

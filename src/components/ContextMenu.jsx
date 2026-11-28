@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { Copy, Scissors, ClipboardPaste, TextSelect, ExternalLink, Link as LinkIcon, Home, Search, RefreshCw } from "lucide-react"
+import { Copy, Scissors, ClipboardPaste, TextSelect, ExternalLink, Link as LinkIcon, Home, Search, RefreshCw, Trash2, Pencil, Play, Square, RotateCw, ScrollText, Download, Plus, Eye, EyeOff, Star, Save, KeyRound, ArrowDownToLine, SquareTerminal } from "lucide-react"
 
 // Everything the browser would show natively is replaced here: the right-click /
 // long-press menu and the hover / tap tooltips. Pages add their own menus with
@@ -73,6 +73,7 @@ function fieldItems(el) {
 function rowAround(target) {
   let el = target
   for (let i = 0; i < 8 && el && el !== document.body; i++, el = el.parentElement) {
+    if (el.matches?.("tr") && el.closest("thead")) return null
     if (el.matches?.("tr, li, [data-row]")) return el
     const r = el.getBoundingClientRect()
     if (r.height > 260) break
@@ -90,20 +91,40 @@ function panelAround(target) {
   return r.height > 700 || r.width > window.innerWidth * 0.98 && r.height > 500 ? null : el
 }
 
-const labelOf = (el) => (el.getAttribute("aria-label") || el.getAttribute("data-tip") || el.getAttribute("title") || el.textContent || "").replace(/\s+/g, " ").trim()
+// Picks an icon for a generated action from its name.
+const ICONS = [
+  [/delete|remove|trash|revoke/i, Trash2], [/edit|rename|password/i, Pencil], [/restart|reload|retry/i, RotateCw],
+  [/stop|pause|disable|down\b/i, Square], [/start|run|resume|enable/i, Play], [/log/i, ScrollText], [/terminal|shell|console/i, SquareTerminal],
+  [/update|upgrade|pull/i, ArrowDownToLine], [/download|export|backup/i, Download], [/add|new|create|install/i, Plus],
+  [/hide/i, EyeOff], [/show|view|open|preview/i, Eye], [/favou?rite|pin|star/i, Star], [/save|apply/i, Save], [/key|token/i, KeyRound],
+  [/check|scan|refresh|sync/i, RefreshCw], [/copy/i, Copy], [/link|visit/i, ExternalLink],
+]
+const iconFor = (label) => ICONS.find(([re]) => re.test(label))?.[1]
+
+const labelOf = (el) => {
+  const named = el.getAttribute("aria-label") || el.getAttribute("data-tip") || el.getAttribute("title")
+  if (named) return named.replace(/\s+/g, " ").trim()
+  const first = (el.innerText || el.textContent || "").split("\n").map((x) => x.trim()).find(Boolean) || ""
+  return first
+}
 
 // What you can do to this row: its own buttons and links, listed in the menu.
-function rowItems(row) {
+function rowItems(row, fallbackTitle = "") {
   const heading = row.querySelector("h1, h2, h3, h4")?.textContent?.trim()
-  const title = (row.getAttribute("data-label") || row.getAttribute("aria-label") || heading || row.innerText.split("\n").map((x) => x.trim()).find(Boolean) || "").slice(0, 60)
+  const firstLine = row.innerText.split("\n").map((x) => x.trim()).find(Boolean) || ""
+  // A panel with no heading would otherwise be titled by its first line (often a table's column names).
+  const guess = fallbackTitle && (firstLine.includes("\t") || firstLine.length > 50) ? fallbackTitle : firstLine
+  const title = (row.getAttribute("data-label") || row.getAttribute("aria-label") || heading || guess || "").slice(0, 60)
   const seen = new Set()
   const actions = []
   for (const c of row.querySelectorAll("button, a[href]")) {
     if (c.closest("[role=menu]")) continue
+    const inner = c.closest("tr, li, [data-row]")
+    if (inner && inner !== row && row.contains(inner)) continue // that row's own actions
     const label = labelOf(c).slice(0, 40)
     if (!label || seen.has(label.toLowerCase())) continue
     seen.add(label.toLowerCase())
-    actions.push({ label, disabled: c.disabled || c.getAttribute("aria-disabled") === "true", danger: /delete|remove|stop|trash|revoke/i.test(label), onClick: () => c.click() })
+    actions.push({ icon: iconFor(label), label, disabled: c.disabled || c.getAttribute("aria-disabled") === "true", danger: /delete|remove|stop|trash|revoke/i.test(label), onClick: () => c.click() })
     if (actions.length >= 10) break
   }
   const items = []
@@ -220,11 +241,11 @@ function TipBubble({ tip }) {
   )
 }
 
-export function ContextMenuLayer({ onHome, onSearch, page }) {
+export function ContextMenuLayer({ onHome, onSearch, page, atHome }) {
   const [menu, setMenu] = useState(current)
   const [tip, setTip] = useState(null)
   const actions = useRef({})
-  actions.current = { onHome, onSearch, page }
+  actions.current = { onHome, onSearch, page, atHome }
 
   useEffect(() => {
     subs.add(setMenu)
@@ -235,6 +256,11 @@ export function ContextMenuLayer({ onHome, onSearch, page }) {
   useEffect(() => {
     let seenAt = 0
     let press = null
+    const navItems = () => [
+      !actions.current.atHome && { label: "Home", icon: Home, onClick: () => actions.current.onHome?.() },
+      { label: "Search", icon: Search, hint: "Ctrl K", onClick: () => actions.current.onSearch?.() },
+      { label: "Refresh page", icon: RefreshCw, onClick: () => window.location.reload() },
+    ].filter(Boolean)
     const onCtx = (e) => {
       seenAt = Date.now()
       if (e.defaultPrevented) return // a page already opened its own menu
@@ -248,15 +274,17 @@ export function ContextMenuLayer({ onHome, onSearch, page }) {
         items = fieldItems(field)
       } else if (rowAround(t) && !t.closest?.("a[href]")) {
         items = rowItems(rowAround(t))
-      } else if (!t.closest?.("a[href]") && panelAround(t)) {
+      } else if (!t.closest?.("a[href]") && (panelAround(t) || t.closest?.("button"))) {
         const panel = panelAround(t)
         const ctl = t.closest?.("button")
-        items = rowItems(panel)
-        if (ctl && !ctl.closest("[role=menu]")) {
-          const name = labelOf(ctl).slice(0, 40)
-          if (name) items.unshift({ label: name, disabled: ctl.disabled, danger: /delete|remove|stop|trash|revoke/i.test(name), onClick: () => ctl.click() }, { divider: true })
+        items = panel ? rowItems(panel, actions.current.page || "") : [{ header: actions.current.page || "" }]
+        const name = ctl && !ctl.closest("[role=menu]") ? labelOf(ctl).slice(0, 40) : ""
+        if (name && items[0]?.header === name) items.shift() // the header would just repeat the button
+        if (name && !items.some((i) => i.label === name)) {
+          const at = items.findIndex((i) => !i.header)
+          items.splice(at < 0 ? items.length : at, 0, { icon: iconFor(name), label: name, disabled: ctl.disabled, danger: /delete|remove|stop|trash|revoke/i.test(name), onClick: () => ctl.click() })
         }
-        items.push({ divider: true }, { label: "Home", icon: Home, onClick: () => actions.current.onHome?.() }, { label: "Search", icon: Search, hint: "Ctrl K", onClick: () => actions.current.onSearch?.() }, { label: "Refresh page", icon: RefreshCw, onClick: () => window.location.reload() })
+        items.push({ divider: true }, ...navItems())
       } else {
         const a = t.closest?.("a[href]")
         const sel = window.getSelection?.().toString().trim()
@@ -265,11 +293,7 @@ export function ContextMenuLayer({ onHome, onSearch, page }) {
         if (sel) items.push({ label: "Copy", icon: Copy, onClick: () => copyText(sel) })
         if (items.length) items.push({ divider: true })
         if (!items.length && actions.current.page) items.push({ header: actions.current.page })
-        items.push(
-          { label: "Home", icon: Home, onClick: () => actions.current.onHome?.() },
-          { label: "Search", icon: Search, hint: "Ctrl K", onClick: () => actions.current.onSearch?.() },
-          { label: "Refresh page", icon: RefreshCw, onClick: () => window.location.reload() },
-        )
+        items.push(...navItems())
       }
       publish({ x: e.clientX, y: e.clientY, items })
     }

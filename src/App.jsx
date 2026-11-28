@@ -10,7 +10,6 @@ import { Containers } from "./components/Containers"
 import { Apps } from "./components/Apps"
 import { Files } from "./components/Files"
 import { Metrics } from "./components/Metrics"
-import { Maintenance } from "./components/Maintenance"
 import { Network } from "./components/Network"
 import { CommandPalette } from "./components/CommandPalette"
 import { Sidebar, Topbar } from "./components/Navigation"
@@ -251,7 +250,7 @@ function AppShell() {
     )
   }
 
-  const meta = PAGE_META[page] || PAGE_META.dashboard
+  const meta = PAGE_META[page === "maintenance" ? "settings" : page] || PAGE_META.dashboard
 
   return (
     <div className="flex min-h-svh w-full flex-col bg-background text-foreground">
@@ -296,14 +295,13 @@ function AppShell() {
           {page === "containers" && <Containers services={services} onRefresh={fetchContainers} isAdmin={isAdmin} />}
           {page === "apps" && <Apps isAdmin={isAdmin} onInstalled={fetchContainers} />}
           {page === "files" && <Files isAdmin={isAdmin} />}
-          {page === "maintenance" && <Maintenance isAdmin={isAdmin} initialTab={intent} />}
-          {page === "network" && <Network />}
+                    {page === "network" && <Network />}
           {page === "metrics" && <Metrics isAdmin={isAdmin} />}
-          {page === "settings" && <Settings isAdmin={isAdmin} />}
+          {(page === "settings" || page === "maintenance") && <Settings isAdmin={isAdmin} scrollTo={page === "maintenance" ? "maintenance" : null} maintenanceTab={page === "maintenance" ? intent : null} />}
         </div>
       </main>
       </div>
-      <ContextMenuLayer page={meta.title} onHome={() => goTo("dashboard")} onSearch={() => setPaletteOpen(true)} />
+      <ContextMenuLayer atHome={page === "dashboard"} page={meta.title} onHome={() => goTo("dashboard")} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} services={services} isAdmin={isAdmin} onNavigate={goTo} />
     </div>
   )
