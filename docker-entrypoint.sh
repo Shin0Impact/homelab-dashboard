@@ -26,7 +26,9 @@ if [ "$(id -u)" = "0" ]; then
     fi
   fi
 
-  exec su-exec "$USER_NAME:$GROUP_NAME" "$@"
+  # User name only (no ":group"): with an explicit group su-exec drops all
+  # supplementary groups, which would lose access to the Docker socket.
+  exec su-exec "$USER_NAME" "$@"
 fi
 
 exec "$@"
