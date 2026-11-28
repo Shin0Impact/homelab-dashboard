@@ -4,6 +4,7 @@ import { authFetch, getToken } from "../lib/api"
 import { glass } from "./UIHelpers"
 import { useToast } from "./Toast"
 import { useConfirm } from "./ConfirmDialog"
+import { openMenu } from "./ContextMenu"
 import { FilePreview } from "./FilePreview"
 import { FileEditor } from "./FileEditor"
 
@@ -80,7 +81,7 @@ export function Files({ isAdmin = false }) {
   }
 
   const mkdir = async () => {
-    const name = window.prompt("New folder name")
+    const name = await askConfirm({ title: "New folder", confirmLabel: "Create", input: { placeholder: "Folder name" } })
     if (!name) return
     const res = await authFetch("/api/files/mkdir", json({ root, path: cwd, name }))
     if (!res.ok) return fail(res, "Could not create folder")
@@ -88,12 +89,24 @@ export function Files({ isAdmin = false }) {
   }
 
   const rename = async (e) => {
-    const newName = window.prompt("Rename to", e.name)
+    const newName = await askConfirm({ title: "Rename", confirmLabel: "Rename", input: { defaultValue: e.name } })
     if (!newName || newName === e.name) return
     const res = await authFetch("/api/files/rename", json({ root, path: join(e.name), newName }))
     if (!res.ok) return fail(res, "Rename failed")
     load()
   }
+
+  const rowItems = (e) => [
+    { label: e.dir ? "Open folder" : "Preview", icon: e.dir ? Folder : FileIcon, disabled: !e.dir && !canPreview(e), onClick: () => (e.dir ? setCwd(join(e.name)) : setPreviewName(e.name)) },
+    canEdit(e) && { label: "Edit", icon: FileEdit, onClick: () => setEditName(e.name) },
+    { divider: true },
+    { label: "Copy", icon: Copy, onClick: () => putOnClipboard("copy", [e.name]) },
+    { label: "Cut", icon: Scissors, onClick: () => putOnClipboard("cut", [e.name]) },
+    e.dir ? { label: "Download as zip", icon: Archive, onClick: () => downloadZip(e) } : { label: "Download", icon: Download, onClick: () => download(e) },
+    { label: "Rename", icon: Pencil, onClick: () => rename(e) },
+    { divider: true },
+    { label: "Move to trash", icon: Trash2, danger: true, onClick: () => remove(e) },
+  ]
 
   const remove = async (e) => {
     const ok = await askConfirm({
@@ -289,7 +302,7 @@ export function Files({ isAdmin = false }) {
           </button>
         )}
         {entries.map((e) => (
-          <div key={e.name} className={`group flex items-center justify-between gap-3 border-b border-border px-4 py-2 last:border-0 hover:bg-secondary/20 ${selected.has(e.name) ? "bg-primary/5" : ""}`}>
+          <div key={e.name} onContextMenu={(ev) => openMenu(ev, rowItems(e))} className={`group flex items-center justify-between gap-3 border-b border-border px-4 py-2 last:border-0 hover:bg-secondary/20 ${selected.has(e.name) ? "bg-primary/5" : ""}`}>
             <input type="checkbox" checked={selected.has(e.name)} onChange={() => toggle(e.name)} aria-label={`Select ${e.name}`} className="shrink-0" />
             <button
               onClick={() => (e.dir ? setCwd(join(e.name)) : canPreview(e) && setPreviewName(e.name))}

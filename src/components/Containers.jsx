@@ -1,10 +1,11 @@
 import React, { useState, lazy, Suspense } from "react"
-import { Search, Play, Square, RotateCw, ScrollText, SquareTerminal, Loader2, ExternalLink } from "lucide-react"
+import { Search, Play, Square, RotateCw, ScrollText, SquareTerminal, Loader2, ExternalLink, Copy } from "lucide-react"
 import { authFetch } from "../lib/api"
 import { getLaunchUrl } from "../lib/utils"
 import { ServiceIcon, StatusDot, glass } from "./UIHelpers"
 import { LogModal } from "./LogModal"
 import { useToast } from "./Toast"
+import { openMenu, copyText } from "./ContextMenu"
 
 const TerminalModal = lazy(() => import("./TerminalModal").then((m) => ({ default: m.TerminalModal })))
 
@@ -38,6 +39,18 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
     }
   }
 
+  const containerItems = (s, online, url, working) => [
+    url && { label: "Open", icon: ExternalLink, onClick: () => window.open(url, "_blank", "noopener") },
+    { label: "Live logs", icon: ScrollText, disabled: !isAdmin, onClick: () => setLogs(s) },
+    { label: "Terminal", icon: SquareTerminal, disabled: !isAdmin || !online, onClick: () => setShell(s) },
+    { divider: true },
+    { label: online ? "Stop" : "Start", icon: online ? Square : Play, danger: online, disabled: !isAdmin || !!working, onClick: () => act(s, online ? "stop" : "start") },
+    { label: "Restart", icon: RotateCw, disabled: !isAdmin || !!working, onClick: () => act(s, "restart") },
+    { divider: true },
+    { label: "Copy name", icon: Copy, onClick: () => copyText(s.name) },
+    s.image && { label: "Copy image", icon: Copy, onClick: () => copyText(s.image) },
+  ]
+
   const btn = "flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-secondary/40 text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
 
   return (
@@ -59,7 +72,7 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
           const url = getLaunchUrl(s)
           const working = busy[s.id]
           return (
-            <div key={s.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div key={s.id} onContextMenu={(ev) => openMenu(ev, containerItems(s, online, url, working))} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary/70 ring-1 ring-white/5">
                   <ServiceIcon service={s} className="h-5 w-5" />

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react"
+import { Select } from "./Select"
 import {
   Container,
   Pencil,
@@ -114,7 +115,7 @@ function ServiceModal({ initial, onClose, onSave }) {
             />
           </Field>
           <Field label="Category">
-            <select
+            <Select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="w-full rounded-lg border border-border bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
@@ -124,7 +125,7 @@ function ServiceModal({ initial, onClose, onSave }) {
                   {c}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Fallback Icon">
             <div className="flex flex-wrap gap-2">

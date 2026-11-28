@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import { Select } from "../Select"
 import { X, Plus, Trash2, Loader2 } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { useToast } from "../Toast"
@@ -136,9 +137,9 @@ export function HomeConfig({ initial, onClose, onSaved }) {
               {monitors.map((m, mi) => (
                 <div key={m.id} className="grid grid-cols-12 gap-2">
                   <input className={`${input} col-span-3`} placeholder="Name" value={m.name} onChange={(e) => patch(setMonitors, mi, { name: e.target.value })} />
-                  <select className={`${input} col-span-2`} value={m.kind} onChange={(e) => patch(setMonitors, mi, { kind: e.target.value })}>
+                  <Select className={`${input} col-span-2`} value={m.kind} onChange={(e) => patch(setMonitors, mi, { kind: e.target.value })}>
                     <option value="http">HTTP</option><option value="tcp">TCP</option><option value="docker">Container</option>
-                  </select>
+                  </Select>
                   <input className={`${input} col-span-4 font-mono`} placeholder={m.kind === "http" ? "https://…" : m.kind === "tcp" ? "host:port" : "container name"} value={m.target} onChange={(e) => patch(setMonitors, mi, { target: e.target.value })} />
                   <input className={`${input} col-span-2`} type="number" min="15" title="Interval (seconds)" value={m.intervalSec} onChange={(e) => patch(setMonitors, mi, { intervalSec: e.target.value })} />
                   <button onClick={() => setMonitors(monitors.filter((_, i) => i !== mi))} className="col-span-1 text-muted-foreground hover:text-rose-400"><Trash2 className="mx-auto h-4 w-4" /></button>

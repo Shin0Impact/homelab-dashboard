@@ -1,15 +1,22 @@
 import React from "react"
-import { Play, Square, Loader2 } from "lucide-react"
+import { Play, Square, Loader2, ExternalLink, Copy } from "lucide-react"
+import { useContextMenu, copyText } from "../ContextMenu"
 import { ServiceIcon, StatusDot } from "../UIHelpers"
 import { getLaunchUrl } from "../../lib/utils"
 
 // One service. The whole tile opens the app; start/stop sits on top of it.
 export function ServiceTile({ service, isOnline, isLoading, onToggle, isAdmin }) {
   const url = getLaunchUrl(service)
+  const ctx = useContextMenu(() => [
+    url && { label: "Open in new tab", icon: ExternalLink, onClick: () => window.open(url, "_blank", "noopener") },
+    url && { label: "Copy address", icon: Copy, onClick: () => copyText(url) },
+    isAdmin && url && { divider: true },
+    isAdmin && { label: isOnline ? "Stop" : "Start", icon: isOnline ? Square : Play, danger: isOnline, onClick: () => onToggle(service) },
+  ])
   const sub = service.port ? `port ${service.port}` : service.image?.split("/").pop() || ""
 
   return (
-    <div className="group relative flex items-center gap-3.5 rounded-xl border border-border bg-card px-4 py-3.5 transition-colors hover:border-primary/50 hover:bg-secondary/50">
+    <div {...ctx} className="group relative flex items-center gap-3.5 rounded-xl border border-border bg-card px-4 py-3.5 transition-colors hover:border-primary/50 hover:bg-secondary/50">
       {url && (
         <a href={url} target="_blank" rel="noreferrer" className="absolute inset-0" aria-label={`Open ${service.name}`} />
       )}

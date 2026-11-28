@@ -2,10 +2,12 @@ import React, { useEffect, useState } from "react"
 import { X, Save, Loader2 } from "lucide-react"
 import { authFetch } from "../lib/api"
 import { useToast } from "./Toast"
+import { useConfirm } from "./ConfirmDialog"
 
 // Plain-text editor for small config files (compose files, .env, notes).
 export function FileEditor({ root, path, name, onClose }) {
   const toast = useToast()
+  const askConfirm = useConfirm()
   const [text, setText] = useState(null)
   const [orig, setOrig] = useState("")
   const [mtime, setMtime] = useState(0)
@@ -46,8 +48,8 @@ export function FileEditor({ root, path, name, onClose }) {
     }
   }
 
-  const close = () => {
-    if (dirty && !window.confirm("You have unsaved changes. Close anyway?")) return
+  const close = async () => {
+    if (dirty && !(await askConfirm({ title: "Unsaved changes", message: "Close without saving?", confirmLabel: "Close anyway", danger: true }))) return
     onClose()
   }
 

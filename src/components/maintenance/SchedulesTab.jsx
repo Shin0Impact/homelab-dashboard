@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react"
+import { Select } from "../Select"
 import { Plus, Trash2, Play, Loader2 } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { useToast } from "../Toast"
@@ -79,9 +80,9 @@ export function SchedulesTab() {
         <section className="space-y-3 rounded-xl border border-border bg-card p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-sm text-muted-foreground">What should it do?
-              <select className={`${field} w-full`} value={form.action} onChange={(e) => set({ action: e.target.value, target: "" })}>
+              <Select className={`${field} w-full`} value={form.action} onChange={(e) => set({ action: e.target.value, target: "" })}>
                 {Object.entries(data.actions).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="space-y-1 text-sm text-muted-foreground">Name (optional)
               <input className={`${field} w-full`} value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Nightly backup" />
@@ -89,24 +90,24 @@ export function SchedulesTab() {
             {form.action === "container" && (
               <>
                 <label className="space-y-1 text-sm text-muted-foreground">Container
-                  <select className={`${field} w-full`} value={form.target} onChange={(e) => set({ target: e.target.value })}><option value="">Choose…</option>{containers.map((c) => <option key={c}>{c}</option>)}</select>
+                  <Select className={`${field} w-full`} value={form.target} onChange={(e) => set({ target: e.target.value })}><option value="">Choose…</option>{containers.map((c) => <option key={c}>{c}</option>)}</Select>
                 </label>
                 <label className="space-y-1 text-sm text-muted-foreground">Action
-                  <select className={`${field} w-full`} value={form.param} onChange={(e) => set({ param: e.target.value })}><option value="restart">Restart</option><option value="start">Start</option><option value="stop">Stop</option></select>
+                  <Select className={`${field} w-full`} value={form.param} onChange={(e) => set({ param: e.target.value })}><option value="restart">Restart</option><option value="start">Start</option><option value="stop">Stop</option></Select>
                 </label>
               </>
             )}
             {form.action === "stack" && (
               <label className="space-y-1 text-sm text-muted-foreground">Stack
-                <select className={`${field} w-full`} value={form.target} onChange={(e) => set({ target: e.target.value })}><option value="">Choose…</option>{stacks.map((s) => <option key={s}>{s}</option>)}</select>
+                <Select className={`${field} w-full`} value={form.target} onChange={(e) => set({ target: e.target.value })}><option value="">Choose…</option>{stacks.map((s) => <option key={s}>{s}</option>)}</Select>
               </label>
             )}
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <label className="space-y-1 text-sm text-muted-foreground">When
-              <select className={`${field} block`} value={form.kind} onChange={(e) => set({ kind: e.target.value })}>
+              <Select className={`${field} block`} value={form.kind} onChange={(e) => set({ kind: e.target.value })}>
                 <option value="daily">Every day</option><option value="weekly">On certain days</option><option value="interval">Every few hours</option><option value="once">Once</option>
-              </select>
+              </Select>
             </label>
             {(form.kind === "daily" || form.kind === "weekly") && <label className="space-y-1 text-sm text-muted-foreground">At<input type="time" className={`${field} block`} value={form.time} onChange={(e) => set({ time: e.target.value })} /></label>}
             {form.kind === "interval" && <label className="space-y-1 text-sm text-muted-foreground">Hours<input type="number" min="1" className={`${field} block w-24`} value={form.everyHours} onChange={(e) => set({ everyHours: e.target.value })} /></label>}

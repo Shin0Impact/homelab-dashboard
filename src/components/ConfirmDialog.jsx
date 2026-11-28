@@ -7,6 +7,7 @@ const glass = "border border-border bg-card/95 backdrop-blur-2xl shadow-2xl"
 
 export function ConfirmProvider({ children }) {
   const [dialog, setDialog] = useState(null)
+  const [value, setValue] = useState("")
   const resolverRef = useRef(null)
 
   const confirm = useCallback((options) => {
@@ -19,14 +20,18 @@ export function ConfirmProvider({ children }) {
         confirmLabel: opts.confirmLabel || (opts.danger ? "Delete" : "Confirm"),
         cancelLabel: opts.cancelLabel || "Cancel",
         danger: Boolean(opts.danger),
+        input: opts.input || null,
       })
+      setValue(opts.input?.defaultValue ?? "")
     })
   }, [])
 
+  // With an input the answer is the text typed (or null when cancelled).
   const settle = (result) => {
+    const hasInput = Boolean(dialog?.input)
     setDialog(null)
     if (resolverRef.current) {
-      resolverRef.current(result)
+      resolverRef.current(hasInput ? (result ? value.trim() : null) : result)
       resolverRef.current = null
     }
   }
@@ -48,9 +53,22 @@ export function ConfirmProvider({ children }) {
               </span>
               <div className="min-w-0 pt-1">
                 <h3 className="text-base font-semibold text-foreground">{dialog.title}</h3>
-                <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{dialog.message}</p>
+                {dialog.message && <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{dialog.message}</p>}
               </div>
             </div>
+
+            {dialog.input && (
+              <input
+                autoFocus
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                onFocus={(e) => e.target.select()}
+                onKeyDown={(e) => { if (e.key === "Enter") settle(true); if (e.key === "Escape") settle(false) }}
+                placeholder={dialog.input.placeholder}
+                aria-label={dialog.input.label || dialog.title}
+                className="mt-4 w-full rounded-lg border border-border bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
+              />
+            )}
 
             <div className="mt-6 flex justify-end gap-2">
               <button

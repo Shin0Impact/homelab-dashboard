@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react"
+import { Select } from "../Select"
 import { UserPlus, Trash2, Shield, User as UserIcon, KeyRound, Check, Lock } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { useToast } from "../Toast"
@@ -178,14 +179,14 @@ export function UserSettings({ token, isAdmin = true }) {
           onChange={(e) => setNewPass(e.target.value)}
           className="min-w-[130px] flex-1 rounded-lg border border-border bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
         />
-        <select
+        <Select
           value={newRole}
           onChange={(e) => setNewRole(e.target.value)}
           className="rounded-lg border border-border bg-secondary px-3 py-2 text-sm outline-none"
         >
           <option value="Viewer">Viewer</option>
           <option value="Admin">Admin</option>
-        </select>
+        </Select>
         <button
           type="submit"
           className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"

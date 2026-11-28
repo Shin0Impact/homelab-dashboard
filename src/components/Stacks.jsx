@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react"
+import { Select } from "./Select"
 import {
   Layers, Play, Square, RotateCw, Download, Trash2, FileCode, Plus, Search,
   AlertCircle, X, Save, Loader2, Rocket, Terminal,
@@ -397,10 +398,10 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
             {editor.tab === "compose" && !editor.loading && history.length > 0 && (
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 Earlier versions
-                <select value="" onChange={(e) => loadVersion(e.target.value)} className="rounded-lg border border-border bg-input/40 px-2 py-1 text-xs">
+                <Select value="" onChange={(e) => loadVersion(e.target.value)} className="rounded-lg border border-border bg-input/40 px-2 py-1 text-xs">
                   <option value="">Choose one to load…</option>
                   {history.map((h) => <option key={h.file} value={h.file}>{new Date(h.t).toLocaleString()} ({h.reason === "update" ? "before update" : "saved"})</option>)}
-                </select>
+                </Select>
               </label>
             )}
 

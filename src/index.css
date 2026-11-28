@@ -106,3 +106,9 @@ html.light #root {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* No browser long-press callouts or tap flashes; the app draws its own menus. */
+html { -webkit-tap-highlight-color: transparent; }
+body { -webkit-touch-callout: none; }
+input, textarea { -webkit-touch-callout: default; }
+button, a, [role="button"], [role="menuitem"], nav { -webkit-user-select: none; user-select: none; }

@@ -16,6 +16,7 @@ import { CommandPalette } from "./components/CommandPalette"
 import { Sidebar, Topbar } from "./components/Navigation"
 import { Settings } from "./components/Settings"
 import { ToastProvider } from "./components/Toast"
+import { ContextMenuLayer } from "./components/ContextMenu"
 import { ConfirmProvider } from "./components/ConfirmDialog"
 import { authFetch, apiFetch, onAuthExpired, isAuthed, getStoredUser, saveSession, clearSession, DEMO_MODE } from "./lib/api"
 import { DemoBanner } from "./components/DemoBanner"
@@ -302,6 +303,7 @@ function AppShell() {
         </div>
       </main>
       </div>
+      <ContextMenuLayer onHome={() => goTo("dashboard")} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} services={services} isAdmin={isAdmin} onNavigate={goTo} />
     </div>
   )
