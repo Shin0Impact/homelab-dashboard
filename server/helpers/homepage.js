@@ -7,7 +7,7 @@ const DIR = path.dirname(USERS_FILE);
 const FILE = path.join(DIR, "homepage.json");
 const UPTIME_FILE = path.join(DIR, "uptime.json");
 
-const EMPTY = { groups: [], widgets: [], monitors: [] };
+const EMPTY = { groups: [], widgets: [], monitors: [], alerts: {} };
 
 function atomic(file, content) {
   const tmp = `${file}.${process.pid}.tmp`;
@@ -64,6 +64,17 @@ export const WIDGET_TYPES = {
   ] },
 };
 
+// Alert channels. Secret fields are kept on the server and shown to the UI
+// only as "<key>Set" flags, same as widget keys.
+export const ALERT_FIELDS = [
+  { key: "telegramToken", secret: true },
+  { key: "telegramChatId" },
+  { key: "webhookUrl", secret: true, url: true },
+  { key: "haUrl", url: true },
+  { key: "haToken", secret: true },
+  { key: "haService" },
+];
+
 const str = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const id = (v) => (typeof v === "string" && /^[\w-]{1,64}$/.test(v) ? v : crypto.randomUUID());
 const isHttpUrl = (u) => {
@@ -77,7 +88,7 @@ const isHttpUrl = (u) => {
 // Validate/normalise an incoming document. Secrets left blank keep the stored
 // value so the UI never has to receive them.
 export function sanitizeHomepage(input, existing) {
-  const out = { groups: [], widgets: [], monitors: [] };
+  const out = { groups: [], widgets: [], monitors: [], alerts: {} };
 
   for (const g of (Array.isArray(input?.groups) ? input.groups : []).slice(0, 30)) {
     const bookmarks = [];
@@ -116,13 +127,34 @@ export function sanitizeHomepage(input, existing) {
       intervalSec: Math.min(Math.max(parseInt(m.intervalSec, 10) || 60, 15), 3600),
     });
   }
+
+  const a = input?.alerts || {};
+  const oldA = existing?.alerts || {};
+  out.alerts = {};
+  for (const f of ALERT_FIELDS) {
+    let v = str(a[f.key], 500);
+    if (!v && f.secret && oldA[f.key] && !a[`${f.key}Clear`]) v = oldA[f.key];
+    if (v && f.url && !isHttpUrl(v)) v = "";
+    if (f.key === "haService" && v && !/^[a-z_]+\.[a-z0-9_]+$/.test(v)) v = "";
+    if (f.key === "telegramChatId" && v && !/^-?\d+$|^@[\w]+$/.test(v)) v = "";
+    out.alerts[f.key] = v;
+  }
+  out.alerts.failuresBeforeAlert = Math.min(Math.max(parseInt(a.failuresBeforeAlert, 10) || 2, 1), 10);
   return out;
 }
 
 // Client-safe view: secret values replaced by a boolean.
 export function redact(doc) {
+  const alerts = { ...(doc.alerts || {}) };
+  for (const f of ALERT_FIELDS) {
+    if (f.secret) {
+      alerts[`${f.key}Set`] = Boolean(alerts[f.key]);
+      delete alerts[f.key];
+    }
+  }
   return {
     ...doc,
+    alerts,
     widgets: doc.widgets.map((w) => {
       const type = WIDGET_TYPES[w.type];
       const copy = { ...w };

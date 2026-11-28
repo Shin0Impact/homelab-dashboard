@@ -2,46 +2,21 @@
 // the file routes over HTTP. Run with: npm test
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { boot } from "./boot.js";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const PORT = 39100 + Math.floor(Math.random() * 500);
-const base = `http://127.0.0.1:${PORT}/api`;
-let proc, token, tmp;
-
-const call = (p, opts = {}) =>
-  fetch(base + p, { ...opts, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(opts.headers || {}) } });
-const post = (p, body) => call(p, { method: "POST", body: JSON.stringify(body) });
+let S, base, call, post, tmp;
 
 before(async () => {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hl-"));
-  fs.mkdirSync(path.join(tmp, "root/sub"), { recursive: true });
+  S = await boot();
+  ({ base, call, post, tmp } = S);
   fs.writeFileSync(path.join(tmp, "root/a.txt"), "hello");
   fs.writeFileSync(path.join(tmp, "root/sub/b.txt"), "bee");
   fs.writeFileSync(path.join(tmp, "root/x.html"), "<script>1</script>");
-  // Fresh copy of the server so tests never touch real data.
-  const copy = path.join(tmp, "srv");
-  fs.cpSync(path.resolve(here, ".."), copy, { recursive: true, filter: (s) => !/[\\/](data|node_modules)([\\/]|$)/.test(s) && !/[\\/]test([\\/]|$)/.test(s) });
-  fs.symlinkSync(path.resolve(here, "../node_modules"), path.join(copy, "node_modules"), "junction");
-  proc = spawn(process.execPath, ["index.js"], {
-    cwd: copy,
-    env: { ...process.env, PORT, FILE_ROOTS: `${path.join(tmp, "root")}=Test`, STACKS_DIR: path.join(tmp, "stacks"), JWT_SECRET: "test-secret-test-secret-test-secret" },
-    stdio: "ignore",
-  });
-  for (let i = 0; i < 50; i++) {
-    try { if ((await fetch(base + "/setup-status")).ok) break; } catch { /* not up yet */ }
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  const reg = await fetch(base + "/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "tester", password: "Passw0rd!long-enough" }) });
-  token = (await reg.json()).token;
-  assert.ok(token, "got an admin token");
 });
 
-after(() => { proc?.kill(); fs.rmSync(tmp, { recursive: true, force: true }); });
+after(() => S?.stop());
 
 test("rejects path traversal", async () => {
   const r = await call(`/files/list?root=0&path=${encodeURIComponent("/../../etc")}`);

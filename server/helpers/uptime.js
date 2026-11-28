@@ -1,6 +1,7 @@
 import net from "net";
 import { docker } from "./dockerUtils.js";
 import { readHomepage, readUptime, writeUptime } from "./homepage.js";
+import { sendAlert } from "./notify.js";
 
 const HISTORY = 90;
 let state = readUptime(); // { [monitorId]: { last, history:[{t,up,ms}] } }
@@ -40,7 +41,8 @@ async function check(m) {
 }
 
 async function tick() {
-  const { monitors } = readHomepage();
+  const { monitors, alerts = {} } = readHomepage();
+  const threshold = alerts.failuresBeforeAlert || 2;
   const now = Date.now();
   const ids = new Set(monitors.map((m) => m.id));
   for (const k of Object.keys(state)) if (!ids.has(k)) delete state[k];
@@ -53,6 +55,22 @@ async function tick() {
       try {
         const r = await check(m);
         s.last = { t: now, ...r };
+        // Alert on a confirmed outage (N failures in a row) and on recovery,
+        // so a single dropped check doesn't page anyone.
+        if (r.up) {
+          if (s.alertedDown) {
+            const mins = Math.max(1, Math.round((now - s.alertedDown) / 60000));
+            sendAlert("Back up", `${m.name} is reachable again after about ${mins} min.`, alerts).catch(() => {});
+          }
+          s.fails = 0;
+          s.alertedDown = null;
+        } else {
+          s.fails = (s.fails || 0) + 1;
+          if (s.fails >= threshold && !s.alertedDown) {
+            s.alertedDown = now;
+            sendAlert("Down", `${m.name} is not responding (${r.info}).`, alerts).catch(() => {});
+          }
+        }
         s.history.push({ t: now, up: r.up, ms: r.ms });
         if (s.history.length > HISTORY) s.history.splice(0, s.history.length - HISTORY);
       } finally {

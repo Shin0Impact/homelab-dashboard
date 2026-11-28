@@ -4,6 +4,7 @@ import {
   readHomepage, writeHomepage, sanitizeHomepage, redact, WIDGET_TYPES,
 } from "../helpers/homepage.js";
 import { getUptimeSummary } from "../helpers/uptime.js";
+import { sendAlert, configuredChannels } from "../helpers/notify.js";
 import { authenticateToken, requireAdmin } from "./auth.js";
 
 const router = express.Router();
@@ -44,6 +45,12 @@ router.put("/homepage", authenticateToken, requireAdmin, (req, res) => {
   const next = sanitizeHomepage(req.body, readHomepage());
   writeHomepage(next);
   res.json(redact(next));
+});
+
+router.post("/homepage/alerts/test", authenticateToken, requireAdmin, async (req, res) => {
+  const alerts = readHomepage().alerts || {};
+  if (!configuredChannels(alerts).length) return res.status(400).json({ message: "Save at least one alert channel first." });
+  res.json({ results: await sendAlert("Test alert", "Alerts from Homelab OS are working.", alerts) });
 });
 
 // ---- widgets: the server calls the app so keys never reach the browser ---

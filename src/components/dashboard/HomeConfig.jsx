@@ -12,6 +12,8 @@ export function HomeConfig({ initial, onClose, onSaved }) {
   const [groups, setGroups] = useState(() => structuredClone(initial.groups))
   const [widgets, setWidgets] = useState(() => structuredClone(initial.widgets))
   const [monitors, setMonitors] = useState(() => structuredClone(initial.monitors))
+  const [alerts, setAlerts] = useState(() => ({ failuresBeforeAlert: 2, ...structuredClone(initial.alerts || {}) }))
+  const [testing, setTesting] = useState(false)
   const [saving, setSaving] = useState(false)
   const types = initial.widgetTypes || {}
 
@@ -22,7 +24,7 @@ export function HomeConfig({ initial, onClose, onSaved }) {
     try {
       const res = await authFetch("/api/homepage", {
         method: "PUT", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ groups, widgets, monitors }),
+        body: JSON.stringify({ groups, widgets, monitors, alerts }),
       })
       if (!res.ok) throw new Error("Save failed")
       toast.success("Saved")
@@ -34,6 +36,34 @@ export function HomeConfig({ initial, onClose, onSaved }) {
     }
   }
 
+  const testAlert = async () => {
+    setTesting(true)
+    try {
+      const res = await authFetch("/api/homepage/alerts/test", { method: "POST" })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(d.message || "Test failed")
+      for (const r of d.results) (r.ok ? toast.success(`${r.channel}: sent`) : toast.error(`${r.channel}: ${r.error}`))
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setTesting(false)
+    }
+  }
+  const setA = (change) => setAlerts((a) => ({ ...a, ...change }))
+  const secretField = (key, label, placeholder) => (
+    <label className="block space-y-1 text-xs text-muted-foreground">
+      {label}
+      <input className={`${input} font-mono`} type="password" value={alerts[key] ?? ""} onChange={(e) => setA({ [key]: e.target.value })}
+        placeholder={alerts[`${key}Set`] ? "Saved. Leave blank to keep." : placeholder} />
+    </label>
+  )
+  const textField = (key, label, placeholder) => (
+    <label className="block space-y-1 text-xs text-muted-foreground">
+      {label}
+      <input className={`${input} font-mono`} value={alerts[key] ?? ""} onChange={(e) => setA({ [key]: e.target.value })} placeholder={placeholder} />
+    </label>
+  )
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
@@ -43,7 +73,7 @@ export function HomeConfig({ initial, onClose, onSaved }) {
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="h-5 w-5" /></button>
         </div>
         <div className="flex gap-1">
-          {["bookmarks", "widgets", "monitors"].map((t) => (
+          {["bookmarks", "widgets", "monitors", "alerts"].map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`rounded-lg px-3 py-1 text-xs font-medium capitalize ${tab === t ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{t}</button>
           ))}
         </div>
@@ -116,6 +146,35 @@ export function HomeConfig({ initial, onClose, onSaved }) {
               ))}
               <button onClick={() => setMonitors([...monitors, { id: uid(), name: "", kind: "http", target: "", intervalSec: 60 }])} className="flex items-center gap-1 text-xs font-medium text-primary"><Plus className="h-3.5 w-3.5" /> Monitor</button>
             </>
+          )}
+
+          {tab === "alerts" && (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Get a message when a monitor stays down, and again when it recovers. Set up any of these. Save, then press Send test.</p>
+              <label className="flex items-center gap-2 text-sm">
+                Alert after
+                <input className={`${input} w-16`} type="number" min="1" max="10" value={alerts.failuresBeforeAlert} onChange={(e) => setA({ failuresBeforeAlert: e.target.value })} />
+                failed checks in a row
+              </label>
+              <fieldset className="space-y-2 rounded-xl border border-border p-3">
+                <legend className="px-1 text-sm font-semibold">Telegram</legend>
+                {secretField("telegramToken", "Bot token", "123456:ABC… from @BotFather")}
+                {textField("telegramChatId", "Chat ID", "e.g. 123456789")}
+              </fieldset>
+              <fieldset className="space-y-2 rounded-xl border border-border p-3">
+                <legend className="px-1 text-sm font-semibold">Home Assistant notification</legend>
+                {textField("haUrl", "Home Assistant URL", "http://127.0.0.1:8123")}
+                {secretField("haToken", "Long-lived access token", "")}
+                {textField("haService", "Notify service", "notify.mobile_app_your_phone")}
+              </fieldset>
+              <fieldset className="space-y-2 rounded-xl border border-border p-3">
+                <legend className="px-1 text-sm font-semibold">Webhook (Discord, Slack, ntfy…)</legend>
+                {secretField("webhookUrl", "Webhook URL", "https://…")}
+              </fieldset>
+              <button onClick={testAlert} disabled={testing} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-secondary disabled:opacity-50">
+                {testing && <Loader2 className="h-4 w-4 animate-spin" />} Send test
+              </button>
+            </div>
           )}
         </div>
 
