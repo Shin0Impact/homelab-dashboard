@@ -14,29 +14,65 @@ function greeting() {
 
 const fmtRate = (kbs) => (kbs >= 1024 ? `${(kbs / 1024).toFixed(1)} MB/s` : `${Math.round(kbs)} KB/s`)
 
-function Bar({ pct }) {
+function Meter({ pct }) {
   const tone = pct > 85 ? "bg-destructive" : pct > 70 ? "bg-chart-4" : "bg-primary"
   return (
-    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
+    <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
       <div className={`h-full rounded-full transition-[width] duration-700 ${tone}`} style={{ width: `${Math.min(100, Math.max(2, pct))}%` }} />
     </div>
   )
 }
 
-function Stat({ label, value, note, pct }) {
+function Mini({ label, value, note, pct }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold num">{value}</p>
-      {pct !== undefined && <Bar pct={pct} />}
-      <p className="mt-2 truncate text-xs text-muted-foreground">{note}</p>
+    <div className="min-w-0 rounded-xl border border-border bg-card p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-0.5 truncate text-lg font-semibold num">{value}</p>
+      {pct !== undefined ? <div className="mt-2"><Meter pct={pct} /></div> : null}
+      <p className="mt-1.5 truncate text-xs text-muted-foreground">{note}</p>
     </div>
   )
 }
 
-export function ServerStatus({ storage }) {
-  const dispatch = useDispatch()
+// CPU, memory, network and all drives in one compact block for the top right of Home.
+export function QuickResources({ storage }) {
   const { cpuHistory, netHistory, ramData, totalRam } = useSelector((s) => s.telemetry)
+  const cpu = cpuHistory.at(-1)?.cpu ?? 0
+  const used = ramData.find((r) => r.name === "Used RAM")?.value ?? 0
+  const total = Number(totalRam) || 0
+  const net = netHistory.at(-1) || { down: 0, up: 0 }
+  const drives = storage?.drives || []
+
+  return (
+    <div className="space-y-2.5" aria-label="Server resources">
+      <div className="grid grid-cols-3 gap-2.5">
+        <Mini label="Processor" value={`${cpu}%`} pct={cpu} note="All cores" />
+        <Mini label="Memory" value={`${used.toFixed(1)} GB`} pct={total ? (used / total) * 100 : 0} note={`of ${total || "…"} GB`} />
+        <Mini label="Network" value={fmtRate(net.down)} note={`${fmtRate(net.up)} up`} />
+      </div>
+      {drives.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-3">
+          <p className="text-xs text-muted-foreground">Storage</p>
+          <ul className="mt-2 space-y-3">
+            {drives.map((d) => (
+              <li key={d.mount}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="truncate font-medium">{d.mount}</span>
+                  <span className="num shrink-0 text-xs text-muted-foreground">{d.usedFormatted} of {d.totalFormatted} ({d.percentage}%)</span>
+                </div>
+                <div className="mt-1.5"><Meter pct={d.percentage} /></div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// What each service reports right now (Frigate detections, download queues, etc.).
+export function ServiceActivity() {
+  const dispatch = useDispatch()
   const activity = useSelector((s) => s.telemetry.servicesTelemetry)
 
   useEffect(() => {
@@ -53,46 +89,20 @@ export function ServerStatus({ storage }) {
     return () => clearInterval(t)
   }, [dispatch])
 
-  const cpu = cpuHistory.at(-1)?.cpu ?? 0
-  const used = ramData.find((r) => r.name === "Used RAM")?.value ?? 0
-  const total = Number(totalRam) || 0
-  const ramPct = total ? (used / total) * 100 : 0
-  const net = netHistory.at(-1) || { down: 0, up: 0 }
-  const drives = storage?.drives || []
   const rows = Object.entries(activity || {}).filter(([, d]) => d)
-
+  if (!rows.length) return null
   return (
-    <section className="space-y-5" aria-label="Server status">
-      <h2 className="text-lg font-semibold">Server</h2>
-
-      <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Processor" value={`${cpu}%`} pct={cpu} note="Across all cores" />
-        <Stat label="Memory" value={`${used.toFixed(1)} of ${total || "…"} GB`} pct={ramPct} note="Cache is not counted" />
-        <Stat label="Network" value={`${fmtRate(net.down)} down`} note={`${fmtRate(net.up)} up`} />
-        {drives.slice(0, 1).map((d) => (
-          <Stat key={d.mount} label={`Disk ${d.mount}`} value={`${d.percentage}% full`} pct={d.percentage} note={`${d.usedFormatted} of ${d.totalFormatted}`} />
+    <section className="space-y-3" aria-label="Service activity">
+      <h2 className="text-lg font-semibold">Activity</h2>
+      <ul className="divide-y divide-border rounded-xl border border-border bg-card text-sm">
+        {rows.map(([key, d]) => (
+          <li key={key} className="flex items-center gap-3 px-4 py-2.5">
+            <StatusDot online={d.status === "online"} />
+            <span className="w-40 shrink-0 truncate font-medium">{d.label}</span>
+            <span className="min-w-0 flex-1 truncate text-muted-foreground" title={d.detail}>{d.detail}</span>
+          </li>
         ))}
-      </div>
-
-      {drives.length > 1 && (
-        <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 lg:grid-cols-4">
-          {drives.slice(1).map((d) => (
-            <Stat key={d.mount} label={`Disk ${d.mount}`} value={`${d.percentage}% full`} pct={d.percentage} note={`${d.usedFormatted} of ${d.totalFormatted}`} />
-          ))}
-        </div>
-      )}
-
-      {rows.length > 0 && (
-        <ul className="divide-y divide-border rounded-xl border border-border bg-card text-sm">
-          {rows.map(([key, d]) => (
-            <li key={key} className="flex items-center gap-3 px-4 py-2.5">
-              <StatusDot online={d.status === "online"} />
-              <span className="w-40 shrink-0 truncate font-medium">{d.label}</span>
-              <span className="min-w-0 flex-1 truncate text-muted-foreground" title={d.detail}>{d.detail}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      </ul>
     </section>
   )
 }

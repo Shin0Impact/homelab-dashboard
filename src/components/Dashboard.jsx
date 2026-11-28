@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react"
 import { Search, Plus, Store, Upload, RefreshCw } from "lucide-react"
 import { useDynamicPolling } from "./UIHelpers"
-import { HomeGreeting, ServerStatus } from "./dashboard/RackHeader"
+import { HomeGreeting, QuickResources, ServiceActivity } from "./dashboard/RackHeader"
 import { ServiceTile } from "./dashboard/ServiceTile"
 import { HomeSections } from "./dashboard/HomeSections"
 import { authFetch } from "../lib/api"
@@ -71,16 +71,20 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-8 p-4 sm:p-6 md:p-8">
-      <HomeGreeting totalContainers={services.length} onlineCount={onlineCount} tailscale={tailscale} />
-
-      {isAdmin && onNavigate && (
-        <section className="flex flex-wrap gap-2" aria-label="Quick actions">
-          <button onClick={() => onNavigate("stacks", "new")} className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4" /> New stack</button>
-          <button onClick={() => onNavigate("apps")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><Store className="h-4 w-4" /> Install an app</button>
-          <button onClick={() => onNavigate("files")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><Upload className="h-4 w-4" /> Upload files</button>
-          <button onClick={() => onNavigate("maintenance")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><RefreshCw className="h-4 w-4" /> Check for updates</button>
-        </section>
-      )}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:items-start">
+        <div className="space-y-6">
+          <HomeGreeting totalContainers={services.length} onlineCount={onlineCount} tailscale={tailscale} />
+          {isAdmin && onNavigate && (
+            <section className="flex flex-wrap gap-2" aria-label="Quick actions">
+              <button onClick={() => onNavigate("stacks", "new")} className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4" /> New stack</button>
+              <button onClick={() => onNavigate("apps")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><Store className="h-4 w-4" /> Install an app</button>
+              <button onClick={() => onNavigate("files")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><Upload className="h-4 w-4" /> Upload files</button>
+              <button onClick={() => onNavigate("maintenance")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><RefreshCw className="h-4 w-4" /> Check for updates</button>
+            </section>
+          )}
+        </div>
+        <QuickResources storage={storage} />
+      </div>
 
       <section className="space-y-5" aria-label="Apps">
         <div className="flex items-center justify-between gap-3">
@@ -122,7 +126,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
 
       <HomeSections isAdmin={isAdmin} />
 
-      <ServerStatus storage={storage} />
+      <ServiceActivity />
     </div>
   )
 }
