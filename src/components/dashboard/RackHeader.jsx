@@ -23,18 +23,20 @@ function Meter({ pct }) {
   )
 }
 
-function Mini({ label, value, note, pct }) {
+function Row({ label, value, pct, note }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-card p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-0.5 truncate text-lg font-semibold num">{value}</p>
-      {pct !== undefined ? <div className="mt-2"><Meter pct={pct} /></div> : null}
-      <p className="mt-1.5 truncate text-xs text-muted-foreground">{note}</p>
-    </div>
+    <li>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-sm text-muted-foreground">{label}</span>
+        <span className="num text-sm font-medium">{value}</span>
+      </div>
+      {pct !== undefined && <div className="mt-1.5"><Meter pct={pct} /></div>}
+      {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
+    </li>
   )
 }
 
-// CPU, memory, network and all drives in one compact block for the top right of Home.
+// One card for the top right of Home: processor, memory, network and every drive.
 export function QuickResources({ storage }) {
   const { cpuHistory, netHistory, ramData, totalRam } = useSelector((s) => s.telemetry)
   const cpu = cpuHistory.at(-1)?.cpu ?? 0
@@ -44,29 +46,23 @@ export function QuickResources({ storage }) {
   const drives = storage?.drives || []
 
   return (
-    <div aria-label="Server resources">
-      <div className="grid grid-cols-3 gap-2.5 min-[1500px]:grid-cols-[1fr_1fr_1fr_1.7fr]">
-        <Mini label="Processor" value={`${cpu}%`} pct={cpu} note="All cores" />
-        <Mini label="Memory" value={`${used.toFixed(1)} GB`} pct={total ? (used / total) * 100 : 0} note={`of ${total || "…"} GB`} />
-        <Mini label="Network" value={fmtRate(net.down)} note={`${fmtRate(net.up)} up`} />
+    <section className="rounded-xl border border-border bg-card p-4" aria-label="Server resources">
+      <ul className="space-y-3.5">
+        <Row label="Processor" value={`${cpu}%`} pct={cpu} />
+        <Row label="Memory" value={`${used.toFixed(1)} of ${total || "…"} GB`} pct={total ? (used / total) * 100 : 0} />
+        <Row label="Network" value={`${fmtRate(net.down)} down, ${fmtRate(net.up)} up`} />
+      </ul>
       {drives.length > 0 && (
-        <div className="col-span-3 min-w-0 rounded-xl border border-border bg-card p-3 min-[1500px]:col-span-1">
-          <p className="text-xs text-muted-foreground">Storage</p>
-          <ul className="mt-2 space-y-3">
+        <>
+          <p className="mb-3 mt-4 border-t border-border pt-3 text-xs font-medium text-muted-foreground">Storage</p>
+          <ul className="space-y-3.5">
             {drives.map((d) => (
-              <li key={d.mount}>
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="truncate font-medium">{d.mount}</span>
-                  <span className="num shrink-0 text-xs text-muted-foreground">{d.usedFormatted} of {d.totalFormatted} ({d.percentage}%)</span>
-                </div>
-                <div className="mt-1.5"><Meter pct={d.percentage} /></div>
-              </li>
+              <Row key={d.mount} label={d.mount} value={`${d.percentage}% full`} pct={d.percentage} note={`${d.usedFormatted} of ${d.totalFormatted}`} />
             ))}
           </ul>
-        </div>
+        </>
       )}
-      </div>
-    </div>
+    </section>
   )
 }
 
