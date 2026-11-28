@@ -8,7 +8,7 @@ RUN npm run build
 
 # Step 2: backend + built frontend
 FROM node:22-alpine
-RUN apk add --no-cache docker-cli docker-cli-compose su-exec
+RUN apk add --no-cache docker-cli docker-cli-compose su-exec smartmontools
 
 WORKDIR /app
 COPY server/package*.json ./server/

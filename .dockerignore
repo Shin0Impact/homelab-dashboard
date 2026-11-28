@@ -7,3 +7,5 @@ server/data
 data
 *.log
 .env
+
+server/test

@@ -17,6 +17,7 @@ import homepageRoutes from "./routes/homepage.js";
 import { startUptimeMonitor } from "./helpers/uptime.js";
 import appRoutes from "./routes/apps.js";
 import fileRoutes from "./routes/files.js";
+import diskRoutes from "./routes/disks.js";
 import containerRoutes, { attachTerminal } from "./routes/containers.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -56,6 +57,7 @@ app.use("/api", containerRoutes);
 app.use("/api", appRoutes);
 app.use("/api", homepageRoutes);
 app.use("/api", fileRoutes);
+app.use("/api", diskRoutes);
 app.use("/api", serviceRoutes);
 app.use("/api", telemetryRoutes);
 app.use("/api/stacks", stackRoutes);

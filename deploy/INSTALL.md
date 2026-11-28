@@ -17,3 +17,19 @@ fixes the data folder ownership and joins the Docker socket group itself.
 Updating: the image is built from GitHub, so Dockge's Update button does not
 rebuild it. Run `docker compose build --no-cache && docker compose up -d` in
 `/opt/stacks/homelab-dashboard`.
+
+## Updating with Dockge's Update button
+
+The default `compose.yaml` builds from GitHub, so Dockge's Update (which only pulls) can't refresh it.
+After you push, GitHub Actions publishes `ghcr.io/shin0impact/homelab-dashboard`. To use it:
+
+1. On GitHub, open the repo's Packages, then `homelab-dashboard`, then Package settings, and make it public.
+2. Paste `deploy/compose.ghcr.yaml` into the stack instead of `compose.yaml`.
+3. From then on, Update in Dockge pulls the new image and recreates the container.
+
+Change `:revamp` to `:latest` once the branch is merged to `main`.
+
+## Disk health (SMART)
+
+Optional. List your disks in the `devices:` block of the compose file and add `SYS_RAWIO` to `cap_add`
+(NVMe drives also need `SYS_ADMIN`). Metrics then shows temperature, power-on time and warnings per disk.

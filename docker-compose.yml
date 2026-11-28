@@ -26,6 +26,11 @@ services:
       - DAC_OVERRIDE
       - SETUID
       - SETGID
+    # Optional disk health (SMART): list your disks and add SYS_RAWIO to cap_add.
+    # Find them with: lsblk -d -o NAME,MODEL. NVMe drives also need SYS_ADMIN.
+    # devices:
+    #   - /dev/sda:/dev/sda
+    #   - /dev/nvme0:/dev/nvme0
     volumes:
       # Mount host Docker socket to monitor and control running containers
       - /var/run/docker.sock:/var/run/docker.sock

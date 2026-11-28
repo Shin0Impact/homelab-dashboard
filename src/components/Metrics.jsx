@@ -29,6 +29,7 @@ import {
   YAxis,
 } from "recharts"
 import { authFetch } from "../lib/api"
+import { DiskHealth } from "./DiskHealth"
 
 const CHART_COLORS = {
   cpu: "#00d8d6",
@@ -417,6 +418,7 @@ export function Metrics({ isAdmin = true }) {
           </div>
         </div>
       )}
+      <DiskHealth isAdmin={isAdmin} />
     </div>
   )
 }
