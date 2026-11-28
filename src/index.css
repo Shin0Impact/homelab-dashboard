@@ -105,7 +105,20 @@ html.light #root {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+/* Keyboard focus gets a ring; mouse and touch clicks never leave a box behind. */
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+[role="tab"]:focus-visible { outline-offset: -3px; border-radius: 0.5rem; }
+
+@layer base {
+/* Slim, themed scrollbars everywhere (no arrows, no white tracks). */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--color-foreground) 28%, transparent) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+*::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--color-foreground) 28%, transparent); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: color-mix(in oklab, var(--color-foreground) 45%, transparent); background-clip: content-box; }
+}
 
 /* No browser long-press callouts or tap flashes; the app draws its own menus. */
 html { -webkit-tap-highlight-color: transparent; }

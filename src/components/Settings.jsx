@@ -55,18 +55,20 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
   return (
     <div className="max-w-5xl space-y-6 p-4 sm:p-8">
       {isAdmin && (
-        <div className="-mx-1 flex gap-1 overflow-x-auto border-b border-border px-1" role="tablist">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              role="tab"
-              aria-selected={tab === t.key}
-              onClick={() => onTab?.(t.key)}
-              className={`-mb-px shrink-0 border-b-2 px-4 py-2 text-sm font-medium ${tab === t.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="border-b border-border">
+          <div className="flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                role="tab"
+                aria-selected={tab === t.key}
+                onClick={() => onTab?.(t.key)}
+                className={`shrink-0 rounded-t-lg border-b-2 px-4 py-2 text-sm font-medium ${tab === t.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
