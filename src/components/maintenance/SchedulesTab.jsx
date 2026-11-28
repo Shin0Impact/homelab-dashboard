@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react"
 import { Select } from "../Select"
+import { TimeField, DateTimeField } from "../TimeField"
 import { Plus, Trash2, Play, Loader2 } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { useToast } from "../Toast"
@@ -109,9 +110,9 @@ export function SchedulesTab() {
                 <option value="daily">Every day</option><option value="weekly">On certain days</option><option value="interval">Every few hours</option><option value="once">Once</option>
               </Select>
             </label>
-            {(form.kind === "daily" || form.kind === "weekly") && <label className="space-y-1 text-sm text-muted-foreground">At<input type="time" className={`${field} block`} value={form.time} onChange={(e) => set({ time: e.target.value })} /></label>}
+            {(form.kind === "daily" || form.kind === "weekly") && <label className="space-y-1 text-sm text-muted-foreground">At<TimeField className={field} value={form.time} onChange={(v) => set({ time: v })} /></label>}
             {form.kind === "interval" && <label className="space-y-1 text-sm text-muted-foreground">Hours<input type="number" min="1" className={`${field} block w-24`} value={form.everyHours} onChange={(e) => set({ everyHours: e.target.value })} /></label>}
-            {form.kind === "once" && <label className="space-y-1 text-sm text-muted-foreground">Date and time<input type="datetime-local" className={`${field} block`} value={form.at} onChange={(e) => set({ at: e.target.value })} /></label>}
+            {form.kind === "once" && <label className="space-y-1 text-sm text-muted-foreground">Date and time<DateTimeField className={field} value={form.at} onChange={(v) => set({ at: v })} /></label>}
           </div>
           {form.kind === "weekly" && (
             <div className="flex flex-wrap gap-1.5">
