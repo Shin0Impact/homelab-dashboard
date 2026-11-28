@@ -78,7 +78,59 @@ const bytes = (n = 0) => {
   return `${n.toFixed(i ? 1 : 0)} ${u[i]}`;
 };
 
+// WMO weather codes -> words
+const WMO = { 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog", 51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Showers", 81: "Showers", 82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm", 96: "Thunderstorm, hail", 99: "Thunderstorm, hail" };
+
 const FETCHERS = {
+  async jellyfin(w) {
+    const h = { headers: { "X-Emby-Token": w.apiKey } };
+    const [counts, sessions] = await Promise.all([
+      getJson(`${base(w.url)}/Items/Counts`, h),
+      getJson(`${base(w.url)}/Sessions?ActiveWithinSeconds=90`, h),
+    ]);
+    const playing = sessions.filter((s) => s.NowPlayingItem).length;
+    return [
+      { label: "Movies", value: (counts.MovieCount || 0).toLocaleString() },
+      { label: "Shows", value: (counts.SeriesCount || 0).toLocaleString() },
+      { label: "Playing now", value: String(playing) },
+    ];
+  },
+  async sonarr(w) {
+    const h = { headers: { "X-Api-Key": w.apiKey } };
+    const [series, queue, health] = await Promise.all([
+      getJson(`${base(w.url)}/api/v3/series`, h),
+      getJson(`${base(w.url)}/api/v3/queue?pageSize=1`, h),
+      getJson(`${base(w.url)}/api/v3/health`, h),
+    ]);
+    return [
+      { label: "Series", value: String(series.length) },
+      { label: "Downloading", value: String(queue.totalRecords ?? 0) },
+      { label: "Health", value: health.length ? `${health.length} issue${health.length > 1 ? "s" : ""}` : "OK" },
+    ];
+  },
+  async radarr(w) {
+    const h = { headers: { "X-Api-Key": w.apiKey } };
+    const [movies, queue, health] = await Promise.all([
+      getJson(`${base(w.url)}/api/v3/movie`, h),
+      getJson(`${base(w.url)}/api/v3/queue?pageSize=1`, h),
+      getJson(`${base(w.url)}/api/v3/health`, h),
+    ]);
+    return [
+      { label: "Movies", value: String(movies.length) },
+      { label: "Downloading", value: String(queue.totalRecords ?? 0) },
+      { label: "Health", value: health.length ? `${health.length} issue${health.length > 1 ? "s" : ""}` : "OK" },
+    ];
+  },
+  async weather(w) {
+    const lat = Number(w.latitude), lon = Number(w.longitude);
+    const d = await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`, {}, 8000);
+    const c = d.current;
+    return [
+      { label: "Now", value: `${Math.round(c.temperature_2m)}°C, ${WMO[c.weather_code] || "n/a"}` },
+      { label: "Today", value: `${Math.round(d.daily.temperature_2m_min[0])}° to ${Math.round(d.daily.temperature_2m_max[0])}°` },
+      { label: "Wind", value: `${Math.round(c.wind_speed_10m)} km/h` },
+    ];
+  },
   async adguard(w) {
     const auth = "Basic " + Buffer.from(`${w.username}:${w.password}`).toString("base64");
     const s = await getJson(`${base(w.url)}/control/stats`, { headers: { Authorization: auth } });

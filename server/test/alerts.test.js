@@ -52,3 +52,18 @@ test("a monitor that stays down triggers one alert", async () => {
   assert.equal(downs.length, 1);
   assert.match(downs[0].message, /Dead service/);
 });
+
+test("widget catalogue: weather needs coordinates, not a URL; bad ones are dropped", async () => {
+  const r = await S.put("/homepage", {
+    widgets: [
+      { type: "weather", name: "Home", latitude: "32.7", longitude: "35.3" },
+      { type: "weather", name: "Bad", latitude: "999", longitude: "1" },
+      { type: "radarr", name: "R", url: "http://127.0.0.1:7878", apiKey: "k" },
+      { type: "radarr", name: "NoUrl", url: "javascript:alert(1)", apiKey: "k" },
+    ],
+  });
+  const doc = await r.json();
+  assert.deepEqual(doc.widgets.map((w) => w.name), ["Home", "R"]);
+  assert.equal(doc.widgets[1].apiKey, undefined);
+  assert.equal(doc.widgets[1].apiKeySet, true);
+});

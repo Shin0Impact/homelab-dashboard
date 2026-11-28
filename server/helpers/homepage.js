@@ -62,6 +62,23 @@ export const WIDGET_TYPES = {
     { key: "url", label: "URL", placeholder: "http://127.0.0.1:8123" },
     { key: "apiKey", label: "Long-lived access token", secret: true },
   ] },
+  jellyfin: { label: "Jellyfin", fields: [
+    { key: "url", label: "URL", placeholder: "http://127.0.0.1:8096" },
+    { key: "apiKey", label: "API key (Dashboard > API Keys)", secret: true },
+  ] },
+  sonarr: { label: "Sonarr", fields: [
+    { key: "url", label: "URL", placeholder: "http://127.0.0.1:8989" },
+    { key: "apiKey", label: "API key (Settings > General)", secret: true },
+  ] },
+  radarr: { label: "Radarr", fields: [
+    { key: "url", label: "URL", placeholder: "http://127.0.0.1:7878" },
+    { key: "apiKey", label: "API key (Settings > General)", secret: true },
+  ] },
+  // No URL or key: uses the free Open-Meteo forecast API from this server.
+  weather: { label: "Weather", noUrl: true, fields: [
+    { key: "latitude", label: "Latitude", placeholder: "32.70" },
+    { key: "longitude", label: "Longitude", placeholder: "35.30" },
+  ] },
 };
 
 // Alert channels. Secret fields are kept on the server and shown to the UI
@@ -112,7 +129,10 @@ export function sanitizeHomepage(input, existing) {
       if (!v && f.secret && old?.[f.key]) v = old[f.key];
       cfg[f.key] = v;
     }
-    if (!isHttpUrl(cfg.url)) continue;
+    if (type.noUrl) {
+      const lat = Number(cfg.latitude), lon = Number(cfg.longitude);
+      if (!(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180) || cfg.latitude === "" || cfg.longitude === "") continue;
+    } else if (!isHttpUrl(cfg.url)) continue;
     out.widgets.push({ id: wid, type: w.type, name: str(w.name, 60) || type.label, ...cfg });
   }
 

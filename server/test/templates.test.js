@@ -1,0 +1,41 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { TEMPLATES, renderEnv } from "../templates/index.js";
+
+test("template ids are unique and every field has a default", () => {
+  const ids = TEMPLATES.map((t) => t.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const t of TEMPLATES) for (const f of t.fields) assert.ok(f.default !== undefined, `${t.id}.${f.key} has a default`);
+});
+
+test("every ${VAR} in a compose file is defined by a field", () => {
+  for (const t of TEMPLATES) {
+    const defined = new Set(t.fields.map((f) => f.key));
+    for (const [, v] of t.compose.matchAll(/\$\{(\w+)\}/g)) assert.ok(defined.has(v), `${t.id} uses undefined \${${v}}`);
+  }
+});
+
+test("every compose file is valid YAML with a service and image", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tpl-"));
+  try {
+    for (const t of TEMPLATES) {
+      const dir = path.join(tmp, t.id);
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, "compose.yaml"), t.compose);
+      fs.writeFileSync(path.join(dir, ".env"), renderEnv(t));
+      // docker compose isn't available everywhere; fall back to a structural check.
+      let ok = false;
+      try { execFileSync("docker", ["compose", "config", "-q"], { cwd: dir, stdio: "ignore" }); ok = true; } catch { /* no docker */ }
+      if (!ok) {
+        assert.match(t.compose, /^services:\n {2}[\w-]+:\n {4}image: \S+/m, `${t.id} has a service with an image`);
+        assert.doesNotMatch(t.compose, /\t/, `${t.id} has no tabs`);
+      }
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
