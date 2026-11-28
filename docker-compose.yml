@@ -13,15 +13,19 @@ services:
     # (same trade node_exporter/Portainer-style agents make), but worth
     # knowing since it's a step up in network trust from bridge mode.
     network_mode: host
-    # Not root. Set PUID/PGID to the owner of your stacks dir (id -u / id -g)
-    # and DOCKER_GID to the docker group id (getent group docker).
-    user: "${PUID:-1000}:${PGID:-1000}"
-    group_add:
-      - "${DOCKER_GID:-999}"
+    # The entrypoint fixes ownership of ./data and runs the app as PUID:PGID
+    # (id -u / id -g), joining the Docker socket group automatically.
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    # Only what the entrypoint needs to fix ownership and drop privileges.
+    cap_add:
+      - CHOWN
+      - FOWNER
+      - DAC_OVERRIDE
+      - SETUID
+      - SETGID
     volumes:
       # Mount host Docker socket to monitor and control running containers
       - /var/run/docker.sock:/var/run/docker.sock
@@ -42,6 +46,8 @@ services:
       - /mnt/4TB1:/mnt/4TB1
     environment:
       - NODE_ENV=production
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
       # With network_mode: host there's no more host:container port
       # translation — the app binds straight to this port on the host, so
       # this is now what actually decides the port (not a `ports:` line,

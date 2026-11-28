@@ -14,7 +14,6 @@ cp /opt/appdata/homelab-dashboard/src/deploy/compose.yaml /opt/stacks/homelab-da
 cat > /opt/stacks/homelab-dashboard/.env <<ENV
 PUID=$(id -u)
 PGID=$(id -g)
-DOCKER_GID=$(getent group docker | cut -d: -f3)
 PORT=3333
 ENV
 
