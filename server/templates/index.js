@@ -26,9 +26,7 @@ const simple = ({ id, name, category, description, image, internal, volumes = []
       - "\${WEB_PORT}:${internal}"
 ${extra}    environment:
 ${[...(lsioUser ? ["PUID=\${PUID}", "PGID=\${PGID}"] : []), "TZ=\${TZ}", ...env].map((e) => `      - ${e}`).join("\n")}
-    volumes:
-${volumes.map((v) => `      - ${v}`).join("\n")}
-`,
+${volumes.length ? `    volumes:\n${volumes.map((v) => `      - ${v}`).join("\n")}\n` : ""}`,
 });
 const mediaField = (key, label, def) => ({ key, label, default: def, help: "Mounted into the app" });
 
@@ -46,6 +44,7 @@ const EXTRA = [
   simple({ id: "actual", name: "Actual Budget", category: "Productivity", description: "Local-first personal finance and budgeting.", image: "actualbudget/actual-server:latest", internal: 5006, defaultPort: 5006, volumes: ["${APPDATA}/actual:/data"] }),
   simple({ id: "stirling-pdf", name: "Stirling PDF", category: "Tools", description: "Merge, split, convert and OCR PDFs in the browser.", image: "stirlingtools/stirling-pdf:latest", internal: 8080, defaultPort: 8085, volumes: ["${APPDATA}/stirling-pdf/configs:/configs", "${APPDATA}/stirling-pdf/tessdata:/usr/share/tessdata"], env: ["DOCKER_ENABLE_SECURITY=false"] }),
   simple({ id: "changedetection", name: "changedetection.io", category: "Tools", description: "Watch web pages and get told when they change.", image: "ghcr.io/dgtlmoon/changedetection.io:latest", internal: 5000, defaultPort: 5001, volumes: ["${APPDATA}/changedetection:/datastore"] }),
+  simple({ id: "pairdrop", name: "PairDrop", category: "Tools", description: "Send files between phones and PCs on your network, straight from the browser.", image: "lscr.io/linuxserver/pairdrop:latest", internal: 3000, defaultPort: 8088, lsioUser: true }),
   simple({ id: "ntfy", name: "ntfy", category: "Infra", description: "Push notifications to your phone via simple HTTP.", image: "binwiederhier/ntfy:latest", internal: 80, defaultPort: 8086, volumes: ["${APPDATA}/ntfy/cache:/var/cache/ntfy", "${APPDATA}/ntfy/etc:/etc/ntfy"], extra: "    command: serve\n" }),
   simple({ id: "gotify", name: "Gotify", category: "Infra", description: "Self-hosted push notification server.", image: "gotify/server:latest", internal: 80, defaultPort: 8087, volumes: ["${APPDATA}/gotify:/app/data"] }),
 ];
