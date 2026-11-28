@@ -12,6 +12,7 @@ import { Files } from "./components/Files"
 import { Metrics } from "./components/Metrics"
 import { Maintenance } from "./components/Maintenance"
 import { Network } from "./components/Network"
+import { CommandPalette } from "./components/CommandPalette"
 import { Sidebar, Topbar } from "./components/Navigation"
 import { Settings } from "./components/Settings"
 import { ToastProvider } from "./components/Toast"
@@ -41,6 +42,17 @@ function AppShell() {
   const isAdmin = user?.role === "Admin"
 
   const [page, setPage] = useState("dashboard")
+  const [intent, setIntent] = useState(null) // one-shot hint for the page we are opening, e.g. "new"
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const goTo = useCallback((p, i = null) => { setPage(p); setIntent(i) }, [])
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPaletteOpen((o) => !o) }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
   const [services, setServices] = useState([])
   const [categories, setCategories] = useState([])
 
@@ -244,11 +256,11 @@ function AppShell() {
     <div className="flex min-h-svh w-full flex-col bg-background text-foreground">
       {DEMO_MODE && <DemoBanner />}
       <div className="flex min-h-0 w-full flex-1 flex-col md:flex-row">
-        <Sidebar user={user} current={page} onNavigate={setPage} onLogout={handleLogout} />
+        <Sidebar user={user} current={page} onNavigate={goTo} onLogout={handleLogout} onSearch={() => setPaletteOpen(true)} />
 
       <main className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
         <div className="hidden md:block">
-          <Topbar title={meta.title} subtitle={meta.subtitle} />
+          <Topbar title={meta.title} subtitle={meta.subtitle} onSearch={() => setPaletteOpen(true)} />
         </div>
 
         <div className="flex-1 overflow-y-auto pb-20 md:pb-0">
@@ -258,6 +270,7 @@ function AppShell() {
               categories={categories}
               onRefresh={fetchContainers}
               isAdmin={isAdmin}
+              onNavigate={goTo}
             />
           )}
           {page === "manage" && (
@@ -275,18 +288,21 @@ function AppShell() {
             <Stacks
               onRefresh={fetchContainers}
               isAdmin={isAdmin}
+              intent={intent}
+              clearIntent={() => setIntent(null)}
             />
           )}
           {page === "containers" && <Containers services={services} onRefresh={fetchContainers} isAdmin={isAdmin} />}
           {page === "apps" && <Apps isAdmin={isAdmin} onInstalled={fetchContainers} />}
           {page === "files" && <Files isAdmin={isAdmin} />}
-          {page === "maintenance" && <Maintenance isAdmin={isAdmin} />}
+          {page === "maintenance" && <Maintenance isAdmin={isAdmin} initialTab={intent} />}
           {page === "network" && <Network />}
           {page === "metrics" && <Metrics isAdmin={isAdmin} />}
           {page === "settings" && <Settings isAdmin={isAdmin} />}
         </div>
       </main>
       </div>
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} services={services} isAdmin={isAdmin} onNavigate={goTo} />
     </div>
   )
 }

@@ -2,21 +2,21 @@ import React, { useState, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   LayoutDashboard, Sliders, Layers, Activity, Settings as SettingsIcon,
-  LogOut, Box, Store, FolderOpen, MoreHorizontal, X, Wrench, Network,
+  LogOut, Box, Store, FolderOpen, MoreHorizontal, X, Wrench, Network, Search,
 } from "lucide-react"
 import { StatusDot as Led } from "./UIHelpers"
 
 export const NAV = [
   { key: "dashboard", label: "Home", icon: LayoutDashboard },
-  { key: "containers", label: "Containers", icon: Box },
-  { key: "stacks", label: "Stacks", icon: Layers },
-  { key: "apps", label: "App Store", icon: Store },
-  { key: "files", label: "Files", icon: FolderOpen },
-  { key: "maintenance", label: "Maintenance", icon: Wrench },
-  { key: "network", label: "Network", icon: Network },
-  { key: "manage", label: "Services", icon: Sliders },
-  { key: "metrics", label: "Metrics", icon: Activity },
-  { key: "settings", label: "Settings", icon: SettingsIcon },
+  { key: "containers", label: "Containers", icon: Box, group: "Apps" },
+  { key: "stacks", label: "Stacks", icon: Layers, group: "Apps" },
+  { key: "apps", label: "App Store", icon: Store, group: "Apps" },
+  { key: "files", label: "Files", icon: FolderOpen, group: "Apps" },
+  { key: "maintenance", label: "Maintenance", icon: Wrench, group: "System" },
+  { key: "network", label: "Network", icon: Network, group: "System" },
+  { key: "metrics", label: "Metrics", icon: Activity, group: "System" },
+  { key: "manage", label: "Services", icon: Sliders, group: "Setup" },
+  { key: "settings", label: "Settings", icon: SettingsIcon, group: "Setup" },
 ]
 // Shown in the phone's bottom bar; the rest live under "More".
 const PRIMARY = ["dashboard", "containers", "stacks", "files"]
@@ -30,16 +30,20 @@ function connectionLabel() {
   return "local network"
 }
 
-export function Topbar({ title, subtitle }) {
+export function Topbar({ title, subtitle, onSearch }) {
   return (
     <header className="sticky top-0 z-20 flex h-14 w-full items-center justify-between border-b border-border bg-background px-6">
       <div className="flex items-baseline gap-3">
         <h1 className="text-lg font-semibold leading-none">{title}</h1>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Led online />
-        <span>{connectionLabel()}</span>
+      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+        {onSearch && (
+          <button onClick={onSearch} className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 hover:bg-secondary">
+            <Search className="h-3.5 w-3.5" /> Search <kbd className="rounded border border-border px-1 text-[11px]">Ctrl K</kbd>
+          </button>
+        )}
+        <span className="flex items-center gap-2"><Led online />{connectionLabel()}</span>
       </div>
     </header>
   )
@@ -53,7 +57,7 @@ function Wordmark() {
   )
 }
 
-export function Sidebar({ user, current, onNavigate, onLogout }) {
+export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const name = user?.username || "admin"
   const conn = useMemo(connectionLabel, [])
@@ -82,8 +86,9 @@ export function Sidebar({ user, current, onNavigate, onLogout }) {
       {/* Phone: slim top bar */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background px-4 py-3 md:hidden">
         <Wordmark />
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Led online /> {conn}
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          {onSearch && <button onClick={onSearch} aria-label="Search" className="p-1"><Search className="h-5 w-5" /></button>}
+          <span className="flex items-center gap-2"><Led online /> {conn}</span>
         </div>
       </div>
 
@@ -143,7 +148,12 @@ export function Sidebar({ user, current, onNavigate, onLogout }) {
       <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-sidebar md:flex">
         <div className="px-4 pb-5 pt-5"><Wordmark /></div>
         <nav className="flex-1 space-y-0.5" aria-label="Main">
-          {NAV.map((item) => <NavButton key={item.key} item={item} onSelect={onNavigate} />)}
+          {NAV.map((item, i) => (
+            <React.Fragment key={item.key}>
+              {item.group && item.group !== NAV[i - 1]?.group && <p className="px-5 pb-1 pt-4 text-xs text-muted-foreground">{item.group}</p>}
+              <NavButton item={item} onSelect={onNavigate} />
+            </React.Fragment>
+          ))}
         </nav>
         <div className="space-y-1 border-t border-border p-4 text-sm">
           <div className="flex items-center justify-between">

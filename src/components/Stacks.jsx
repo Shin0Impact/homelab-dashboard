@@ -45,7 +45,7 @@ function ActionButton({ icon: Icon, label, onClick, disabled, tone = "secondary"
   )
 }
 
-export function Stacks({ onRefresh, isAdmin = true }) {
+export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
   const toast = useToast()
   const askConfirm = useConfirm()
 
@@ -192,6 +192,11 @@ export function Stacks({ onRefresh, isAdmin = true }) {
     setEditorOutput("")
     setEditor({ name: "", isNew: true, tab: "compose", compose: TEMPLATE, env: "", loading: false })
   }
+
+  // "New stack" from Home or the search box opens the editor straight away.
+  useEffect(() => {
+    if (intent === "new" && isAdmin) { openNew(); clearIntent?.() }
+  }, [intent]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async (deploy) => {
     if (!isAdmin || !editor) return

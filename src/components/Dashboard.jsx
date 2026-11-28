@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react"
-import { Search } from "lucide-react"
+import { Search, Plus, Store, Upload, RefreshCw } from "lucide-react"
 import { useDynamicPolling } from "./UIHelpers"
 import { RackHeader } from "./dashboard/RackHeader"
 import { ServiceTile } from "./dashboard/ServiceTile"
@@ -8,7 +8,7 @@ import { authFetch } from "../lib/api"
 
 const isOnlineFn = (s) => s.online || s.status === "online" || s.state === "running"
 
-export function Dashboard({ services = [], onRefresh, isAdmin = false }) {
+export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigate }) {
   const [query, setQuery] = useState("")
   const [loadingMap, setLoadingMap] = useState({})
   const [tailscale, setTailscale] = useState({ connected: false, devicesCount: 0, loading: true })
@@ -71,6 +71,15 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false }) {
     <div className="mx-auto w-full max-w-[1400px] space-y-8 p-4 sm:p-6 md:p-8">
       <RackHeader totalContainers={services.length} onlineCount={onlineCount} storage={storage} tailscale={tailscale} />
 
+      {isAdmin && onNavigate && (
+        <section className="flex flex-wrap gap-2" aria-label="Quick actions">
+          <button onClick={() => onNavigate("stacks", "new")} className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4" /> New stack</button>
+          <button onClick={() => onNavigate("apps")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><Store className="h-4 w-4" /> Install an app</button>
+          <button onClick={() => onNavigate("files")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><Upload className="h-4 w-4" /> Upload files</button>
+          <button onClick={() => onNavigate("maintenance")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><RefreshCw className="h-4 w-4" /> Check for updates</button>
+        </section>
+      )}
+
       <section className="space-y-4" aria-label="Favorite services">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Favorites</h2>
@@ -90,7 +99,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false }) {
           <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
             {services.some((s) => s.is_favorite || s.favorite)
               ? "No favorites match that filter."
-              : "No favorites yet. Open Services and star the containers you want here."}
+              : "Nothing pinned here yet. Open Services and star the containers you want on this page, or press Ctrl K to jump to any of them."}
           </p>
         ) : (
           Object.entries(groups).map(([category, list]) => (
