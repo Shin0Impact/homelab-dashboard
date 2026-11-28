@@ -30,7 +30,8 @@ import {
 } from "recharts"
 import { authFetch } from "../lib/api"
 import { DiskHealth } from "./DiskHealth"
-import { ContainerUsage } from "./ContainerUsage"
+
+const rate = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB/s` : b >= 1024 ? `${Math.round(b / 1024)} KB/s` : b > 0 ? `${Math.round(b)} B/s` : "0")
 
 const CHART_COLORS = {
   cpu: "#00d8d6",
@@ -104,6 +105,22 @@ export function Metrics({ isAdmin = true }) {
       // Non-fatal — the process table just keeps its last known values.
     }
   }
+
+  // Per-container network rates come from the same stats endpoint as before.
+  const [netByName, setNetByName] = useState({})
+  useEffect(() => {
+    if (!isAdmin) return
+    let live = true
+    const load = async () => {
+      try {
+        const res = await authFetch("/api/containers-stats")
+        if (res.ok && live) setNetByName(Object.fromEntries((await res.json()).map((r) => [r.name, r])))
+      } catch { /* keep last */ }
+    }
+    load()
+    const t = setInterval(load, 5000)
+    return () => { live = false; clearInterval(t) }
+  }, [isAdmin])
 
   useEffect(() => {
     fetchProcesses()
@@ -279,7 +296,7 @@ export function Metrics({ isAdmin = true }) {
                 >
                   Process {renderSortIndicator("name")}
                 </th>
-                <th className="hidden sm:table-cell px-5 py-3 font-medium">PID</th>
+                <th className="hidden sm:table-cell px-5 py-3 font-medium">Network</th>
                 <th
                   onClick={() => handleSort("cpu")}
                   className="px-3 sm:px-5 py-3 font-medium cursor-pointer hover:text-foreground"
@@ -313,7 +330,7 @@ export function Metrics({ isAdmin = true }) {
                   </td>
 
                   <td className="hidden sm:table-cell px-5 py-3 font-mono text-xs text-muted-foreground">
-                    {p.pid}
+                    {netByName[p.name] ? `in ${rate(netByName[p.name].rxRate)} / out ${rate(netByName[p.name].txRate)}` : "-"}
                   </td>
 
                   <td className="px-3 sm:px-5 py-3 font-mono text-xs text-cyan-400 font-semibold">
@@ -419,7 +436,6 @@ export function Metrics({ isAdmin = true }) {
           </div>
         </div>
       )}
-      {isAdmin && <ContainerUsage />}
       <DiskHealth isAdmin={isAdmin} />
     </div>
   )
