@@ -1,9 +1,9 @@
 # Dockge-style stack: /opt/stacks/homelab-dashboard/compose.yaml
-# Source lives in /opt/appdata/homelab-dashboard/src, data in .../data.
+# Built straight from GitHub; data lives in /opt/appdata/homelab-dashboard/data.
 services:
   homelab-dashboard:
     build:
-      context: /opt/appdata/homelab-dashboard/src
+      context: https://github.com/Shin0Impact/homelab-dashboard.git#revamp
     image: homelab-dashboard:local
     container_name: homelab-dashboard
     restart: unless-stopped
