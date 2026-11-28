@@ -109,6 +109,16 @@ const labelOf = (el) => {
 }
 
 // What you can do to this row: its own buttons and links, listed in the menu.
+// True when the control sits inside one of several identical siblings (a tile or card in a grid).
+// A section's menu must not list every tile's own buttons.
+function inRepeated(c, within) {
+  for (let el = c; el && el !== within; el = el.parentElement) {
+    const par = el.parentElement
+    if (par && el !== c && [...par.children].filter((k) => k.tagName === el.tagName && k.className === el.className).length >= 2) return true
+  }
+  return false
+}
+
 function rowItems(row, fallbackTitle = "") {
   const heading = row.querySelector("h1, h2, h3, h4")?.textContent?.trim()
   const firstLine = row.innerText.split("\n").map((x) => x.trim()).find(Boolean) || ""
@@ -121,6 +131,7 @@ function rowItems(row, fallbackTitle = "") {
     if (c.closest("[role=menu]")) continue
     const inner = c.closest("tr, li, [data-row]")
     if (inner && inner !== row && row.contains(inner)) continue // that row's own actions
+    if (!row.matches("tr, li, [data-row]") && inRepeated(c, row)) continue // a tile's own actions
     const label = labelOf(c).slice(0, 40)
     if (!label || seen.has(label.toLowerCase())) continue
     seen.add(label.toLowerCase())
