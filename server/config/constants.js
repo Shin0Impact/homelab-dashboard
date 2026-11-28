@@ -68,7 +68,7 @@ function loadOrCreateJwtSecret() {
 export const JWT_SECRET = loadOrCreateJwtSecret();
 
 export const DEFAULT_SETTINGS = {
-  categories: ["AI", "Media", "Infra", "Network", "Automation"],
+  categories: ["AI", "Media", "Downloads", "Files & Photos", "Security", "Smart Home", "Automation", "Network", "Monitoring", "Productivity", "Tools", "Infra"],
   compact: false,
   amoled: false,
   refresh: 10,

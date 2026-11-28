@@ -44,6 +44,7 @@ export function Files({ isAdmin = false }) {
   const [clipboard, setClipboard] = useState(null) // { mode, root, paths }
   const [progress, setProgress] = useState(null) // { name, pct, index, total }
   const [dragging, setDragging] = useState(false)
+  const [trashInfo, setTrashInfo] = useState({ items: 0, bytes: 0 })
 
   useEffect(() => {
     if (!isAdmin) return
@@ -58,6 +59,7 @@ export function Files({ isAdmin = false }) {
       const data = await res.json()
       if (!res.ok) throw new Error(data.message)
       setEntries(data.entries)
+      authFetch(`/api/files/trash?root=${root}`).then((r) => r.json()).then((t) => setTrashInfo({ items: t.items || 0, bytes: t.bytes || 0, capped: !!t.capped })).catch(() => {})
     } catch (err) {
       toast.error(err.message || "Cannot list folder")
       setCwd("/")
@@ -81,6 +83,21 @@ export function Files({ isAdmin = false }) {
   const fail = async (res, fallback) => {
     const j = await res.json().catch(() => ({}))
     toast.error(j.message || fallback)
+  }
+
+  const emptyTrash = async () => {
+    const ok = await askConfirm({
+      title: "Empty the trash?",
+      message: `This permanently erases ${trashInfo.items} item${trashInfo.items === 1 ? "" : "s"} (${trashInfo.capped ? "over " : ""}${fmtSize(trashInfo.bytes)}) from this drive's .trash folder. It cannot be undone.`,
+      confirmLabel: "Erase forever",
+      danger: true,
+    })
+    if (!ok) return
+    const res = await authFetch("/api/files/empty-trash", json({ root }))
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) return toast.error(data.message || "Could not empty the trash")
+    toast.success(data.message || "Trash emptied")
+    load()
   }
 
   const mkdir = async () => {
@@ -247,6 +264,11 @@ export function Files({ isAdmin = false }) {
           {clipboard && (
             <button onClick={paste} className="flex items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
               <ClipboardPaste className="h-4 w-4" /> Paste {clipboard.paths.length} here
+            </button>
+          )}
+          {trashInfo.items > 0 && (
+            <button onClick={emptyTrash} className="flex items-center gap-1.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/20">
+              <Trash2 className="h-4 w-4" /> Empty trash ({fmtSize(trashInfo.bytes) || "0 B"})
             </button>
           )}
           <button onClick={mkdir} className="flex items-center gap-1.5 rounded-xl border border-border bg-secondary/40 px-3 py-1.5 text-xs font-semibold hover:bg-secondary/70">

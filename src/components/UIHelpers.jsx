@@ -31,6 +31,13 @@ export const CATEGORY_STYLES = {
   Infra: "bg-chart-1/20 text-chart-1 border-chart-1/30",
   Network: "bg-chart-2/20 text-chart-2 border-chart-2/30",
   Automation: "bg-chart-4/20 text-chart-4 border-chart-4/30",
+  Downloads: "bg-chart-2/20 text-chart-2 border-chart-2/30",
+  "Files & Photos": "bg-chart-3/20 text-chart-3 border-chart-3/30",
+  Security: "bg-destructive/15 text-destructive border-destructive/30",
+  "Smart Home": "bg-chart-4/20 text-chart-4 border-chart-4/30",
+  Monitoring: "bg-chart-1/20 text-chart-1 border-chart-1/30",
+  Productivity: "bg-chart-5/20 text-chart-5 border-chart-5/30",
+  Tools: "bg-chart-2/20 text-chart-2 border-chart-2/30",
 };
 
 export const glass =

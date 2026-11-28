@@ -59,3 +59,18 @@ test("html is never previewed inline", async () => {
   const r = await fetch(`${base}/files/media?ticket=${ticket}`);
   assert.match(r.headers.get("content-type"), /text\/plain/);
 });
+
+test("trash can be inspected and emptied, and only the trash is touched", async () => {
+  fs.writeFileSync(path.join(tmp, "root/gone.txt"), "12345");
+  assert.equal((await post("/files/delete", { root: 0, path: "/gone.txt" })).status, 200);
+  const info = await (await call("/files/trash?root=0")).json();
+  assert.ok(info.items >= 1 && info.bytes >= 5);
+  const keep = path.join(tmp, "root/a.txt");
+  const r = await post("/files/empty-trash", { root: 0 });
+  assert.equal(r.status, 200);
+  assert.ok((await r.json()).removed >= 1);
+  assert.deepEqual(fs.readdirSync(path.join(tmp, "root/.trash")), []);
+  assert.ok(fs.existsSync(keep) || fs.existsSync(path.join(tmp, "root/b.txt")));
+  assert.equal((await post("/files/empty-trash", { root: 0 })).status, 200);
+  assert.equal((await post("/files/empty-trash", { root: 9 })).status, 400);
+});

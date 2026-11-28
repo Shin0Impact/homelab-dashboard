@@ -9,6 +9,7 @@ import { dockerRunToCompose } from "../lib/dockerRun"
 import { useToast } from "./Toast"
 import { useConfirm } from "./ConfirmDialog"
 import { OutputPane } from "./OutputPane"
+import { CategoryTag } from "./UIHelpers"
 
 const glass = "border border-border bg-card text-card-foreground  shadow-sm transition-colors"
 const NAME_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/
@@ -54,6 +55,7 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
   const [root, setRoot] = useState("")
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
+  const [cat, setCat] = useState("All")
 
   const [output, setOutput] = useState({ name: null, text: "", running: false })
 
@@ -263,7 +265,8 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
     afterChange()
   }
 
-  const filtered = stacks.filter((s) => s.name.toLowerCase().includes(search.toLowerCase()))
+  const stackCats = [...new Set(stacks.map((s) => s.category).filter(Boolean))].sort()
+  const filtered = stacks.filter((s) => s.name.toLowerCase().includes(search.toLowerCase()) && (cat === "All" || s.category === cat))
 
   return (
     <div className="min-h-full w-full space-y-6 p-4 text-foreground sm:p-6 md:p-8">
@@ -296,6 +299,14 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
         </div>
       </div>
 
+      {stackCats.length > 1 && (
+        <div className="flex flex-wrap gap-1.5">
+          {["All", ...stackCats].map((c) => (
+            <button key={c} onClick={() => setCat(c)} className={`rounded-full border px-3 py-1 text-xs font-medium ${cat === c ? "border-primary/30 bg-primary/15 text-primary" : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"}`}>{c}</button>
+          ))}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-3">
         {filtered.map((s) => {
           const showOut = output.name === s.name && (output.text || output.running)
@@ -309,6 +320,7 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="truncate text-base font-semibold">{s.name}</h3>
+                      {s.category && <CategoryTag category={s.category} />}
                       <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATE_STYLE[s.state]}`}>
                         {s.state === "inactive" ? "Not deployed" : `${s.running}/${s.total} running`}
                       </span>

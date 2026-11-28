@@ -1,6 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-const DEFAULT_CATEGORIES = ["AI", "Media", "Infra", "Network", "Automation"];
+import { DEFAULT_CATEGORIES } from "../lib/categories";
 
 const loadInitialSettings = () => {
   try {

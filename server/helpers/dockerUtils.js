@@ -8,6 +8,40 @@ export const docker = new Docker(
     : { socketPath: "/var/run/docker.sock" },
 );
 
+// First match wins, so specific apps come before generic ones. Matched against
+// "<container or stack name> <image>".
+const CATEGORY_RULES = [
+  ["AI", /open-?webui|ollama|localai|comfyui|stable-diffusion|(^|[^a-z0-9])ai([^a-z0-9]|$)/],
+  ["Smart Home", /home-?assistant|zigbee2mqtt|mosquitto|esphome|node-red|zwave|matter-server/],
+  ["Security", /frigate|go2rtc|vaultwarden|bitwarden|authelia|authentik|crowdsec|zoneminder/],
+  ["Downloads", /qbittorrent|transmission|deluge|sabnzbd|nzbget|aria2|slskd|jackett|flaresolverr|metube|prowlarr/],
+  ["Media", /jellyfin|plex|emby|navidrome|lidarr|radarr|sonarr|bazarr|jellyseerr|overseerr|tautulli|audiobookshelf|kavita|komga|calibre|beets|music|podcast/],
+  ["Files & Photos", /immich|photoprism|nextcloud|syncthing|filebrowser|samba|seafile|paperless|pairdrop|kopia|duplicati|restic|borg/],
+  ["Network", /adguard|pihole|unbound|tailscale|headscale|wireguard|nginx|traefik|caddy|cloudflared|librespeed|speedtest|openspeedtest/],
+  ["Monitoring", /uptime-?kuma|grafana|prometheus|netdata|dozzle|portainer|dockge|glances|beszel|ntfy|gotify|changedetection|loki|scrutiny/],
+  ["Automation", /n8n|huginn|activepieces|windmill/],
+  ["Productivity", /freshrss|linkding|mealie|actual|memos|wiki|bookstack|joplin|vikunja|homepage|homarr|excalidraw/],
+  ["Tools", /it-tools|stirling|cyberchef|code-server/],
+];
+
+// Returns a category for a name/image string, or null when nothing matches.
+export function categoryFor(text) {
+  const t = String(text || "").toLowerCase();
+  for (const [category, re] of CATEGORY_RULES) if (re.test(t)) return category;
+  return null;
+}
+
+// A stack is named for its app, so the name wins; otherwise the first image
+// that is a real app (not a database or cache helper) decides.
+export function inferStackCategory(name, images = []) {
+  return categoryFor(name) || images.map(categoryFor).find(Boolean) || "Infra";
+}
+
+const CATEGORY_ICONS = {
+  AI: "bot", Media: "music", Downloads: "download", Security: "video",
+  "Smart Home": "workflow", Automation: "workflow",
+};
+
 export function inferCategoryAndIcon(rawName, image = "") {
   const nameLower = rawName.toLowerCase();
   const imageLower = image.toLowerCase();
@@ -45,26 +79,8 @@ export function inferCategoryAndIcon(rawName, image = "") {
     process.env.ICON_BASE_URL ||
     "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png";
 
-  let category = "Infra";
-  let fallbackIcon = "container";
-
-  if (
-    fullText.includes("open-webui") ||
-    fullText.includes("ollama") ||
-    /(^|[^a-z0-9])ai([^a-z0-9]|$)/.test(fullText)
-  ) {
-    category = "AI";
-    fallbackIcon = "bot";
-  } else if (fullText.includes("navidrome") || fullText.includes("lidarr")) {
-    category = "Media";
-    fallbackIcon = "music";
-  } else if (
-    fullText.includes("home-assistant") ||
-    fullText.includes("mosquitto")
-  ) {
-    category = "Automation";
-    fallbackIcon = "workflow";
-  }
+  const category = categoryFor(fullText) || "Infra";
+  const fallbackIcon = CATEGORY_ICONS[category] || "container";
 
   return {
     category,

@@ -4,7 +4,7 @@ import path from "path";
 import os from "os";
 import { spawn } from "child_process";
 import { STACKS_DIR, SELF_STACK } from "../config/constants.js";
-import { docker } from "../helpers/dockerUtils.js";
+import { docker, inferStackCategory } from "../helpers/dockerUtils.js";
 import { execFileAsync } from "../helpers/sysInfo.js";
 import { authenticateToken, requireAdmin } from "./auth.js";
 import { snapshotCompose, listSnapshots, readSnapshot } from "../helpers/snapshots.js";
@@ -116,8 +116,9 @@ export async function projectStatus() {
     for (const c of containers) {
       const p = c.Labels?.["com.docker.compose.project"];
       if (!p) continue;
-      const s = map.get(p) || { total: 0, running: 0, workingDir: c.Labels["com.docker.compose.project.working_dir"] };
+      const s = map.get(p) || { total: 0, running: 0, images: [], workingDir: c.Labels["com.docker.compose.project.working_dir"] };
       s.total += 1;
+      if (c.Image) s.images.push(c.Image);
       if (c.State === "running") s.running += 1;
       map.set(p, s);
     }
@@ -140,8 +141,13 @@ router.get("/", authenticateToken, async (req, res) => {
       if (!file) continue;
       const s = status.get(d.name);
       seen.add(d.name);
+      let images = s?.images || [];
+      if (!images.length) {
+        try { images = [...fs.readFileSync(file, "utf8").matchAll(/^\s*image:\s*["']?([^\s"']+)/gm)].map((m) => m[1]); } catch { /* unreadable */ }
+      }
       stacks.push({
         name: d.name,
+        category: inferStackCategory(d.name, images),
         managed: true,
         file: path.basename(file),
         total: s?.total || 0,
@@ -155,7 +161,7 @@ router.get("/", authenticateToken, async (req, res) => {
   for (const [name, s] of status) {
     if (seen.has(name)) continue;
     stacks.push({
-      name, managed: false, file: null, total: s.total, running: s.running,
+      name, category: inferStackCategory(name, s.images), managed: false, file: null, total: s.total, running: s.running,
       state: s.running === s.total ? "running" : s.running === 0 ? "stopped" : "partial",
       isSelf: name === SELF_STACK,
     });

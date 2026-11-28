@@ -90,6 +90,7 @@ export function describe(method, url, status, body = {}) {
     const verb = { mkdir: "Created folder", rename: "Renamed", delete: "Deleted (to trash)", move: "Moved", copy: "Copied" }[r[1]];
     return { text: `${verb}: ${body.name || body.path || ""}`.trim() };
   }
+  if (method === "POST" && u === "/api/files/empty-trash") return { text: "Emptied the trash (permanently erased)" };
   if (method === "PUT" && u === "/api/files/upload") return { text: "Uploaded a file" };
   if (method === "PUT" && u === "/api/files/text") return { text: `Edited file: ${body.path || ""}` };
 

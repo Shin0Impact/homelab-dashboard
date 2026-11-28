@@ -1,7 +1,8 @@
 import React, { useState } from "react"
 import { useSelector, useDispatch } from "react-redux"
 import { addCategory, removeCategory } from "../../store/settingsSlice"
-import { Plus, X } from "lucide-react"
+import { Plus, X, Sparkles } from "lucide-react"
+import { DEFAULT_CATEGORIES } from "../../lib/categories"
 
 const glass =
   "border border-border bg-card"
@@ -20,10 +21,13 @@ export function CategoriesSettings({ isAdmin = true }) {
     }
   }
 
+  const missing = DEFAULT_CATEGORIES.filter((c) => !categories.includes(c))
+  const addSuggested = () => { if (isAdmin) missing.forEach((c) => dispatch(addCategory(c))) }
+
   return (
     <div className={`rounded-2xl p-6 ${glass}`}>
       <h2 className="text-base font-semibold">Categories</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Tags used to organize your services.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Tags that group your services, stacks and store apps.</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {categories.map((c) => (
@@ -43,6 +47,12 @@ export function CategoriesSettings({ isAdmin = true }) {
           </span>
         ))}
       </div>
+
+      {missing.length > 0 && isAdmin && (
+        <button onClick={addSuggested} className="mt-3 flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20">
+          <Sparkles className="h-3.5 w-3.5" /> Add suggested categories ({missing.length})
+        </button>
+      )}
 
       <div className="mt-4 flex gap-2">
         <input

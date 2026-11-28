@@ -33,7 +33,7 @@ const mediaField = (key, label, def) => ({ key, label, default: def, help: "Moun
 const EXTRA = [
   simple({ id: "jellyseerr", name: "Jellyseerr", category: "Media", description: "Request movies and shows for Jellyfin, Sonarr and Radarr.", image: "fallenbagel/jellyseerr:latest", internal: 5055, defaultPort: 5055, volumes: ["${APPDATA}/jellyseerr:/app/config"], env: ["LOG_LEVEL=info"] }),
   {
-    ...simple({ id: "qbittorrent", name: "qBittorrent", category: "Media", description: "Torrent client with a web UI.", image: "lscr.io/linuxserver/qbittorrent:latest", internal: 8080, defaultPort: 8080, lsioUser: true, volumes: ["${APPDATA}/qbittorrent:/config", "${DOWNLOADS_DIR}:/downloads"], env: ["WEBUI_PORT=8080"], extraFields: [mediaField("DOWNLOADS_DIR", "Downloads folder", "/mnt/4TB1/downloads")], extra: '      - "6881:6881"\n      - "6881:6881/udp"\n' }),
+    ...simple({ id: "qbittorrent", name: "qBittorrent", category: "Downloads", description: "Torrent client with a web UI.", image: "lscr.io/linuxserver/qbittorrent:latest", internal: 8080, defaultPort: 8080, lsioUser: true, volumes: ["${APPDATA}/qbittorrent:/config", "${DOWNLOADS_DIR}:/downloads"], env: ["WEBUI_PORT=8080"], extraFields: [mediaField("DOWNLOADS_DIR", "Downloads folder", "/mnt/4TB1/downloads")], extra: '      - "6881:6881"\n      - "6881:6881/udp"\n' }),
   },
   simple({ id: "bazarr", name: "Bazarr", category: "Media", description: "Subtitles for Sonarr and Radarr libraries.", image: "lscr.io/linuxserver/bazarr:latest", internal: 6767, defaultPort: 6767, lsioUser: true, volumes: ["${APPDATA}/bazarr:/config", "${MEDIA_DIR}:/data"], extraFields: [media] }),
   simple({ id: "lidarr", name: "Lidarr", category: "Media", description: "Music collection manager for Usenet and torrents.", image: "lscr.io/linuxserver/lidarr:latest", internal: 8686, defaultPort: 8686, lsioUser: true, volumes: ["${APPDATA}/lidarr:/config", "${MEDIA_DIR}:/data"], extraFields: [media] }),
@@ -43,10 +43,23 @@ const EXTRA = [
   simple({ id: "mealie", name: "Mealie", category: "Productivity", description: "Recipe manager and meal planner.", image: "ghcr.io/mealie-recipes/mealie:latest", internal: 9000, defaultPort: 9925, volumes: ["${APPDATA}/mealie:/app/data"], env: ["ALLOW_SIGNUP=false", "BASE_URL=http://localhost:${WEB_PORT}"] }),
   simple({ id: "actual", name: "Actual Budget", category: "Productivity", description: "Local-first personal finance and budgeting.", image: "actualbudget/actual-server:latest", internal: 5006, defaultPort: 5006, volumes: ["${APPDATA}/actual:/data"] }),
   simple({ id: "stirling-pdf", name: "Stirling PDF", category: "Tools", description: "Merge, split, convert and OCR PDFs in the browser.", image: "stirlingtools/stirling-pdf:latest", internal: 8080, defaultPort: 8085, volumes: ["${APPDATA}/stirling-pdf/configs:/configs", "${APPDATA}/stirling-pdf/tessdata:/usr/share/tessdata"], env: ["DOCKER_ENABLE_SECURITY=false"] }),
-  simple({ id: "changedetection", name: "changedetection.io", category: "Tools", description: "Watch web pages and get told when they change.", image: "ghcr.io/dgtlmoon/changedetection.io:latest", internal: 5000, defaultPort: 5001, volumes: ["${APPDATA}/changedetection:/datastore"] }),
-  simple({ id: "pairdrop", name: "PairDrop", category: "Tools", description: "Send files between phones and PCs on your network, straight from the browser.", image: "lscr.io/linuxserver/pairdrop:latest", internal: 3000, defaultPort: 8088, lsioUser: true }),
-  simple({ id: "ntfy", name: "ntfy", category: "Infra", description: "Push notifications to your phone via simple HTTP.", image: "binwiederhier/ntfy:latest", internal: 80, defaultPort: 8086, volumes: ["${APPDATA}/ntfy/cache:/var/cache/ntfy", "${APPDATA}/ntfy/etc:/etc/ntfy"], extra: "    command: serve\n" }),
-  simple({ id: "gotify", name: "Gotify", category: "Infra", description: "Self-hosted push notification server.", image: "gotify/server:latest", internal: 80, defaultPort: 8087, volumes: ["${APPDATA}/gotify:/app/data"] }),
+  simple({ id: "changedetection", name: "changedetection.io", category: "Monitoring", description: "Watch web pages and get told when they change.", image: "ghcr.io/dgtlmoon/changedetection.io:latest", internal: 5000, defaultPort: 5001, volumes: ["${APPDATA}/changedetection:/datastore"] }),
+  simple({ id: "pairdrop", name: "PairDrop", category: "Files & Photos", description: "Send files between phones and PCs on your network, straight from the browser.", image: "lscr.io/linuxserver/pairdrop:latest", internal: 3000, defaultPort: 8088, lsioUser: true }),
+  simple({ id: "overseerr", name: "Overseerr", category: "Media", description: "Request movies and shows for Plex.", image: "lscr.io/linuxserver/overseerr:latest", internal: 5055, defaultPort: 5056, lsioUser: true, volumes: ["${APPDATA}/overseerr:/config"] }),
+  simple({ id: "plex", name: "Plex", category: "Media", description: "Media server for movies, shows, music and photos.", image: "lscr.io/linuxserver/plex:latest", internal: 32400, defaultPort: 32400, lsioUser: true, volumes: ["${APPDATA}/plex:/config", "${MEDIA_DIR}:/media"], env: ["VERSION=docker"], extraFields: [media] }),
+  simple({ id: "tautulli", name: "Tautulli", category: "Media", description: "Watch history and stats for Plex.", image: "lscr.io/linuxserver/tautulli:latest", internal: 8181, defaultPort: 8181, lsioUser: true, volumes: ["${APPDATA}/tautulli:/config"] }),
+  simple({ id: "calibre-web", name: "Calibre-Web", category: "Media", description: "Browse and read your ebook library.", image: "lscr.io/linuxserver/calibre-web:latest", internal: 8083, defaultPort: 8083, lsioUser: true, volumes: ["${APPDATA}/calibre-web:/config", "${BOOKS_DIR}:/books"], extraFields: [mediaField("BOOKS_DIR", "Books folder", "/mnt/4TB1/books")] }),
+  simple({ id: "sabnzbd", name: "SABnzbd", category: "Downloads", description: "Usenet downloader with a web UI.", image: "lscr.io/linuxserver/sabnzbd:latest", internal: 8080, defaultPort: 8089, lsioUser: true, volumes: ["${APPDATA}/sabnzbd:/config", "${DOWNLOADS_DIR}:/downloads"], extraFields: [mediaField("DOWNLOADS_DIR", "Downloads folder", "/mnt/4TB1/downloads")] }),
+  simple({ id: "transmission", name: "Transmission", category: "Downloads", description: "Lightweight torrent client.", image: "lscr.io/linuxserver/transmission:latest", internal: 9091, defaultPort: 9092, lsioUser: true, volumes: ["${APPDATA}/transmission:/config", "${DOWNLOADS_DIR}:/downloads"], extraFields: [mediaField("DOWNLOADS_DIR", "Downloads folder", "/mnt/4TB1/downloads")], extra: '      - "51413:51413"\n      - "51413:51413/udp"\n' }),
+  simple({ id: "metube", name: "MeTube", category: "Downloads", description: "Download videos and audio from YouTube and many other sites.", image: "ghcr.io/alexta69/metube:latest", internal: 8081, defaultPort: 8081, volumes: ["${DOWNLOADS_DIR}:/downloads"], env: ["DOWNLOAD_DIR=/downloads"], extraFields: [mediaField("DOWNLOADS_DIR", "Downloads folder", "/mnt/4TB1/downloads/metube")] }),
+  simple({ id: "flaresolverr", name: "FlareSolverr", category: "Downloads", description: "Helper that lets Prowlarr get past Cloudflare checks.", image: "ghcr.io/flaresolverr/flaresolverr:latest", internal: 8191, defaultPort: 8191, env: ["LOG_LEVEL=info"] }),
+  simple({ id: "duplicati", name: "Duplicati", category: "Files & Photos", description: "Scheduled, encrypted backups to local folders or the cloud.", image: "lscr.io/linuxserver/duplicati:latest", internal: 8200, defaultPort: 8200, lsioUser: true, volumes: ["${APPDATA}/duplicati:/config", "${BACKUPS_DIR}:/backups", "${SOURCE_DIR}:/source:ro"], extraFields: [mediaField("BACKUPS_DIR", "Backups folder", "/mnt/4TB1/backups"), mediaField("SOURCE_DIR", "Folder to back up", "/opt/appdata")] }),
+  simple({ id: "wikijs", name: "Wiki.js", category: "Productivity", description: "Wiki for notes and documentation.", image: "lscr.io/linuxserver/wikijs:latest", internal: 3000, defaultPort: 3002, lsioUser: true, volumes: ["${APPDATA}/wikijs/config:/config", "${APPDATA}/wikijs/data:/data"] }),
+  simple({ id: "librespeed", name: "LibreSpeed", category: "Network", description: "Speed test for your home network.", image: "lscr.io/linuxserver/librespeed:latest", internal: 80, defaultPort: 8090, lsioUser: true, volumes: ["${APPDATA}/librespeed:/config"] }),
+  simple({ id: "cyberchef", name: "CyberChef", category: "Tools", description: "Encode, decode and convert data in the browser.", image: "ghcr.io/gchq/cyberchef:latest", internal: 80, defaultPort: 8091 }),
+  simple({ id: "excalidraw", name: "Excalidraw", category: "Productivity", description: "Virtual whiteboard for sketches and diagrams.", image: "excalidraw/excalidraw:latest", internal: 80, defaultPort: 8092 }),
+  simple({ id: "ntfy", name: "ntfy", category: "Monitoring", description: "Push notifications to your phone via simple HTTP.", image: "binwiederhier/ntfy:latest", internal: 80, defaultPort: 8086, volumes: ["${APPDATA}/ntfy/cache:/var/cache/ntfy", "${APPDATA}/ntfy/etc:/etc/ntfy"], extra: "    command: serve\n" }),
+  simple({ id: "gotify", name: "Gotify", category: "Monitoring", description: "Self-hosted push notification server.", image: "gotify/server:latest", internal: 80, defaultPort: 8087, volumes: ["${APPDATA}/gotify:/app/data"] }),
 ];
 
 export const TEMPLATES = [
@@ -89,7 +102,7 @@ export const TEMPLATES = [
 `,
   },
   {
-    id: "uptime-kuma", name: "Uptime Kuma", category: "Infra", icon: "uptime-kuma",
+    id: "uptime-kuma", name: "Uptime Kuma", category: "Monitoring", icon: "uptime-kuma",
     description: "Uptime monitoring with notifications.",
     fields: [port(3001), ...common],
     compose: `services:
@@ -106,7 +119,7 @@ export const TEMPLATES = [
 `,
   },
   {
-    id: "vaultwarden", name: "Vaultwarden", category: "Infra", icon: "vaultwarden",
+    id: "vaultwarden", name: "Vaultwarden", category: "Security", icon: "vaultwarden",
     description: "Bitwarden-compatible password manager. Browsers need HTTPS (e.g. via Tailscale) to use the web vault.",
     fields: [port(8222), ...common],
     compose: `services:
@@ -124,7 +137,7 @@ export const TEMPLATES = [
 `,
   },
   {
-    id: "syncthing", name: "Syncthing", category: "Infra", icon: "syncthing",
+    id: "syncthing", name: "Syncthing", category: "Files & Photos", icon: "syncthing",
     description: "Continuous peer-to-peer file synchronisation.",
     fields: [port(8384), ...lsio, ...common],
     compose: `services:
@@ -147,7 +160,7 @@ export const TEMPLATES = [
 `,
   },
   {
-    id: "dozzle", name: "Dozzle", category: "Infra", icon: "dozzle",
+    id: "dozzle", name: "Dozzle", category: "Monitoring", icon: "dozzle",
     description: "Lightweight real-time Docker log viewer.",
     fields: [port(8888), ...common],
     compose: `services:
@@ -177,7 +190,7 @@ export const TEMPLATES = [
 `,
   },
   {
-    id: "it-tools", name: "IT Tools", category: "Productivity", icon: "it-tools",
+    id: "it-tools", name: "IT Tools", category: "Tools", icon: "it-tools",
     description: "Handy developer and sysadmin utilities in the browser.",
     fields: [port(8081)],
     compose: `services:
@@ -194,7 +207,7 @@ export const TEMPLATES = [
     ["sonarr", "Sonarr", 8989, "TV series collection manager."],
     ["prowlarr", "Prowlarr", 9696, "Indexer manager for the *arr apps."],
   ].map(([id, name, p, description]) => ({
-    id, name, category: "Media", icon: id, description,
+    id, name, category: id === "prowlarr" ? "Downloads" : "Media", icon: id, description,
     fields: [port(p), ...(id === "prowlarr" ? [] : [media]), ...lsio, ...common],
     compose: `services:
   ${id}:

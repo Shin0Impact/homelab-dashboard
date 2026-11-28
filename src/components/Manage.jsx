@@ -33,7 +33,7 @@ const ICON_OPTIONS = [
   "download",
   "video",
 ]
-const DEFAULT_CATEGORIES = ["AI", "Media", "Infra", "Network", "Automation"]
+import { DEFAULT_CATEGORIES } from "../lib/categories"
 
 function Field({ label, children }) {
   return (

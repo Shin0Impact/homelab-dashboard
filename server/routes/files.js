@@ -110,6 +110,44 @@ router.post("/files/delete", wrap(async (req, res) => {
   res.json({ ok: true, message: "Moved to .trash" });
 }));
 
+// The trash is the one place files are really erased, and only on request.
+function trashDir(root) {
+  const { rootReal } = resolveSafe(root, "/");
+  const trash = path.join(rootReal, ".trash");
+  let st;
+  try { st = fs.lstatSync(trash); } catch { return { trash, exists: false }; }
+  if (!st.isDirectory()) throw httpError(400, ".trash is not a folder");
+  return { trash, exists: true };
+}
+
+router.get("/files/trash", wrap(async (req, res) => {
+  const { trash, exists } = trashDir(req.query.root);
+  if (!exists) return res.json({ items: 0, bytes: 0 });
+  let bytes = 0, steps = 0, capped = false;
+  const walk = (dir) => {
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (++steps > 200000) { capped = true; return; }
+      const full = path.join(dir, d.name);
+      if (d.isDirectory()) walk(full);
+      else { try { bytes += fs.lstatSync(full).size; } catch { /* vanished */ } }
+      if (capped) return;
+    }
+  };
+  walk(trash);
+  res.json({ items: fs.readdirSync(trash).length, bytes, capped });
+}));
+
+router.post("/files/empty-trash", wrap(async (req, res) => {
+  const { trash, exists } = trashDir(req.body?.root);
+  if (!exists) return res.json({ ok: true, removed: 0 });
+  let removed = 0;
+  for (const name of fs.readdirSync(trash)) {
+    fs.rmSync(path.join(trash, name), { recursive: true, force: true });
+    removed++;
+  }
+  res.json({ ok: true, removed, message: removed ? `Erased ${removed} item${removed === 1 ? "" : "s"}` : "Trash was already empty" });
+}));
+
 // Raw-body upload: PUT /files/upload?root=0&path=/dir&name=file.bin
 router.put("/files/upload", wrap(async (req, res) => {
   const { root, path: rel, name, overwrite } = req.query;
