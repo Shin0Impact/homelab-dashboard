@@ -16,7 +16,19 @@ router.get("/", (req, res) => {
 // authenticated Viewer could rewrite them too.
 router.put("/", authenticateToken, requireAdmin, (req, res) => {
   const currentSettings = getSettings();
-  const updatedSettings = { ...currentSettings, ...req.body };
+  // Allowlist: only known keys, with basic type checks (no mass-assignment).
+  const b = req.body || {};
+  const patch = {};
+  if (Array.isArray(b.categories) && b.categories.every((c) => typeof c === "string" && c.length <= 40)) {
+    patch.categories = b.categories.slice(0, 50);
+  }
+  if (typeof b.compact === "boolean") patch.compact = b.compact;
+  if (typeof b.amoled === "boolean") patch.amoled = b.amoled;
+  if (["default", "amoled", "light"].includes(b.theme)) patch.theme = b.theme;
+  if (Number.isFinite(b.refresh) && b.refresh >= 1 && b.refresh <= 3600) {
+    patch.refresh = Math.round(b.refresh);
+  }
+  const updatedSettings = { ...currentSettings, ...patch };
   saveSettings(updatedSettings);
   res.json({ success: true, settings: updatedSettings });
 });

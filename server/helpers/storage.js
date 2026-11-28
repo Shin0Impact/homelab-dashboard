@@ -7,9 +7,35 @@ import {
   DEFAULT_SETTINGS,
 } from "../config/constants.js";
 
+// Writes go to a temp file then rename over the target, so a crash or full
+// disk mid-write can never leave a truncated JSON file behind.
+function atomicWrite(file, content, mode) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, content, mode ? { mode } : undefined);
+  fs.renameSync(tmp, file);
+}
+
+export class StorageCorruptError extends Error {}
+
+// A missing file is "empty"; an unreadable/corrupt one is an error. Treating
+// corruption as "no users" used to re-open first-run setup to anyone.
+function readJson(file, fallback) {
+  if (!fs.existsSync(file)) return fallback;
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf-8"));
+  } catch (err) {
+    try {
+      fs.copyFileSync(file, `${file}.corrupt-${Date.now()}`);
+    } catch {
+      /* best effort */
+    }
+    throw new StorageCorruptError(`${file} is unreadable: ${err.message}`);
+  }
+}
+
 export function initStorage() {
   if (!fs.existsSync(DATA_FILE)) {
-    fs.writeFileSync(DATA_FILE, JSON.stringify([], null, 2));
+    atomicWrite(DATA_FILE, JSON.stringify([], null, 2));
   }
   if (!fs.existsSync(STACKS_DIR)) {
     fs.mkdirSync(STACKS_DIR, { recursive: true });
@@ -18,38 +44,33 @@ export function initStorage() {
 
 export function getCustomServices() {
   try {
-    return JSON.parse(fs.readFileSync(DATA_FILE, "utf-8"));
+    return readJson(DATA_FILE, []);
   } catch {
     return [];
   }
 }
 
 export function saveCustomServices(data) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+  atomicWrite(DATA_FILE, JSON.stringify(data, null, 2));
 }
 
+// Throws StorageCorruptError if users.json exists but can't be parsed.
 export function getUsers() {
-  try {
-    if (!fs.existsSync(USERS_FILE)) {
-      return [];
-    }
-    return JSON.parse(fs.readFileSync(USERS_FILE, "utf-8"));
-  } catch {
-    return [];
+  const users = readJson(USERS_FILE, []);
+  if (!Array.isArray(users)) {
+    throw new StorageCorruptError("users.json is not an array");
   }
+  return users;
 }
 
 export function saveUsers(usersData) {
-  fs.writeFileSync(USERS_FILE, JSON.stringify(usersData, null, 2));
+  atomicWrite(USERS_FILE, JSON.stringify(usersData, null, 2), 0o600);
 }
 
 export function getSettings() {
   try {
     if (!fs.existsSync(SETTINGS_FILE)) {
-      fs.writeFileSync(
-        SETTINGS_FILE,
-        JSON.stringify(DEFAULT_SETTINGS, null, 2),
-      );
+      atomicWrite(SETTINGS_FILE, JSON.stringify(DEFAULT_SETTINGS, null, 2));
       return DEFAULT_SETTINGS;
     }
     return JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8"));
@@ -59,5 +80,5 @@ export function getSettings() {
 }
 
 export function saveSettings(settingsData) {
-  fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settingsData, null, 2));
+  atomicWrite(SETTINGS_FILE, JSON.stringify(settingsData, null, 2));
 }

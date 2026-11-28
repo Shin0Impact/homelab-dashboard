@@ -13,6 +13,15 @@ services:
     # (same trade node_exporter/Portainer-style agents make), but worth
     # knowing since it's a step up in network trust from bridge mode.
     network_mode: host
+    # Not root. Set PUID/PGID to the owner of your stacks dir (id -u / id -g)
+    # and DOCKER_GID to the docker group id (getent group docker).
+    user: "${PUID:-1000}:${PGID:-1000}"
+    group_add:
+      - "${DOCKER_GID:-999}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     volumes:
       # Mount host Docker socket to monitor and control running containers
       - /var/run/docker.sock:/var/run/docker.sock

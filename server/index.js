@@ -21,6 +21,15 @@ const __dirname = path.dirname(__filename);
 initStorage();
 
 const app = express();
+// Behind a reverse proxy set TRUST_PROXY=1 so req.ip is the real client.
+if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "same-origin");
+  next();
+});
 
 // CORS is only needed in development, where the Vite dev server (5173) calls
 // the API on a different port. In production the built frontend is served
@@ -32,7 +41,7 @@ const app = express();
 if (process.env.NODE_ENV !== "production") {
   app.use(cors());
 }
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 
 // API Routers
 app.use("/api", authRoutes);
@@ -48,6 +57,9 @@ const distPath = fs.existsSync(path.resolve(__dirname, "../dist"))
   : path.resolve(__dirname, "dist");
 
 app.use(express.static(distPath));
+
+// Unknown API routes are JSON 404s, not the SPA's HTML.
+app.use("/api", (req, res) => res.status(404).json({ message: "Not found" }));
 
 app.get("*", (req, res) => {
   const indexPath = path.join(distPath, "index.html");

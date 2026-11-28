@@ -1,12 +1,14 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { authenticateToken, requireAdmin } from "./auth.js";
+import { authenticateToken, requireAdmin, USERNAME_RE, ROLES } from "./auth.js";
 import { getUsers, saveUsers } from "../helpers/storage.js";
 
 const router = express.Router();
 
 const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 200;
+const BCRYPT_COST = 12;
 
 router.get("/", authenticateToken, requireAdmin, (req, res) => {
   const users = getUsers();
@@ -15,12 +17,18 @@ router.get("/", authenticateToken, requireAdmin, (req, res) => {
 });
 
 router.post("/", authenticateToken, requireAdmin, async (req, res) => {
-  const { username, password, role } = req.body;
+  const { username: rawName, password, role } = req.body || {};
+  const username = typeof rawName === "string" ? rawName.trim() : "";
 
-  if (!username || !password) {
-    return res.status(400).json({ message: "Username and password required" });
+  if (!USERNAME_RE.test(username) || typeof password !== "string") {
+    return res.status(400).json({
+      message: "Username must be 3-32 characters: letters, numbers, . _ -",
+    });
   }
-  if (password.length < MIN_PASSWORD_LENGTH) {
+  if (role !== undefined && !ROLES.includes(role)) {
+    return res.status(400).json({ message: "Role must be Admin or Viewer" });
+  }
+  if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
     return res.status(400).json({
       message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
     });
@@ -31,12 +39,13 @@ router.post("/", authenticateToken, requireAdmin, async (req, res) => {
     return res.status(400).json({ message: "User already exists" });
   }
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
   const newUser = {
     id: crypto.randomUUID(),
     username,
     passwordHash,
     role: role || "Viewer",
+    tv: 0,
   };
 
   users.push(newUser);
@@ -78,7 +87,11 @@ router.put(
     const { id } = req.params;
     const { newPassword } = req.body;
 
-    if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
+    if (
+      typeof newPassword !== "string" ||
+      newPassword.length < MIN_PASSWORD_LENGTH ||
+      newPassword.length > MAX_PASSWORD_LENGTH
+    ) {
       return res.status(400).json({
         message: `New password must be at least ${MIN_PASSWORD_LENGTH} characters`,
       });
@@ -90,7 +103,8 @@ router.put(
       return res.status(404).json({ message: "User not found" });
     }
 
-    targetUser.passwordHash = await bcrypt.hash(newPassword, 10);
+    targetUser.passwordHash = await bcrypt.hash(newPassword, BCRYPT_COST);
+    targetUser.tv = (targetUser.tv || 0) + 1; // revoke existing sessions
     saveUsers(users);
 
     res.json({
@@ -98,5 +112,28 @@ router.put(
     });
   },
 );
+
+router.put("/:id/role", authenticateToken, requireAdmin, (req, res) => {
+  const { role } = req.body || {};
+  if (!ROLES.includes(role)) {
+    return res.status(400).json({ message: "Role must be Admin or Viewer" });
+  }
+  const users = getUsers();
+  const target = users.find((u) => u.id === req.params.id);
+  if (!target) return res.status(404).json({ message: "User not found" });
+  if (
+    target.role === "Admin" &&
+    role !== "Admin" &&
+    users.filter((u) => u.role === "Admin").length <= 1
+  ) {
+    return res
+      .status(403)
+      .json({ message: "Cannot demote the last remaining Admin" });
+  }
+  target.role = role;
+  target.tv = (target.tv || 0) + 1;
+  saveUsers(users);
+  res.json({ id: target.id, username: target.username, role: target.role });
+});
 
 export default router;
