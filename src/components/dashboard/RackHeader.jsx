@@ -44,14 +44,13 @@ export function QuickResources({ storage }) {
   const drives = storage?.drives || []
 
   return (
-    <div className="space-y-2.5" aria-label="Server resources">
-      <div className="grid grid-cols-3 gap-2.5">
+    <div aria-label="Server resources">
+      <div className="grid grid-cols-3 gap-2.5 min-[1500px]:grid-cols-[1fr_1fr_1fr_1.7fr]">
         <Mini label="Processor" value={`${cpu}%`} pct={cpu} note="All cores" />
         <Mini label="Memory" value={`${used.toFixed(1)} GB`} pct={total ? (used / total) * 100 : 0} note={`of ${total || "…"} GB`} />
         <Mini label="Network" value={fmtRate(net.down)} note={`${fmtRate(net.up)} up`} />
-      </div>
       {drives.length > 0 && (
-        <div className="rounded-xl border border-border bg-card p-3">
+        <div className="col-span-3 min-w-0 rounded-xl border border-border bg-card p-3 min-[1500px]:col-span-1">
           <p className="text-xs text-muted-foreground">Storage</p>
           <ul className="mt-2 space-y-3">
             {drives.map((d) => (
@@ -66,6 +65,7 @@ export function QuickResources({ storage }) {
           </ul>
         </div>
       )}
+      </div>
     </div>
   )
 }
