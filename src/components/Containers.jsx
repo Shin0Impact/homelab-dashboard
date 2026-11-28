@@ -5,7 +5,6 @@ import { getLaunchUrl } from "../lib/utils"
 import { ServiceIcon, StatusDot, glass } from "./UIHelpers"
 import { LogModal } from "./LogModal"
 import { useToast } from "./Toast"
-import { ContainerUsage } from "./ContainerUsage"
 
 const TerminalModal = lazy(() => import("./TerminalModal").then((m) => ({ default: m.TerminalModal })))
 
@@ -53,8 +52,6 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search containers…" className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
         </div>
       </div>
-
-      {isAdmin && <ContainerUsage />}
 
       <div className={`divide-y divide-border overflow-hidden rounded-2xl ${glass}`}>
         {list.map((s) => {

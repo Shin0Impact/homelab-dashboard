@@ -64,6 +64,8 @@ export async function remoteDigest(ref, fetchImpl = fetch) {
 
 // local: { repoDigests: ["repo@sha256:..."], hasLocalBuild: bool }
 export async function checkImage(ref, localRepoDigests, fetchImpl = fetch) {
+  // "image:tag@sha256:..." is pinned on purpose: pulling can never change it, so it would show an update forever.
+  if (String(ref).includes("@sha256:")) return { status: "local", reason: "Pinned to a fixed version in the compose file" };
   const { registry, repo } = parseImageRef(ref);
   const mine = (localRepoDigests || [])
     .map((d) => d.split("@"))

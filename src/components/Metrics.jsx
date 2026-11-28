@@ -30,6 +30,7 @@ import {
 } from "recharts"
 import { authFetch } from "../lib/api"
 import { DiskHealth } from "./DiskHealth"
+import { ContainerUsage } from "./ContainerUsage"
 
 const CHART_COLORS = {
   cpu: "#00d8d6",
@@ -418,6 +419,7 @@ export function Metrics({ isAdmin = true }) {
           </div>
         </div>
       )}
+      {isAdmin && <ContainerUsage />}
       <DiskHealth isAdmin={isAdmin} />
     </div>
   )

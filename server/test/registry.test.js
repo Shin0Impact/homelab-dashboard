@@ -40,3 +40,9 @@ test("locally built images and registry errors are reported, not guessed", async
   const bad = await checkImage("a/b:latest", ["a/b@sha256:1"], async () => ({ ok: false, status: 500, headers: { get: () => null } }));
   assert.equal(bad.status, "unknown");
 });
+
+test("digest-pinned images never report an update", async () => {
+  const { checkImage } = await import("../helpers/registry.js");
+  const r = await checkImage("ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:abc", ["ghcr.io/immich-app/postgres@sha256:abc"], async () => { throw new Error("should not call the registry"); });
+  assert.equal(r.status, "local");
+});
