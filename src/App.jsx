@@ -41,10 +41,27 @@ function AppShell() {
 
   const isAdmin = user?.role === "Admin"
 
-  const [page, setPage] = useState("dashboard")
-  const [intent, setIntent] = useState(null) // one-shot hint for the page we are opening, e.g. "new"
+  // The page lives in the URL hash (#/files, #/maintenance/backups) so a refresh,
+  // the back button and bookmarks all return to the same place.
+  const fromHash = () => {
+    const [p, tab] = window.location.hash.replace(/^#\/?/, "").split("/")
+    return PAGE_META[p] ? { page: p, intent: p === "maintenance" && tab ? tab : null } : { page: "dashboard", intent: null }
+  }
+  const [page, setPage] = useState(() => fromHash().page)
+  const [intent, setIntent] = useState(() => fromHash().intent) // one-shot hint for the page we are opening, e.g. "new"
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const goTo = useCallback((p, i = null) => { setPage(p); setIntent(i) }, [])
+  const goTo = useCallback((p, i = null) => {
+    setPage(p)
+    setIntent(i)
+    const hash = `#/${p}${p === "maintenance" && i ? `/${i}` : ""}`
+    if (window.location.hash !== hash) window.location.hash = hash
+  }, [])
+  useEffect(() => {
+    const onHash = () => { const h = fromHash(); setPage(h.page); setIntent(h.intent) }
+    window.addEventListener("hashchange", onHash)
+    return () => window.removeEventListener("hashchange", onHash)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     const onKey = (e) => {

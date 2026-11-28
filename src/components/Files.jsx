@@ -30,8 +30,11 @@ export function Files({ isAdmin = false }) {
   const fileInput = useRef(null)
 
   const [roots, setRoots] = useState([])
-  const [root, setRoot] = useState(0)
-  const [cwd, setCwd] = useState("/")
+  // Remember the drive and folder across refreshes.
+  const saved = (() => { try { return JSON.parse(localStorage.getItem("homelab_files_location")) || {} } catch { return {} } })()
+  const [root, setRoot] = useState(Number.isInteger(saved.root) ? saved.root : 0)
+  const [cwd, setCwd] = useState(typeof saved.cwd === "string" ? saved.cwd : "/")
+  useEffect(() => { try { localStorage.setItem("homelab_files_location", JSON.stringify({ root, cwd })) } catch { /* private mode */ } }, [root, cwd])
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(null)
