@@ -40,7 +40,7 @@ const CHART_COLORS = {
 const PIE_COLORS = ["#a855f7", "#22c55e", "#3b82f6", "#f59e0b", "#ec4899"]
 
 const glass =
-  "border border-white/5 bg-card/60 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]"
+  "border border-border bg-card"
 
 const tooltipStyle = {
   backgroundColor: "#121217",
@@ -270,7 +270,7 @@ export function Metrics({ isAdmin = true }) {
         <div className={`overflow-hidden rounded-2xl ${glass}`}>
           <table className="w-full text-left text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-white/5 uppercase tracking-wide text-muted-foreground select-none">
+              <tr className="border-b border-border uppercase tracking-wide text-muted-foreground select-none">
                 <th
                   onClick={() => handleSort("name")}
                   className="px-3 sm:px-5 py-3 font-medium cursor-pointer hover:text-foreground"
@@ -301,7 +301,7 @@ export function Metrics({ isAdmin = true }) {
                   onTouchStart={() => handleTouchStart(p)}
                   onTouchEnd={handleTouchEnd}
                   onTouchMove={handleTouchEnd}
-                  className="border-b border-white/5 last:border-0 hover:bg-secondary/30 select-none"
+                  className="border-b border-border last:border-0 hover:bg-secondary/30 select-none"
                 >
                   <td className="px-3 sm:px-5 py-3 font-medium">
                     <div className="flex items-center gap-2 max-w-[120px] sm:max-w-none truncate">
@@ -381,7 +381,7 @@ export function Metrics({ isAdmin = true }) {
             onClick={() => setActiveMobileProc(null)}
           />
           <div className={`relative w-full max-w-xs rounded-2xl p-5 ${glass} space-y-4`}>
-            <div className="flex items-center justify-between border-b border-white/5 pb-2">
+            <div className="flex items-center justify-between border-b border-border pb-2">
               <h3 className="font-semibold text-sm">{activeMobileProc.name}</h3>
               <button
                 onClick={() => setActiveMobileProc(null)}

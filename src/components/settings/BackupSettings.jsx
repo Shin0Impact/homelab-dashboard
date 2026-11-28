@@ -7,7 +7,7 @@ import { useToast } from "../Toast"
 import { useConfirm } from "../ConfirmDialog"
 
 const glass =
-  "border border-white/5 bg-card/60 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]"
+  "border border-border bg-card"
 
 export function BackupSettings({ isAdmin = true }) {
   const dispatch = useDispatch()
@@ -79,14 +79,14 @@ export function BackupSettings({ isAdmin = true }) {
       <div className="mt-4 flex flex-wrap gap-3">
         <button
           onClick={handleExport}
-          className="flex items-center gap-2 rounded-lg border border-white/10 bg-secondary/50 px-4 py-2 text-xs font-medium hover:bg-secondary"
+          className="flex items-center gap-2 rounded-lg border border-border bg-secondary/50 px-4 py-2 text-xs font-medium hover:bg-secondary"
         >
           <Download className="h-3.5 w-3.5" /> Export Settings & Stacks
         </button>
 
         <label
           title={!isAdmin ? "Admin access required" : undefined}
-          className={`flex items-center gap-2 rounded-lg border border-white/10 bg-secondary/50 px-4 py-2 text-xs font-medium ${
+          className={`flex items-center gap-2 rounded-lg border border-border bg-secondary/50 px-4 py-2 text-xs font-medium ${
             isAdmin ? "cursor-pointer hover:bg-secondary" : "cursor-not-allowed opacity-40"
           }`}
         >

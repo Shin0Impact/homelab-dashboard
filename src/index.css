@@ -1,48 +1,61 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: oklch(0.12 0.01 260);
-  --color-foreground: oklch(0.97 0 0);
+  --font-sans: "Barlow", system-ui, -apple-system, sans-serif;
+  --font-cond: "Barlow Condensed", "Barlow", system-ui, sans-serif;
 
-  --color-card: oklch(0.15 0.01 260);
-  --color-card-foreground: oklch(0.97 0 0);
+  /* Flat, small radii everywhere (rack-panel look). */
+  --radius-md: 0.1875rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.3125rem;
+  --radius-2xl: 0.375rem;
+  --radius-3xl: 0.5rem;
 
-  --color-popover: oklch(0.15 0.01 260);
-  --color-popover-foreground: oklch(0.97 0 0);
+  /* Warm graphite */
+  --color-background: oklch(0.175 0.006 75);
+  --color-foreground: oklch(0.93 0.01 85);
 
-  /* Cyan/Teal Primary Accent */
-  --color-primary: oklch(0.78 0.16 195);
-  --color-primary-foreground: oklch(0.12 0.01 260);
+  --color-card: oklch(0.205 0.006 75);
+  --color-card-foreground: oklch(0.93 0.01 85);
 
-  /* Secondary, Muted & Borders */
-  --color-secondary: oklch(0.22 0.01 260);
-  --color-secondary-foreground: oklch(0.97 0 0);
-  --color-muted: oklch(0.22 0.01 260);
-  --color-muted-foreground: oklch(0.65 0.01 260);
-  --color-accent: oklch(0.22 0.01 260);
-  --color-accent-foreground: oklch(0.97 0 0);
-  --color-destructive: oklch(0.63 0.24 25);
+  --color-popover: oklch(0.22 0.006 75);
+  --color-popover-foreground: oklch(0.93 0.01 85);
+
+  /* Accent is user-selectable (see html[data-accent]) */
+  --color-primary: oklch(var(--accent-l, 0.8) var(--accent-c, 0.15) var(--accent-h, 75));
+  --color-primary-foreground: oklch(0.18 0.01 75);
+
+  --color-secondary: oklch(0.255 0.006 75);
+  --color-secondary-foreground: oklch(0.93 0.01 85);
+  --color-muted: oklch(0.255 0.006 75);
+  --color-muted-foreground: oklch(0.68 0.01 80);
+  --color-accent: oklch(0.255 0.006 75);
+  --color-accent-foreground: oklch(0.93 0.01 85);
+  --color-destructive: oklch(0.66 0.2 27);
   --color-destructive-foreground: oklch(0.98 0 0);
-  --color-border: oklch(0.22 0.01 260);
-  --color-input: oklch(0.22 0.01 260);
+  --color-border: oklch(0.31 0.006 75);
+  --color-input: oklch(0.255 0.006 75);
 
-  --color-sidebar: oklch(0.13 0.01 260);
+  --color-sidebar: oklch(0.155 0.006 75);
 
-  /* Category Badges & Telemetry Chart Accents */
-  --color-chart-1: oklch(0.78 0.16 195); /* Infra / Cyan */
-  --color-chart-2: oklch(0.72 0.19 150); /* Network / Emerald Green */
-  --color-chart-3: oklch(0.68 0.22 290); /* AI / Purple */
-  --color-chart-4: oklch(0.75 0.18 65); /* Automation / Amber */
-  --color-chart-5: oklch(0.65 0.24 10); /* Media / Rose Pink */
+  /* Status colors (also used for category tags) */
+  --color-chart-1: oklch(0.78 0.11 215); /* Infra */
+  --color-chart-2: oklch(0.79 0.18 145); /* OK / Network */
+  --color-chart-3: oklch(0.72 0.13 295); /* AI */
+  --color-chart-4: oklch(0.8 0.15 75);   /* Automation / warn */
+  --color-chart-5: oklch(0.72 0.15 15);  /* Media */
 }
+
+html { --accent-l: 0.8; --accent-c: 0.15; --accent-h: 75; }
+html[data-accent="cyan"]   { --accent-c: 0.12; --accent-h: 215; }
+html[data-accent="green"]  { --accent-c: 0.17; --accent-h: 145; }
+html[data-accent="rose"]   { --accent-l: 0.74; --accent-c: 0.16; --accent-h: 12; }
+html[data-accent="violet"] { --accent-l: 0.74; --accent-c: 0.14; --accent-h: 295; }
 
 body {
   background-color: var(--color-background);
   color: var(--color-foreground);
-  font-family:
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-sans);
 }
 
 /* AMOLED Dark Mode Override for Tailwind v4 */
@@ -59,8 +72,8 @@ html.amoled #root {
 html.light,
 html.light body,
 html.light #root {
-  background-color: oklch(0.97 0 0) !important;
-  --color-background: oklch(0.97 0 0) !important;
+  background-color: oklch(0.96 0.006 85) !important;
+  --color-background: oklch(0.96 0.006 85) !important;
   --color-foreground: oklch(0.15 0.01 260) !important;
 
   --color-card: oklch(1 0 0) !important;
@@ -71,8 +84,8 @@ html.light #root {
 
   --color-sidebar: oklch(0.94 0 0) !important;
 
-  /* Primary Accent for Light Mode */
-  --color-primary: oklch(0.48 0.18 245) !important;
+  /* Darker accent on light backgrounds */
+  --accent-l: 0.52;
   --color-primary-foreground: oklch(0.99 0 0) !important;
 
   --color-secondary: oklch(0.93 0 0) !important;
@@ -84,3 +97,12 @@ html.light #root {
   --color-border: oklch(0.88 0 0) !important;
   --color-input: oklch(0.93 0 0) !important;
 }
+
+
+/* Tabular condensed numerals for meters and readouts */
+.num { font-family: var(--font-cond); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }

@@ -38,14 +38,14 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
     }
   }
 
-  const btn = "flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-secondary/40 text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+  const btn = "flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-secondary/40 text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
 
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <h2 className="text-xl font-bold tracking-tight">Containers</h2>
-          <span className="rounded-full border border-white/5 bg-secondary/80 px-2.5 py-0.5 text-xs text-muted-foreground">{list.length}</span>
+          <span className="rounded-full border border-border bg-secondary/80 px-2.5 py-0.5 text-xs text-muted-foreground">{list.length}</span>
         </div>
         <div className={`flex items-center gap-2 rounded-xl px-3 py-2 sm:w-72 ${glass}`}>
           <Search className="h-4 w-4 text-muted-foreground" />

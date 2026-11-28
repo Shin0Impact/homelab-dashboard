@@ -18,14 +18,14 @@ import { authFetch, apiFetch, onAuthExpired, isAuthed, getStoredUser, saveSessio
 import { DemoBanner } from "./components/DemoBanner"
 
 const PAGE_META = {
-  dashboard: { title: "Dashboard", subtitle: "Live Container Monitor" },
-  manage: { title: "Manage Services", subtitle: "Configure & Register Endpoints" },
-  containers: { title: "Containers", subtitle: "Logs, Terminal & Controls" },
-  apps: { title: "App Store", subtitle: "One-Click Compose Apps" },
-  files: { title: "Files", subtitle: "Browse & Transfer" },
-  stacks: { title: "Docker Stacks", subtitle: "Compose Stacks, Files & Deployments" },
-  metrics: { title: "System Telemetry", subtitle: "Host Resource Utilization" },
-  settings: { title: "Settings", subtitle: "Preferences & System Configuration" },
+  dashboard: { title: "Home", subtitle: "What's running on this server" },
+  manage: { title: "Services", subtitle: "Names, categories, favorites and hidden containers" },
+  containers: { title: "Containers", subtitle: "Start, stop, read logs, open a shell" },
+  apps: { title: "App Store", subtitle: "Install apps as compose stacks" },
+  files: { title: "Files", subtitle: "Browse and transfer" },
+  stacks: { title: "Stacks", subtitle: "Compose files and deployments" },
+  metrics: { title: "Metrics", subtitle: "CPU, memory, network and processes" },
+  settings: { title: "Settings", subtitle: "Appearance, categories, users and backup" },
 }
 
 function AppShell() {
@@ -83,6 +83,11 @@ function AppShell() {
   })
 
   const theme = useSelector((state) => state.settings?.theme || "default")
+  const accent = useSelector((state) => state.settings?.accent || "amber")
+
+  useEffect(() => {
+    document.documentElement.dataset.accent = accent
+  }, [accent])
 
   useEffect(() => {
     const root = document.documentElement
@@ -242,7 +247,7 @@ function AppShell() {
           <Topbar title={meta.title} subtitle={meta.subtitle} />
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto pb-20 md:pb-0">
           {page === "dashboard" && (
             <Dashboard
               services={services}

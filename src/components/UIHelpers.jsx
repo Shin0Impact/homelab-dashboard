@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Bot,
   Cctv,
@@ -34,7 +34,7 @@ export const CATEGORY_STYLES = {
 };
 
 export const glass =
-  "border border-white/5 bg-card/60 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]";
+  "border border-border bg-card";
 
 export function ServiceIcon({ service, className = "h-9 w-9" }) {
   const [imgError, setImgError] = useState(false);
@@ -54,26 +54,24 @@ export function ServiceIcon({ service, className = "h-9 w-9" }) {
   return <FallbackIcon className={className} />;
 }
 
+// A status LED: lit green when up, red when down. No pulsing animation.
 export function StatusDot({ online }) {
   return (
-    <span className="relative flex h-2.5 w-2.5">
-      {online && (
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-chart-2/70 opacity-75" />
-      )}
-      <span
-        className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-          online ? "bg-chart-2" : "bg-destructive"
-        }`}
-      />
-    </span>
+    <span
+      className={`inline-block h-2 w-2 shrink-0 rounded-full ${
+        online
+          ? "bg-chart-2 shadow-[0_0_6px_var(--color-chart-2)]"
+          : "bg-destructive/80"
+      }`}
+    />
   );
 }
 
 export function CategoryTag({ category }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${
-        CATEGORY_STYLES[category] || "bg-secondary/80 text-foreground border-white/10"
+      className={`inline-flex items-center rounded-sm border px-1.5 py-px text-xs font-medium ${
+        CATEGORY_STYLES[category] || "bg-secondary/80 text-foreground border-border"
       }`}
     >
       {category}
@@ -115,11 +113,17 @@ export function useDynamicPolling(callback) {
     return () => window.removeEventListener("homelab_settings_updated", handleSettingsChange);
   }, []);
 
+  // Keep the latest callback in a ref. Using it as an effect dependency
+  // restarted the timer on every render, so polling could silently stall.
+  const callbackRef = useRef(callback);
   useEffect(() => {
-    if (!callback) return;
+    callbackRef.current = callback;
+  });
+
+  useEffect(() => {
     const timer = setInterval(() => {
-      callback();
+      if (callbackRef.current) callbackRef.current();
     }, intervalTime);
     return () => clearInterval(timer);
-  }, [intervalTime, callback]);
+  }, [intervalTime]);
 }

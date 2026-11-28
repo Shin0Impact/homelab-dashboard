@@ -6,6 +6,7 @@ const loadInitialSettings = () => {
   try {
     const savedCat = localStorage.getItem("homelab_categories");
     const savedTheme = localStorage.getItem("homelab_theme");
+    const savedAccent = localStorage.getItem("homelab_accent");
     const savedServices = localStorage.getItem("homelab_custom_services");
     const legacyAmoled = localStorage.getItem("homelab_amoled") === "true";
 
@@ -18,6 +19,7 @@ const loadInitialSettings = () => {
       categories: savedCat ? JSON.parse(savedCat) : DEFAULT_CATEGORIES,
       compact: localStorage.getItem("homelab_compact") === "true",
       theme: initialTheme,
+      accent: savedAccent || "amber",
       refresh: Number(localStorage.getItem("homelab_refresh")) || 10,
       customServices: savedServices ? JSON.parse(savedServices) : [],
     };
@@ -26,6 +28,7 @@ const loadInitialSettings = () => {
       categories: DEFAULT_CATEGORIES,
       compact: false,
       theme: "default",
+      accent: "amber",
       refresh: 10,
       customServices: [],
     };
@@ -120,6 +123,10 @@ const settingsSlice = createSlice({
       state.theme = action.payload;
       localStorage.setItem("homelab_theme", action.payload);
     },
+    setAccent: (state, action) => {
+      state.accent = action.payload;
+      localStorage.setItem("homelab_accent", action.payload);
+    },
     setRefresh: (state, action) => {
       state.refresh = action.payload;
       localStorage.setItem("homelab_refresh", action.payload);
@@ -128,11 +135,13 @@ const settingsSlice = createSlice({
       state.categories = DEFAULT_CATEGORIES;
       state.compact = false;
       state.theme = "default";
+      state.accent = "amber";
       state.refresh = 10;
       state.customServices = [];
       localStorage.removeItem("homelab_categories");
       localStorage.removeItem("homelab_compact");
       localStorage.removeItem("homelab_theme");
+      localStorage.removeItem("homelab_accent");
       localStorage.removeItem("homelab_amoled");
       localStorage.removeItem("homelab_refresh");
       localStorage.removeItem("homelab_custom_services");
@@ -150,6 +159,7 @@ export const {
   removeCategory,
   setCompact,
   setTheme,
+  setAccent,
   setRefresh,
   resetSettings,
 } = settingsSlice.actions;

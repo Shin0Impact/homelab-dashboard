@@ -5,7 +5,7 @@ import { useToast } from "../Toast"
 import { useConfirm } from "../ConfirmDialog"
 
 const glass =
-  "border border-white/5 bg-card/60 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]"
+  "border border-border bg-card"
 
 export function UserSettings({ token, isAdmin = true }) {
   const [users, setUsers] = useState([])
@@ -133,7 +133,7 @@ export function UserSettings({ token, isAdmin = true }) {
     return (
       <div className={`rounded-2xl p-6 ${glass} lg:col-span-2`}>
         <h2 className="text-base font-semibold">Users & Security</h2>
-        <div className="mt-4 flex items-center gap-3 rounded-xl border border-white/5 bg-secondary/30 p-4 text-sm text-muted-foreground">
+        <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-secondary/30 p-4 text-sm text-muted-foreground">
           <Lock className="h-4 w-4 shrink-0" />
           Admin access required to view or manage user accounts.
         </div>
@@ -167,7 +167,7 @@ export function UserSettings({ token, isAdmin = true }) {
           minLength={3}
           value={newUser}
           onChange={(e) => setNewUser(e.target.value)}
-          className="min-w-[130px] flex-1 rounded-lg border border-white/10 bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
+          className="min-w-[130px] flex-1 rounded-lg border border-border bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
         />
         <input
           type="password"
@@ -176,12 +176,12 @@ export function UserSettings({ token, isAdmin = true }) {
           minLength={8}
           value={newPass}
           onChange={(e) => setNewPass(e.target.value)}
-          className="min-w-[130px] flex-1 rounded-lg border border-white/10 bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
+          className="min-w-[130px] flex-1 rounded-lg border border-border bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
         />
         <select
           value={newRole}
           onChange={(e) => setNewRole(e.target.value)}
-          className="rounded-lg border border-white/10 bg-secondary px-3 py-2 text-sm outline-none"
+          className="rounded-lg border border-border bg-secondary px-3 py-2 text-sm outline-none"
         >
           <option value="Viewer">Viewer</option>
           <option value="Admin">Admin</option>
@@ -194,7 +194,7 @@ export function UserSettings({ token, isAdmin = true }) {
         </button>
       </form>
 
-      <div className="mt-4 divide-y divide-white/5 border-t border-white/5 pt-2">
+      <div className="mt-4 divide-y divide-white/5 border-t border-border pt-2">
         {users.map((u) => (
           <div key={u.id} className="py-2.5">
             <div className="flex items-center justify-between">
@@ -216,7 +216,7 @@ export function UserSettings({ token, isAdmin = true }) {
                     setEditingUserId(editingUserId === u.id ? null : u.id)
                     setEditPassword("")
                   }}
-                  className="flex items-center gap-1 rounded-lg border border-white/10 bg-secondary/50 px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  className="flex items-center gap-1 rounded-lg border border-border bg-secondary/50 px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
                 >
                   <KeyRound className="h-3.5 w-3.5" />
                   Edit Password
@@ -240,7 +240,7 @@ export function UserSettings({ token, isAdmin = true }) {
                   placeholder={`New password for ${u.username} (min. 8 characters)`}
                   value={editPassword}
                   onChange={(e) => setEditPassword(e.target.value)}
-                  className="flex-1 rounded-lg border border-white/10 bg-input/40 px-3 py-1.5 text-xs outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
+                  className="flex-1 rounded-lg border border-border bg-input/40 px-3 py-1.5 text-xs outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
                 />
                 <button
                   onClick={() => handleUpdatePassword(u.id)}
@@ -253,7 +253,7 @@ export function UserSettings({ token, isAdmin = true }) {
                     setEditingUserId(null)
                     setEditPassword("")
                   }}
-                  className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary"
+                  className="rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary"
                 >
                   Cancel
                 </button>

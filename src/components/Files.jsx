@@ -123,14 +123,14 @@ export function Files({ isAdmin = false }) {
             <button
               key={r.index}
               onClick={() => { setRoot(r.index); setCwd("/") }}
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${root === r.index ? "border-primary/30 bg-primary/15 text-primary" : "border-white/10 bg-secondary/40 text-muted-foreground hover:text-foreground"}`}
+              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${root === r.index ? "border-primary/30 bg-primary/15 text-primary" : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"}`}
             >
               <HardDrive className="h-3.5 w-3.5" /> {r.label}
             </button>
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={mkdir} className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-secondary/40 px-3 py-1.5 text-xs font-semibold hover:bg-secondary/70">
+          <button onClick={mkdir} className="flex items-center gap-1.5 rounded-xl border border-border bg-secondary/40 px-3 py-1.5 text-xs font-semibold hover:bg-secondary/70">
             <FolderPlus className="h-4 w-4" /> New folder
           </button>
           <button onClick={() => fileInput.current?.click()} disabled={!!uploading} className="flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
@@ -154,12 +154,12 @@ export function Files({ isAdmin = false }) {
       <div className={`overflow-hidden rounded-2xl ${glass}`}>
         {loading && <div className="flex items-center gap-2 p-3 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>}
         {cwd !== "/" && (
-          <button onClick={() => setCwd(cwd.split("/").slice(0, -1).join("/") || "/")} className="flex w-full items-center gap-3 border-b border-white/5 px-4 py-2.5 text-left text-sm text-muted-foreground hover:bg-secondary/30">
+          <button onClick={() => setCwd(cwd.split("/").slice(0, -1).join("/") || "/")} className="flex w-full items-center gap-3 border-b border-border px-4 py-2.5 text-left text-sm text-muted-foreground hover:bg-secondary/30">
             <Folder className="h-4 w-4" /> ..
           </button>
         )}
         {entries.map((e) => (
-          <div key={e.name} className="group flex items-center justify-between gap-3 border-b border-white/5 px-4 py-2 last:border-0 hover:bg-secondary/20">
+          <div key={e.name} className="group flex items-center justify-between gap-3 border-b border-border px-4 py-2 last:border-0 hover:bg-secondary/20">
             <button
               onClick={() => e.dir && setCwd(join(e.name))}
               className={`flex min-w-0 items-center gap-3 text-left text-sm ${e.dir ? "cursor-pointer" : "cursor-default"}`}

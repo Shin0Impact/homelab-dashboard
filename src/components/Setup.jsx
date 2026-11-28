@@ -3,7 +3,7 @@ import { ChevronRight, Lock, Server, User, ShieldCheck } from "lucide-react"
 import { apiFetch } from "../lib/api"
 
 const glass =
-  "border border-white/5 bg-card/60 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]"
+  "border border-border bg-card"
 
 export function Setup({ onRegistered }) {
   const [username, setUsername] = useState("admin")
@@ -71,7 +71,7 @@ export function Setup({ onRegistered }) {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Username</label>
-            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-input/40 px-3 py-2.5 focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/20">
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-input/40 px-3 py-2.5 focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/20">
               <User className="h-4 w-4 text-muted-foreground" />
               <input
                 type="text"
@@ -87,7 +87,7 @@ export function Setup({ onRegistered }) {
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Password</label>
-            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-input/40 px-3 py-2.5 focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/20">
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-input/40 px-3 py-2.5 focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/20">
               <Lock className="h-4 w-4 text-muted-foreground" />
               <input
                 type="password"
@@ -103,7 +103,7 @@ export function Setup({ onRegistered }) {
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Confirm password</label>
-            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-input/40 px-3 py-2.5 focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/20">
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-input/40 px-3 py-2.5 focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/20">
               <ShieldCheck className="h-4 w-4 text-muted-foreground" />
               <input
                 type="password"

@@ -66,8 +66,8 @@ export function LogModal({ container, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="flex h-[85vh] w-full max-w-5xl flex-col rounded-2xl border border-white/10 bg-card/90 shadow-2xl backdrop-blur-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-white/10 p-3">
+      <div className="flex h-[85vh] w-full max-w-5xl flex-col rounded-2xl border border-border bg-card/90 shadow-2xl backdrop-blur-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-border p-3">
           <div className="flex min-w-0 items-center gap-2">
             <Terminal className="h-5 w-5 shrink-0 text-primary" />
             <h3 className="truncate font-semibold">{container.name} — live logs</h3>
@@ -77,7 +77,7 @@ export function LogModal({ container, onClose }) {
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               placeholder="Filter…"
-              className="w-32 rounded-lg border border-white/10 bg-input/40 px-2 py-1 text-xs outline-none sm:w-48"
+              className="w-32 rounded-lg border border-border bg-input/40 px-2 py-1 text-xs outline-none sm:w-48"
             />
             <button onClick={() => setPaused((p) => !p)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-white/5 hover:text-foreground" title={paused ? "Resume" : "Pause"}>
               {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}

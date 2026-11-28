@@ -63,8 +63,8 @@ export function TerminalModal({ container, onClose }) {
   if (!container) return null
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="flex h-[80vh] w-full max-w-5xl flex-col rounded-2xl border border-white/10 bg-card/90 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 p-3">
+      <div className="flex h-[80vh] w-full max-w-5xl flex-col rounded-2xl border border-border bg-card/90 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-border p-3">
           <div className="flex items-center gap-2">
             <TermIcon className="h-5 w-5 text-primary" />
             <h3 className="font-semibold">{container.name} — shell</h3>

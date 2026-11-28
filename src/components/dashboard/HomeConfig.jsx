@@ -3,7 +3,7 @@ import { X, Plus, Trash2, Loader2 } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { useToast } from "../Toast"
 
-const input = "w-full rounded-lg border border-white/10 bg-input/40 px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+const input = "w-full rounded-lg border border-border bg-input/40 px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary/30"
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()))
 
 export function HomeConfig({ initial, onClose, onSaved }) {
@@ -52,7 +52,7 @@ export function HomeConfig({ initial, onClose, onSaved }) {
           {tab === "bookmarks" && (
             <>
               {groups.map((g, gi) => (
-                <div key={g.id} className="space-y-2 rounded-xl border border-white/10 p-3">
+                <div key={g.id} className="space-y-2 rounded-xl border border-border p-3">
                   <div className="flex gap-2">
                     <input className={input} placeholder="Group name" value={g.name} onChange={(e) => patch(setGroups, gi, { name: e.target.value })} />
                     <button onClick={() => setGroups(groups.filter((_, i) => i !== gi))} className="text-muted-foreground hover:text-rose-400"><Trash2 className="h-4 w-4" /></button>
@@ -76,7 +76,7 @@ export function HomeConfig({ initial, onClose, onSaved }) {
               {widgets.map((w, wi) => {
                 const t = types[w.type]
                 return (
-                  <div key={w.id} className="space-y-2 rounded-xl border border-white/10 p-3">
+                  <div key={w.id} className="space-y-2 rounded-xl border border-border p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold">{t?.label || w.type}</span>
                       <button onClick={() => setWidgets(widgets.filter((_, i) => i !== wi))} className="text-muted-foreground hover:text-rose-400"><Trash2 className="h-4 w-4" /></button>
@@ -94,7 +94,7 @@ export function HomeConfig({ initial, onClose, onSaved }) {
               })}
               <div className="flex flex-wrap gap-2">
                 {Object.entries(types).map(([key, t]) => (
-                  <button key={key} onClick={() => setWidgets([...widgets, { id: uid(), type: key, name: t.label, url: "" }])} className="flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1 text-xs hover:bg-secondary/40"><Plus className="h-3 w-3" /> {t.label}</button>
+                  <button key={key} onClick={() => setWidgets([...widgets, { id: uid(), type: key, name: t.label, url: "" }])} className="flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs hover:bg-secondary/40"><Plus className="h-3 w-3" /> {t.label}</button>
                 ))}
               </div>
               <p className="text-[11px] text-muted-foreground">Use http://127.0.0.1:&lt;port&gt; for apps on this server. Keys stay on the server and are never sent back to the browser.</p>

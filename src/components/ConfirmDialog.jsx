@@ -3,7 +3,7 @@ import { AlertTriangle, HelpCircle } from "lucide-react"
 
 const ConfirmContext = createContext(null)
 
-const glass = "border border-white/10 bg-card/95 backdrop-blur-2xl shadow-2xl"
+const glass = "border border-border bg-card/95 backdrop-blur-2xl shadow-2xl"
 
 export function ConfirmProvider({ children }) {
   const [dialog, setDialog] = useState(null)
@@ -55,7 +55,7 @@ export function ConfirmProvider({ children }) {
             <div className="mt-6 flex justify-end gap-2">
               <button
                 onClick={() => settle(false)}
-                className="rounded-lg border border-white/10 px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                className="rounded-lg border border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
               >
                 {dialog.cancelLabel}
               </button>

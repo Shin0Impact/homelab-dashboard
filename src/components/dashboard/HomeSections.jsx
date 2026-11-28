@@ -85,7 +85,7 @@ export function HomeSections({ isAdmin }) {
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-muted-foreground">Overview</h3>
         {isAdmin && (
-          <button onClick={() => setEditing(true)} className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground">
+          <button onClick={() => setEditing(true)} className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground">
             <Settings2 className="h-3.5 w-3.5" /> Customize
           </button>
         )}

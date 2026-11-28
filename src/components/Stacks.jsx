@@ -7,7 +7,7 @@ import { authFetch, streamFetch } from "../lib/api"
 import { useToast } from "./Toast"
 import { useConfirm } from "./ConfirmDialog"
 
-const glass = "border border-border bg-card text-card-foreground backdrop-blur-xl shadow-sm transition-colors"
+const glass = "border border-border bg-card text-card-foreground  shadow-sm transition-colors"
 const NAME_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/
 
 const STATE_STYLE = {
@@ -213,7 +213,7 @@ export function Stacks({ onRefresh, isAdmin = true }) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <h2 className="text-xl font-bold tracking-tight">Stacks</h2>
-          <span className="rounded-full border border-white/5 bg-secondary/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+          <span className="rounded-full border border-border bg-secondary/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
             {filtered.length}
           </span>
           {root && <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">{root}</span>}

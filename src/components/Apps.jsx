@@ -79,7 +79,7 @@ export function Apps({ isAdmin = false, onInstalled }) {
 
       <div className="flex flex-wrap gap-2">
         {categories.map((c) => (
-          <button key={c} onClick={() => setCategory(c)} className={`rounded-full border px-3 py-1 text-xs font-medium ${category === c ? "border-primary/30 bg-primary/15 text-primary" : "border-white/10 text-muted-foreground hover:text-foreground"}`}>
+          <button key={c} onClick={() => setCategory(c)} className={`rounded-full border px-3 py-1 text-xs font-medium ${category === c ? "border-primary/30 bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
             {c}
           </button>
         ))}
@@ -113,12 +113,12 @@ export function Apps({ isAdmin = false, onInstalled }) {
 
             <label className="block text-xs font-medium text-muted-foreground">
               Stack name
-              <input value={name} onChange={(e) => setName(e.target.value.toLowerCase())} className="mt-1 w-full rounded-lg border border-white/10 bg-input/40 px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+              <input value={name} onChange={(e) => setName(e.target.value.toLowerCase())} className="mt-1 w-full rounded-lg border border-border bg-input/40 px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-primary/30" />
             </label>
             {selected.fields.map((f) => (
               <label key={f.key} className="block text-xs font-medium text-muted-foreground">
                 {f.label}
-                <input value={values[f.key] ?? ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-input/40 px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                <input value={values[f.key] ?? ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} className="mt-1 w-full rounded-lg border border-border bg-input/40 px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-primary/30" />
                 {f.help && <span className="mt-0.5 block text-[11px] font-normal">{f.help}</span>}
               </label>
             ))}

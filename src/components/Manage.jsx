@@ -101,7 +101,7 @@ function ServiceModal({ initial, onClose, onSave }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Portainer"
-              className="w-full rounded-lg border border-white/10 bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-lg border border-border bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
             />
           </Field>
           <Field label="Exposed Port">
@@ -110,14 +110,14 @@ function ServiceModal({ initial, onClose, onSave }) {
               value={port}
               onChange={(e) => setPort(e.target.value)}
               placeholder="e.g. 9000"
-              className="w-full rounded-lg border border-white/10 bg-input/40 px-3 py-2 font-mono text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-lg border border-border bg-input/40 px-3 py-2 font-mono text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
             />
           </Field>
           <Field label="Category">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-lg border border-border bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
             >
               {categories.map((c) => (
                 <option key={c} value={c} className="bg-popover">
@@ -139,7 +139,7 @@ function ServiceModal({ initial, onClose, onSave }) {
                     className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors sm:h-10 sm:w-10 ${
                       selected
                         ? "border-primary/40 bg-primary/15 text-primary"
-                        : "border-white/10 bg-secondary/40 text-muted-foreground hover:text-foreground"
+                        : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -153,7 +153,7 @@ function ServiceModal({ initial, onClose, onSave }) {
         <div className="mt-6 flex justify-end gap-2">
           <button
             onClick={onClose}
-            className="rounded-lg border border-white/10 px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
           >
             Cancel
           </button>
@@ -335,7 +335,7 @@ export function Manage({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <h2 className="text-xl font-bold tracking-tight text-foreground">Manage Services</h2>
-          <span className="rounded-full bg-secondary/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground border border-white/5">
+          <span className="rounded-full bg-secondary/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground border border-border">
             {filteredServices.length} / {localServices.length}
           </span>
         </div>
@@ -348,7 +348,7 @@ export function Manage({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search services..."
-              className="w-full rounded-xl border border-white/10 bg-input/40 pl-9 pr-4 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-input/40 pl-9 pr-4 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -368,7 +368,7 @@ export function Manage({
               className={`flex items-center gap-2 shrink-0 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 showHidden
                   ? "border-primary/30 bg-primary/15 text-primary"
-                  : "border-white/10 bg-secondary/40 text-muted-foreground hover:text-foreground"
+                  : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
               }`}
             >
               {showHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
@@ -399,7 +399,7 @@ export function Manage({
                 return (
                   <div
                     key={s.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-white/5 bg-secondary/30 px-3 py-2"
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/30 px-3 py-2"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary/70 ring-1 ring-white/5">
@@ -446,7 +446,7 @@ export function Manage({
             className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
               selectedCategory === cat
                 ? "border-teal-500/40 bg-teal-500/20 text-teal-400"
-                : "border-white/5 bg-secondary/30 text-muted-foreground hover:text-foreground"
+                : "border-border bg-secondary/30 text-muted-foreground hover:text-foreground"
             }`}
           >
             {cat}
@@ -458,7 +458,7 @@ export function Manage({
       <div className={`hidden overflow-hidden rounded-2xl md:block ${glass}`}>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-white/5 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
               <th className="px-5 py-3 font-medium">Service</th>
               <th className="px-5 py-3 font-medium">Local URL / Port</th>
               <th className="px-5 py-3 font-medium">Category</th>
@@ -480,7 +480,7 @@ export function Manage({
               const isRestartLoading = !!actionLoadingMap[`${s.id}-restart`]
 
               return (
-                <tr key={s.id} className="border-b border-white/5 last:border-0 hover:bg-secondary/30">
+                <tr key={s.id} className="border-b border-border last:border-0 hover:bg-secondary/30">
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-3">
                       <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary/70 ring-1 ring-white/5">
@@ -633,7 +633,7 @@ export function Manage({
                 <CategoryTag category={s.category} />
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3">
+              <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
                 <div className="flex items-center gap-2">
                   <StatusDot online={isOnline} />
                   <span className="text-xs text-muted-foreground">{isOnline ? "Running" : "Exited"}</span>

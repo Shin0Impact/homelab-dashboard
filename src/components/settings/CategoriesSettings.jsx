@@ -4,7 +4,7 @@ import { addCategory, removeCategory } from "../../store/settingsSlice"
 import { Plus, X } from "lucide-react"
 
 const glass =
-  "border border-white/5 bg-card/60 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]"
+  "border border-border bg-card"
 
 export function CategoriesSettings({ isAdmin = true }) {
   const dispatch = useDispatch()
@@ -29,7 +29,7 @@ export function CategoriesSettings({ isAdmin = true }) {
         {categories.map((c) => (
           <span
             key={c}
-            className="flex items-center gap-1.5 rounded-full border border-white/10 bg-secondary/50 px-3 py-1 text-xs font-medium"
+            className="flex items-center gap-1.5 rounded-full border border-border bg-secondary/50 px-3 py-1 text-xs font-medium"
           >
             {c}
             <button
@@ -53,7 +53,7 @@ export function CategoriesSettings({ isAdmin = true }) {
           }}
           placeholder={isAdmin ? "New category" : "Admin access required"}
           disabled={!isAdmin}
-          className="flex-1 rounded-lg border border-white/10 bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex-1 rounded-lg border border-border bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-40"
         />
         <button
           onClick={handleAddCat}
