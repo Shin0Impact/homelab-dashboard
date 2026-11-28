@@ -1,3 +1,4 @@
+import { pickWebPort } from "../helpers/ports.js";
 import express from "express";
 import crypto from "crypto";
 import { docker, inferCategoryAndIcon } from "../helpers/dockerUtils.js";
@@ -35,16 +36,15 @@ async function buildAllServices(req) {
 
     let detectedPort = null;
 
-    if (Array.isArray(container.Ports) && container.Ports.length > 0) {
-      const boundPort = container.Ports.find(
-        (p) => p.PublicPort && p.PublicPort > 0,
-      );
-      if (boundPort) {
-        detectedPort = boundPort.PublicPort;
-      } else {
-        const firstPrivate = container.Ports.find((p) => p.PrivatePort);
-        if (firstPrivate) detectedPort = firstPrivate.PrivatePort;
-      }
+    const knownForName = Object.entries(WELL_KNOWN_PORTS).find(([key]) => cleanName.includes(key))?.[1];
+    detectedPort = pickWebPort(container.Ports, {
+      labelPort: container.Labels?.["homelab.port"],
+      wellKnown: knownForName,
+    });
+    if (!detectedPort && Array.isArray(container.Ports)) {
+      // Nothing published: fall back to the port the app listens on inside.
+      const firstPrivate = container.Ports.find((p) => p.PrivatePort && !p.PublicPort && (p.Type || "tcp") === "tcp");
+      if (firstPrivate) detectedPort = firstPrivate.PrivatePort;
     }
 
     if (!detectedPort) {

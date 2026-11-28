@@ -12,7 +12,7 @@ export function cn(...inputs) {
 export function getLaunchUrl(service) {
   const detectedPort =
     service.port ||
-    (Array.isArray(service.ports) && service.ports.find((p) => p.PublicPort)?.PublicPort);
+    (Array.isArray(service.ports) && service.ports.find((p) => p.PublicPort && (p.Type || "tcp") === "tcp")?.PublicPort);
 
   if (detectedPort) {
     return `${window.location.protocol}//${window.location.hostname}:${detectedPort}`;
