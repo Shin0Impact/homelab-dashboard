@@ -1,358 +1,312 @@
 import express from "express";
 import fs from "fs";
 import path from "path";
+import os from "os";
+import { spawn } from "child_process";
+import { STACKS_DIR, SELF_STACK } from "../config/constants.js";
 import { docker } from "../helpers/dockerUtils.js";
-import { STACKS_DIR } from "../config/constants.js";
 import { execFileAsync } from "../helpers/sysInfo.js";
 import { authenticateToken, requireAdmin } from "./auth.js";
 
 const router = express.Router();
 
-// Compose project names are the only thing we accept from the network that
-// ends up in a filesystem path or a command argument — keep it to a safe
-// character set so it can't be used for path traversal ("../../etc") or,
-// now that commands run via execFile instead of a shell, command injection
-// isn't reachable through this value either way. Belt and suspenders.
-const STACK_NAME_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]{0,127})$/;
+const NAME_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const COMPOSE_NAMES = ["compose.yaml", "compose.yml", "docker-compose.yml", "docker-compose.yaml"];
+const MAX_FILE_BYTES = 512 * 1024;
+const ACTIONS = ["up", "down", "restart", "stop", "start", "pull", "update"];
+// Actions that would kill this very process mid-request.
+const SELF_UNSAFE = new Set(["down", "restart", "stop", "update", "up"]);
 
-function isValidStackName(name) {
-  return typeof name === "string" && STACK_NAME_RE.test(name);
+const busy = new Set();
+
+function stackDir(name) {
+  if (!NAME_RE.test(name)) return null;
+  const dir = path.join(STACKS_DIR, name);
+  // Never follow a symlink out of the stacks root.
+  try {
+    const real = fs.realpathSync(dir);
+    if (path.dirname(real) !== fs.realpathSync(STACKS_DIR)) return null;
+  } catch {
+    /* dir may not exist yet (create) */
+  }
+  return dir;
 }
 
-// Helper: Locate original compose file on host filesystem using Docker labels
-async function findHostComposeFilePath(stackName) {
-  try {
-    const rawContainers = await docker.listContainers({ all: true });
-    const stackContainers = rawContainers.filter((c) => {
-      const proj = c.Labels?.["com.docker.compose.project"];
-      return proj === stackName;
-    });
-
-    if (stackContainers.length === 0) return null;
-
-    const container = docker.getContainer(stackContainers[0].Id);
-    const inspectData = await container.inspect();
-    const labels = inspectData.Config?.Labels || {};
-
-    const hostRoot = path.resolve("/host");
-
-    // A path is only accepted if it actually resolves inside /host — labels
-    // come from Docker metadata, but if a stack was ever deployed with a
-    // crafted config_files/working_dir label, this stops it from reading
-    // anything outside the intended host mount.
-    const withinHostRoot = (candidate) => {
-      const resolved = path.resolve(candidate);
-      return resolved === hostRoot || resolved.startsWith(hostRoot + path.sep);
-    };
-
-    // 1. Try explicit config_files label (e.g. "/root/immich/docker-compose.yml")
-    const configFilesLabel = labels["com.docker.compose.project.config_files"];
-    if (configFilesLabel) {
-      const firstFile = configFilesLabel.split(",")[0].trim();
-      const mappedPath = path.join("/host", firstFile);
-      if (withinHostRoot(mappedPath) && fs.existsSync(mappedPath)) {
-        return { realHostPath: firstFile, containerPath: mappedPath };
-      }
-    }
-
-    // 2. Fall back to working_dir label
-    const workingDir = labels["com.docker.compose.project.working_dir"];
-    if (workingDir) {
-      const candidates = [
-        path.join("/host", workingDir, "docker-compose.yml"),
-        path.join("/host", workingDir, "docker-compose.yaml"),
-        path.join("/host", workingDir, "compose.yml"),
-        path.join("/host", workingDir, "compose.yaml"),
-      ];
-
-      for (const cand of candidates) {
-        if (withinHostRoot(cand) && fs.existsSync(cand)) {
-          const originalPath = cand.replace(/^\/host/, "");
-          return { realHostPath: originalPath, containerPath: cand };
-        }
-      }
-    }
-  } catch (err) {
-    console.error("Failed to inspect host compose path:", err);
+function findComposeFile(dir) {
+  for (const n of COMPOSE_NAMES) {
+    const p = path.join(dir, n);
+    if (fs.existsSync(p)) return p;
   }
-
   return null;
 }
 
-// Reads: any logged-in user can see what stacks exist and their compose
-// content (useful for Viewers troubleshooting). Only deploy/down/delete are
-// Admin-only, below.
-router.get("/", authenticateToken, async (req, res) => {
+function readText(p) {
   try {
-    const rawContainers = await docker.listContainers({ all: true });
-    const stackMap = {};
+    return fs.readFileSync(p, "utf-8");
+  } catch {
+    return "";
+  }
+}
 
-    rawContainers.forEach((c) => {
-      const projectName =
-        c.Labels?.["com.docker.compose.project"] || "standalone";
-      if (!stackMap[projectName]) {
-        stackMap[projectName] = {
-          name: projectName,
-          containers: [],
-          status: "stopped",
-        };
-      }
-      stackMap[projectName].containers.push({
-        id: c.Id,
-        name: c.Names[0] ? c.Names[0].replace("/", "") : c.Id.substring(0, 8),
-        state: c.State,
-        image: c.Image,
-      });
+function writeAtomic(p, content, mode = 0o644) {
+  const tmp = `${p}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, content, { mode });
+  fs.renameSync(tmp, p);
+}
+
+function validateContent(compose, env) {
+  if (typeof compose !== "string" || !compose.trim()) return "Compose content is empty";
+  if (Buffer.byteLength(compose) > MAX_FILE_BYTES) return "Compose file too large";
+  if (env !== undefined && (typeof env !== "string" || Buffer.byteLength(env) > MAX_FILE_BYTES)) {
+    return "Invalid or oversized .env";
+  }
+  return null;
+}
+
+// `docker compose config -q` parses and validates without touching anything.
+async function lintCompose(dir, composeText, envText) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "stack-lint-"));
+  try {
+    const f = path.join(tmpDir, "compose.yaml");
+    fs.writeFileSync(f, composeText);
+    const args = ["compose", "-f", f, "--project-directory", dir];
+    if (envText !== undefined) {
+      const e = path.join(tmpDir, ".env");
+      fs.writeFileSync(e, envText);
+      args.push("--env-file", e);
+    }
+    await execFileAsync("docker", [...args, "config", "-q"], { timeout: 30000 });
+    return null;
+  } catch (err) {
+    return (err.stderr || err.message || "Invalid compose file").toString().trim();
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function streamDocker(res, dir, name, args) {
+  return new Promise((resolve) => {
+    const child = spawn("docker", ["compose", "-p", name, ...args], {
+      cwd: dir,
+      env: { ...process.env, COMPOSE_ANSI: "never", NO_COLOR: "1" },
     });
-
-    Object.values(stackMap).forEach((st) => {
-      if (st.containers.some((c) => c.state === "running")) {
-        st.status = "running";
-      }
+    const killer = setTimeout(() => child.kill("SIGTERM"), 15 * 60 * 1000);
+    const write = (d) => {
+      if (!res.writableEnded) res.write(d);
+    };
+    child.stdout.on("data", write);
+    child.stderr.on("data", write);
+    child.on("error", (e) => {
+      write(`\n[error] ${e.message}\n`);
+      clearTimeout(killer);
+      resolve(1);
     });
+    child.on("close", (code) => {
+      clearTimeout(killer);
+      resolve(code ?? 1);
+    });
+  });
+}
 
-    if (fs.existsSync(STACKS_DIR)) {
-      const localStackDirs = fs
-        .readdirSync(STACKS_DIR, { withFileTypes: true })
-        .filter((dirent) => dirent.isDirectory())
-        .map((dirent) => dirent.name);
+async function projectStatus() {
+  const map = new Map();
+  try {
+    const containers = await docker.listContainers({ all: true });
+    for (const c of containers) {
+      const p = c.Labels?.["com.docker.compose.project"];
+      if (!p) continue;
+      const s = map.get(p) || { total: 0, running: 0, workingDir: c.Labels["com.docker.compose.project.working_dir"] };
+      s.total += 1;
+      if (c.State === "running") s.running += 1;
+      map.set(p, s);
+    }
+  } catch {
+    /* docker unavailable */
+  }
+  return map;
+}
 
-      localStackDirs.forEach((dirName) => {
-        if (!stackMap[dirName]) {
-          stackMap[dirName] = {
-            name: dirName,
-            containers: [],
-            status: "stopped",
-          };
-        }
-        const composeFile = path.join(
-          STACKS_DIR,
-          dirName,
-          "docker-compose.yml",
-        );
-        if (fs.existsSync(composeFile)) {
-          stackMap[dirName].composeContent = fs.readFileSync(
-            composeFile,
-            "utf-8",
-          );
-        }
+// ---- list -------------------------------------------------------------
+router.get("/", authenticateToken, async (req, res) => {
+  const status = await projectStatus();
+  const stacks = [];
+  const seen = new Set();
+
+  if (fs.existsSync(STACKS_DIR)) {
+    for (const d of fs.readdirSync(STACKS_DIR, { withFileTypes: true })) {
+      if (!d.isDirectory() || !NAME_RE.test(d.name)) continue;
+      const file = findComposeFile(path.join(STACKS_DIR, d.name));
+      if (!file) continue;
+      const s = status.get(d.name);
+      seen.add(d.name);
+      stacks.push({
+        name: d.name,
+        managed: true,
+        file: path.basename(file),
+        total: s?.total || 0,
+        running: s?.running || 0,
+        state: !s ? "inactive" : s.running === s.total ? "running" : s.running === 0 ? "stopped" : "partial",
+        isSelf: d.name === SELF_STACK,
       });
     }
-
-    res.json(Object.values(stackMap));
-  } catch (err) {
-    res
-      .status(500)
-      .json({ error: "Failed to list stacks", details: err.message });
   }
+  // Projects Docker knows about that live outside the stacks root.
+  for (const [name, s] of status) {
+    if (seen.has(name)) continue;
+    stacks.push({
+      name, managed: false, file: null, total: s.total, running: s.running,
+      state: s.running === s.total ? "running" : s.running === 0 ? "stopped" : "partial",
+      isSelf: name === SELF_STACK,
+    });
+  }
+  stacks.sort((a, b) => a.name.localeCompare(b.name));
+  res.json({ root: STACKS_DIR, stacks });
 });
 
-// GET raw compose file (Local app data -> Host disk -> Reconstructed fallback)
-router.get("/:name/compose", authenticateToken, async (req, res) => {
-  const { name } = req.params;
-  if (!isValidStackName(name)) {
-    return res.status(400).json({ error: "Invalid stack name" });
-  }
-
-  // 1. Check local dashboard data folder first (./data/stacks/<name>/docker-compose.yml)
-  const localComposePath = path.join(STACKS_DIR, name, "docker-compose.yml");
-  if (fs.existsSync(localComposePath)) {
-    const composeContent = fs.readFileSync(localComposePath, "utf-8");
-    return res.json({ name, composeContent, source: "local" });
-  }
-
-  // 2. Check original file on host disk via Docker labels
-  const hostFileInfo = await findHostComposeFilePath(name);
-  if (hostFileInfo) {
-    try {
-      const composeContent = fs.readFileSync(
-        hostFileInfo.containerPath,
-        "utf-8",
-      );
-      return res.json({
-        name,
-        composeContent,
-        source: `host (${hostFileInfo.realHostPath})`,
-      });
-    } catch (err) {
-      console.error(
-        `Failed to read file at ${hostFileInfo.containerPath}:`,
-        err,
-      );
-    }
-  }
-
-  // 3. Fallback for containers without compose files (e.g. CasaOS / Standalone)
-  try {
-    const rawContainers = await docker.listContainers({ all: true });
-    const stackContainers = rawContainers.filter((c) => {
-      const proj = c.Labels?.["com.docker.compose.project"];
-      return proj === name || (name === "standalone" && !proj);
-    });
-
-    if (stackContainers.length > 0) {
-      let generatedCompose = `version: '3.8'\nservices:\n`;
-
-      for (const containerSummary of stackContainers) {
-        const container = docker.getContainer(containerSummary.Id);
-        const inspectData = await container.inspect();
-
-        const serviceName =
-          inspectData.Config.Labels?.["com.docker.compose.service"] ||
-          inspectData.Name.replace("/", "");
-        const image = inspectData.Config.Image;
-        const restartPolicy =
-          inspectData.HostConfig.RestartPolicy?.Name || "unless-stopped";
-
-        generatedCompose += `  ${serviceName}:\n`;
-        generatedCompose += `    image: ${image}\n`;
-        generatedCompose += `    restart: ${restartPolicy}\n`;
-
-        // Extract Ports
-        const portBindings = inspectData.HostConfig.PortBindings || {};
-        const portEntries = [];
-        for (const [containerPort, hostBindings] of Object.entries(
-          portBindings,
-        )) {
-          if (hostBindings && hostBindings.length > 0) {
-            const hostPort = hostBindings[0].HostPort;
-            const cPort = containerPort.split("/")[0];
-            portEntries.push(`      - "${hostPort}:${cPort}"`);
-          }
-        }
-        if (portEntries.length > 0) {
-          generatedCompose += `    ports:\n${portEntries.join("\n")}\n`;
-        }
-        generatedCompose += `\n`;
-      }
-
-      return res.json({
-        name,
-        composeContent: generatedCompose.trimEnd(),
-        source: "reconstructed",
-      });
-    }
-  } catch (err) {
-    console.error("Failed to generate fallback compose:", err);
-  }
-
-  return res.json({
-    name,
-    composeContent: `# No docker-compose configuration detected for stack: ${name}\nservices:\n`,
-    source: "none",
+// ---- read (admin: .env holds secrets) ---------------------------------
+router.get("/:name", authenticateToken, requireAdmin, (req, res) => {
+  const dir = stackDir(req.params.name);
+  if (!dir || !fs.existsSync(dir)) return res.status(404).json({ message: "Stack not found" });
+  const file = findComposeFile(dir);
+  if (!file) return res.status(404).json({ message: "No compose file in this stack" });
+  res.json({
+    name: req.params.name,
+    file: path.basename(file),
+    compose: readText(file),
+    env: readText(path.join(dir, ".env")),
   });
 });
 
-// Deploy or Update Stack — Admin-only: this can launch arbitrary containers
-// (any image, any mount, privileged or not), so it's equivalent to root on
-// the host. Previously had no auth check at all.
+// ---- create -----------------------------------------------------------
 router.post("/", authenticateToken, requireAdmin, async (req, res) => {
-  const { name, composeContent } = req.body;
-  if (!name || !composeContent) {
-    return res
-      .status(400)
-      .json({ error: "Stack name and composeContent are required" });
-  }
-  if (!isValidStackName(name)) {
-    return res.status(400).json({
-      error:
-        "Stack name may only contain letters, numbers, dots, underscores, and hyphens",
-    });
-  }
+  const { name, compose, env = "" } = req.body || {};
+  const dir = stackDir(name);
+  if (!dir) return res.status(400).json({ message: "Name must be lowercase letters, numbers, - or _" });
+  if (fs.existsSync(dir)) return res.status(409).json({ message: "A stack with this name already exists" });
+  const bad = validateContent(compose, env);
+  if (bad) return res.status(400).json({ message: bad });
+  const lint = await lintCompose(dir, compose, env);
+  if (lint) return res.status(400).json({ message: "Compose validation failed", details: lint });
 
-  const stackDir = path.join(STACKS_DIR, name);
-  if (!fs.existsSync(stackDir)) {
-    fs.mkdirSync(stackDir, { recursive: true });
-  }
-
-  const composePath = path.join(stackDir, "docker-compose.yml");
-  fs.writeFileSync(composePath, composeContent, "utf-8");
-
-  try {
-    // execFile passes each argument straight to the `docker` binary — no
-    // shell parses this string, so nothing in `name` or `composePath` can
-    // break out into a second command the way it could with exec()+a
-    // template string.
-    const { stdout, stderr } = await execFileAsync("docker", [
-      "compose",
-      "-f",
-      composePath,
-      "-p",
-      name,
-      "up",
-      "-d",
-    ]);
-    res.json({ success: true, stdout, stderr });
-  } catch (err) {
-    res.status(500).json({
-      error: "Failed to deploy stack using docker compose",
-      details: err.message,
-    });
-  }
+  fs.mkdirSync(dir, { recursive: true });
+  writeAtomic(path.join(dir, "compose.yaml"), compose);
+  if (env) writeAtomic(path.join(dir, ".env"), env, 0o600);
+  res.status(201).json({ name });
 });
 
-// Stop / Bring down stack — Admin-only.
-router.post("/:name/down", authenticateToken, requireAdmin, async (req, res) => {
-  const { name } = req.params;
-  if (!isValidStackName(name)) {
-    return res.status(400).json({ error: "Invalid stack name" });
+// ---- save (optionally deploy, with rollback) --------------------------
+router.put("/:name", authenticateToken, requireAdmin, async (req, res) => {
+  const name = req.params.name;
+  const dir = stackDir(name);
+  if (!dir || !fs.existsSync(dir)) return res.status(404).json({ message: "Stack not found" });
+  const { compose, env, deploy = false } = req.body || {};
+  const bad = validateContent(compose, env);
+  if (bad) return res.status(400).json({ message: bad });
+  if (deploy && name === SELF_STACK) {
+    return res.status(400).json({ message: "Save only: redeploy the dashboard itself from the host (docker compose up -d)." });
   }
+  if (busy.has(name)) return res.status(409).json({ message: "Another action is running on this stack" });
 
-  const stackDir = path.join(STACKS_DIR, name);
-  const composePath = path.join(stackDir, "docker-compose.yml");
+  const lint = await lintCompose(dir, compose, env);
+  if (lint) return res.status(400).json({ message: "Compose validation failed", details: lint });
 
+  const file = findComposeFile(dir) || path.join(dir, "compose.yaml");
+  const envFile = path.join(dir, ".env");
+  const oldCompose = readText(file);
+  const hadEnv = fs.existsSync(envFile);
+  const oldEnv = readText(envFile);
+
+  // Keep a rolling backup next to the file.
   try {
-    if (fs.existsSync(composePath)) {
-      await execFileAsync("docker", [
-        "compose",
-        "-f",
-        composePath,
-        "-p",
-        name,
-        "down",
-      ]);
-    } else {
-      await execFileAsync("docker", ["compose", "-p", name, "down"]).catch(
-        () => {},
-      );
+    fs.copyFileSync(file, `${file}.bak`);
+  } catch {
+    /* new file */
+  }
+  writeAtomic(file, compose);
+  if (env !== undefined) writeAtomic(envFile, env, 0o600);
+
+  if (!deploy) return res.json({ saved: true });
+
+  busy.add(name);
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.write(`$ docker compose -p ${name} up -d --remove-orphans\n`);
+  const code = await streamDocker(res, dir, name, ["up", "-d", "--remove-orphans"]);
+  if (code !== 0) {
+    res.write("\n[deploy failed] restoring previous files and re-applying...\n");
+    writeAtomic(file, oldCompose);
+    if (hadEnv) writeAtomic(envFile, oldEnv, 0o600);
+    else if (env !== undefined) fs.rmSync(envFile, { force: true });
+    if (oldCompose.trim()) await streamDocker(res, dir, name, ["up", "-d", "--remove-orphans"]);
+    res.write(`\n[exit ${code}] rolled back\n`);
+  } else {
+    res.write("\n[done]\n");
+  }
+  busy.delete(name);
+  res.end();
+});
+
+// ---- actions (streamed output) ----------------------------------------
+router.post("/:name/:action", authenticateToken, requireAdmin, async (req, res) => {
+  const { name, action } = req.params;
+  if (!ACTIONS.includes(action)) return res.status(400).json({ message: "Unknown action" });
+
+  // Unmanaged projects can still be controlled through their working dir.
+  let dir = stackDir(name);
+  if (!dir || !fs.existsSync(dir) || !findComposeFile(dir)) {
+    const info = (await projectStatus()).get(name);
+    if (!NAME_RE.test(name) || !info?.workingDir || !fs.existsSync(info.workingDir)) {
+      return res.status(404).json({ message: "Stack not found" });
     }
-    res.json({ success: true });
-  } catch (err) {
-    res
-      .status(500)
-      .json({ error: "Failed to bring down stack", details: err.message });
+    dir = info.workingDir;
   }
+  if (name === SELF_STACK && SELF_UNSAFE.has(action)) {
+    return res.status(400).json({ message: "The dashboard can't stop or redeploy itself. Use the host shell." });
+  }
+  if (busy.has(name)) return res.status(409).json({ message: "Another action is running on this stack" });
+
+  const cmds = {
+    up: [["up", "-d", "--remove-orphans"]],
+    down: [["down"]],
+    restart: [["restart"]],
+    stop: [["stop"]],
+    start: [["start"]],
+    pull: [["pull"]],
+    update: [["pull"], ["up", "-d", "--remove-orphans"]],
+  }[action];
+
+  busy.add(name);
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.setHeader("X-Accel-Buffering", "no");
+  let code = 0;
+  for (const args of cmds) {
+    res.write(`$ docker compose -p ${name} ${args.join(" ")}\n`);
+    code = await streamDocker(res, dir, name, args);
+    if (code !== 0) break;
+  }
+  res.write(code === 0 ? "\n[done]\n" : `\n[exit ${code}]\n`);
+  busy.delete(name);
+  res.end();
 });
 
-// Delete Stack & Files — Admin-only.
+// ---- delete: take it down, then move the folder aside (recoverable) ----
 router.delete("/:name", authenticateToken, requireAdmin, async (req, res) => {
-  const { name } = req.params;
-  if (!isValidStackName(name)) {
-    return res.status(400).json({ error: "Invalid stack name" });
-  }
-
-  const stackDir = path.join(STACKS_DIR, name);
-  const composePath = path.join(stackDir, "docker-compose.yml");
-
+  const name = req.params.name;
+  const dir = stackDir(name);
+  if (!dir || !fs.existsSync(dir)) return res.status(404).json({ message: "Stack not found" });
+  if (name === SELF_STACK) return res.status(400).json({ message: "Can't delete the dashboard's own stack" });
+  if (busy.has(name)) return res.status(409).json({ message: "Another action is running on this stack" });
+  busy.add(name);
   try {
-    if (fs.existsSync(composePath)) {
-      await execFileAsync("docker", [
-        "compose",
-        "-f",
-        composePath,
-        "-p",
-        name,
-        "down",
-      ]);
-      fs.rmSync(stackDir, { recursive: true, force: true });
-    } else {
-      await execFileAsync("docker", ["stack", "rm", name]).catch(() => {});
+    if (findComposeFile(dir)) {
+      await execFileAsync("docker", ["compose", "-p", name, "down"], { cwd: dir, timeout: 120000 }).catch(() => {});
     }
-    res.json({ success: true });
-  } catch (err) {
-    res
-      .status(500)
-      .json({ error: "Failed to stop/remove stack", details: err.message });
+    const trash = path.join(STACKS_DIR, `.trash`);
+    fs.mkdirSync(trash, { recursive: true });
+    fs.renameSync(dir, path.join(trash, `${name}-${Date.now()}`));
+    res.json({ message: "Stack removed (files kept in .trash)" });
+  } finally {
+    busy.delete(name);
   }
 });
 

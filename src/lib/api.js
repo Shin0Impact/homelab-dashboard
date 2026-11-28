@@ -30,8 +30,12 @@ export function getToken() {
 }
 
 export function getStoredUser() {
-  const raw = localStorage.getItem(USER_KEY) || sessionStorage.getItem(USER_KEY)
-  return raw ? JSON.parse(raw) : null
+  try {
+    const raw = localStorage.getItem(USER_KEY) || sessionStorage.getItem(USER_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
 }
 
 export function isAuthed() {
@@ -92,6 +96,32 @@ export async function authFetch(url, options = {}) {
  * token exists at all (login, register, the setup-status check). No auth
  * header to attach, but still demo-aware.
  */
+/**
+ * authFetch for endpoints that stream plain text (compose up/pull output).
+ * Calls onChunk(text) as data arrives and resolves { ok, status, text }.
+ * Falls back to one read when streaming isn't available (demo mode).
+ */
+export async function streamFetch(url, options = {}, onChunk = () => {}) {
+  const res = await authFetch(url, options)
+  const ctype = res.headers?.get?.("content-type") || ""
+  if (!res.body || ctype.includes("application/json")) {
+    const text = await res.text()
+    if (res.ok && !ctype.includes("application/json") && text) onChunk(text)
+    return { ok: res.ok, status: res.status, text }
+  }
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let all = ""
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    const chunk = decoder.decode(value, { stream: true })
+    all += chunk
+    onChunk(chunk)
+  }
+  return { ok: res.ok && !/\[exit \d+\]|\[deploy failed\]/.test(all), status: res.status, text: all }
+}
+
 export async function apiFetch(url, options = {}) {
   if (DEMO_MODE) {
     return mockFetch(url, options)

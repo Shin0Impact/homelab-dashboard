@@ -17,7 +17,7 @@ import { DemoBanner } from "./components/DemoBanner"
 const PAGE_META = {
   dashboard: { title: "Dashboard", subtitle: "Live Container Monitor" },
   manage: { title: "Manage Services", subtitle: "Configure & Register Endpoints" },
-  stacks: { title: "Docker Stacks", subtitle: "Manage Portainer-Style Stacks & Compose Files" },
+  stacks: { title: "Docker Stacks", subtitle: "Compose Stacks, Files & Deployments" },
   metrics: { title: "System Telemetry", subtitle: "Host Resource Utilization" },
   settings: { title: "Settings", subtitle: "Preferences & System Configuration" },
 }
@@ -258,7 +258,6 @@ function AppShell() {
           )}
           {page === "stacks" && (
             <Stacks
-              services={services}
               onRefresh={fetchContainers}
               isAdmin={isAdmin}
             />

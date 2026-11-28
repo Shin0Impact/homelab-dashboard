@@ -285,33 +285,54 @@ const routes = [
     pattern: /^\/stacks$/,
     handler: async () => {
       await delay()
-      return mockResponse(200, buildStacksPayload())
+      const stacks = buildStacksPayload().map((g) => {
+        const running = g.containers.filter((c) => c.state === "running").length
+        return {
+          name: g.name, managed: true, file: "compose.yaml", total: g.containers.length, running,
+          state: running === g.containers.length ? "running" : running === 0 ? "stopped" : "partial",
+          isSelf: false,
+        }
+      })
+      return mockResponse(200, { root: "/opt/stacks", stacks })
     },
   },
   {
     method: "GET",
-    pattern: /^\/stacks\/([^/]+)\/compose$/,
+    pattern: /^\/stacks\/([^/]+)$/,
     handler: async (m) => {
       await delay()
-      return mockResponse(200, { name: m[1], composeContent: seedComposeFor(m[1]), source: "demo" })
+      return mockResponse(200, { name: m[1], file: "compose.yaml", compose: seedComposeFor(m[1]), env: "# demo .env\nTZ=UTC\n" })
     },
   },
   {
     method: "POST",
     pattern: /^\/stacks$/,
-    handler: async () => {
+    handler: async () => mockResponse(201, { name: "demo" }),
+  },
+  {
+    method: "PUT",
+    pattern: /^\/stacks\/([^/]+)$/,
+    handler: async (m, body) => {
       await delay(500)
-      return mockResponse(200, { success: true, stdout: "(demo) stack deployed", stderr: "" })
+      return body.deploy
+        ? mockResponse(200, `$ docker compose -p ${m[1]} up -d --remove-orphans\n(demo) nothing was changed\n\n[done]\n`)
+        : mockResponse(200, { saved: true })
     },
   },
   {
     method: "POST",
-    pattern: /^\/stacks\/([^/]+)\/down$/,
+    pattern: /^\/stacks\/([^/]+)\/(up|down|restart|stop|start|pull|update)$/,
     handler: async (m) => {
-      await delay(400)
-      state.services.filter((s) => s.stack === m[1]).forEach((s) => (s.online = false))
-      return mockResponse(200, { success: true })
+      await delay(500)
+      if (m[2] === "down" || m[2] === "stop") state.services.filter((s) => s.stack === m[1]).forEach((s) => (s.online = false))
+      if (m[2] === "up" || m[2] === "start") state.services.filter((s) => s.stack === m[1]).forEach((s) => (s.online = true))
+      return mockResponse(200, `$ docker compose -p ${m[1]} ${m[2]}\n(demo) simulated\n\n[done]\n`)
     },
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/stacks\/([^/]+)$/,
+    handler: async () => mockResponse(200, { message: "Stack removed (demo)" }),
   },
 ]
 

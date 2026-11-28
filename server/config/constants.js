@@ -20,7 +20,13 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 export const DATA_FILE = path.join(DATA_DIR, "custom_services.json");
 export const USERS_FILE = path.join(DATA_DIR, "users.json");
 export const SETTINGS_FILE = path.join(DATA_DIR, "settings.json");
-export const STACKS_DIR = path.join(DATA_DIR, "stacks");
+// Dockge-style layout: <STACKS_DIR>/<name>/compose.yaml (+ .env). Mount the
+// host dir at the SAME path inside the container so relative bind mounts in
+// compose files resolve correctly on the host.
+export const STACKS_DIR = process.env.STACKS_DIR
+  ? path.resolve(process.env.STACKS_DIR)
+  : path.join(DATA_DIR, "stacks");
+export const SELF_STACK = process.env.SELF_STACK || "homelab-dashboard";
 
 // --- JWT secret -----------------------------------------------------------
 // Never fall back to a hardcoded string — this repo is public, so a baked-in

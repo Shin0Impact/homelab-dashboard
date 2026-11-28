@@ -1,383 +1,376 @@
-import React, { useState } from "react"
-import { Layers, Play, Square, FileCode, Plus, Search, AlertCircle, X, Save, Loader2 } from "lucide-react"
-import { authFetch } from "../lib/api"
+import React, { useState, useEffect, useCallback, useRef } from "react"
+import {
+  Layers, Play, Square, RotateCw, Download, Trash2, FileCode, Plus, Search,
+  AlertCircle, X, Save, Loader2, Rocket, Terminal,
+} from "lucide-react"
+import { authFetch, streamFetch } from "../lib/api"
 import { useToast } from "./Toast"
 import { useConfirm } from "./ConfirmDialog"
 
 const glass = "border border-border bg-card text-card-foreground backdrop-blur-xl shadow-sm transition-colors"
+const NAME_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/
 
-export function Stacks({ services = [], onRefresh, isAdmin = true }) {
-  const [search, setSearch] = useState("")
+const STATE_STYLE = {
+  running: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+  partial: "bg-amber-500/10 text-amber-500 border-amber-500/20",
+  stopped: "bg-rose-500/10 text-rose-500 border-rose-500/20",
+  inactive: "bg-secondary text-muted-foreground border-border",
+}
+
+const TEMPLATE = `services:
+  app:
+    image: nginx:latest
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+`
+
+function OutputPane({ text, running }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (ref.current) ref.current.scrollTop = ref.current.scrollHeight
+  }, [text])
+  if (!text && !running) return null
+  return (
+    <pre ref={ref} className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border bg-black/70 p-3 font-mono text-[11px] leading-relaxed text-emerald-400">
+      {text || "Starting…"}
+      {running && <Loader2 className="ml-1 inline h-3 w-3 animate-spin" />}
+    </pre>
+  )
+}
+
+function ActionButton({ icon: Icon, label, onClick, disabled, tone = "secondary" }) {
+  const tones = {
+    secondary: "border-border bg-secondary text-secondary-foreground hover:bg-secondary/80",
+    green: "border-emerald-500/20 bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25",
+    red: "border-rose-500/20 bg-rose-500/15 text-rose-500 hover:bg-rose-500/25",
+  }
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      title={label}
+      className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tones[tone]}`}
+    >
+      <Icon className="h-3.5 w-3.5" /> <span className="hidden lg:inline">{label}</span>
+    </button>
+  )
+}
+
+export function Stacks({ onRefresh, isAdmin = true }) {
   const toast = useToast()
   const askConfirm = useConfirm()
 
-  // Edit / View Compose Modal States
-  const [selectedStack, setSelectedStack] = useState(null)
-  const [stackComposeContent, setStackComposeContent] = useState("")
-  const [isLoadingCompose, setIsLoadingCompose] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
+  const [stacks, setStacks] = useState([])
+  const [root, setRoot] = useState("")
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState("")
 
-  // Deploy New Stack Modal States
-  const [isDeployOpen, setIsDeployOpen] = useState(false)
-  const [stackNameInput, setStackNameInput] = useState("")
-  const [newComposeContent, setNewComposeContent] = useState("")
+  const [output, setOutput] = useState({ name: null, text: "", running: false })
 
-  const safeServices = Array.isArray(services) ? services : []
+  const [editor, setEditor] = useState(null) // { name, isNew, tab, compose, env, loading }
+  const [saving, setSaving] = useState(false)
+  const [editorOutput, setEditorOutput] = useState("")
 
-  const stacksMap = safeServices.reduce((acc, container) => {
-    const stackName =
-      container.stack ||
-      container.labels?.["com.docker.compose.project"] ||
-      "standalone"
+  const load = useCallback(async () => {
+    try {
+      const res = await authFetch("/api/stacks")
+      if (!res.ok) throw new Error("Failed to load stacks")
+      const data = await res.json()
+      setStacks(data.stacks || [])
+      setRoot(data.root || "")
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
-    const displayName = stackName === "standalone" ? "Standalone Services" : stackName
+  useEffect(() => {
+    load()
+    const t = setInterval(load, 5000)
+    return () => clearInterval(t)
+  }, [load])
 
-    if (!acc[stackName]) {
-      acc[stackName] = {
-        name: displayName,
-        rawKey: stackName,
-        containers: [],
+  const afterChange = async () => {
+    await load()
+    if (onRefresh) onRefresh()
+  }
+
+  const runAction = async (name, action) => {
+    if (!isAdmin) return
+    if (action === "down") {
+      const ok = await askConfirm({
+        title: `Take "${name}" down?`,
+        message: "Stops and removes this stack's containers. Volumes and files are kept.",
+        confirmLabel: "Down",
+        danger: true,
+      })
+      if (!ok) return
+    }
+    setOutput({ name, text: "", running: true })
+    const result = await streamFetch(`/api/stacks/${encodeURIComponent(name)}/${action}`, { method: "POST" }, (chunk) =>
+      setOutput((o) => ({ ...o, text: o.text + chunk }))
+    )
+    if (!result.ok && !result.text.includes("[")) {
+      let msg = result.text
+      try { msg = JSON.parse(result.text).message } catch { /* plain text */ }
+      setOutput((o) => ({ ...o, text: o.text + `\n${msg}\n` }))
+    }
+    setOutput((o) => ({ ...o, running: false }))
+    if (result.ok) toast.success(`${name}: ${action} finished`)
+    else toast.error(`${name}: ${action} failed`)
+    afterChange()
+  }
+
+  const openEditor = async (name) => {
+    setEditorOutput("")
+    setEditor({ name, isNew: false, tab: "compose", compose: "", env: "", loading: true })
+    try {
+      const res = await authFetch(`/api/stacks/${encodeURIComponent(name)}`)
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.message || "Failed to load stack")
+      setEditor({ name, isNew: false, tab: "compose", compose: data.compose, env: data.env, loading: false })
+    } catch (err) {
+      toast.error(err.message)
+      setEditor(null)
+    }
+  }
+
+  const openNew = () => {
+    setEditorOutput("")
+    setEditor({ name: "", isNew: true, tab: "compose", compose: TEMPLATE, env: "", loading: false })
+  }
+
+  const save = async (deploy) => {
+    if (!isAdmin || !editor) return
+    setSaving(true)
+    setEditorOutput("")
+    try {
+      if (editor.isNew) {
+        if (!NAME_RE.test(editor.name)) throw new Error("Name: lowercase letters, numbers, - or _")
+        const res = await authFetch("/api/stacks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: editor.name, compose: editor.compose, env: editor.env }),
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error([data.message, data.details].filter(Boolean).join("\n"))
+        if (deploy) {
+          const r = await streamFetch(`/api/stacks/${editor.name}/up`, { method: "POST" }, (c) => setEditorOutput((t) => t + c))
+          if (!r.ok) throw new Error("Deploy failed — see output")
+        }
+        toast.success(`Stack "${editor.name}" created`)
+        setEditor(null)
+      } else {
+        const r = await streamFetch(
+          `/api/stacks/${encodeURIComponent(editor.name)}`,
+          {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ compose: editor.compose, env: editor.env, deploy }),
+          },
+          (c) => setEditorOutput((t) => t + c)
+        )
+        if (!r.ok) {
+          let msg = r.text
+          try { const j = JSON.parse(r.text); msg = [j.message, j.details].filter(Boolean).join("\n") } catch { /* stream */ }
+          if (!deploy || !r.text.includes("[")) throw new Error(msg)
+          throw new Error("Deploy failed and was rolled back — see output")
+        }
+        toast.success(deploy ? `Stack "${editor.name}" deployed` : `Saved ${editor.name}`)
+        if (!deploy) setEditor(null)
       }
-    }
-
-    acc[stackName].containers.push(container)
-    return acc
-  }, {})
-
-  const stackList = Object.values(stacksMap)
-  const filteredStacks = stackList.filter((stack) =>
-    stack.name.toLowerCase().includes(search.toLowerCase())
-  )
-
-  // Fetch real compose content when clicking "Compose File" — viewing is
-  // available to any logged-in user (matches the backend's read access).
-  const handleOpenComposeModal = async (stackName) => {
-    setSelectedStack(stackName)
-    setIsLoadingCompose(true)
-    try {
-      const res = await authFetch(`/api/stacks/${stackName}/compose`)
-      const data = await res.json()
-      setStackComposeContent(data.composeContent || "")
+      afterChange()
     } catch (err) {
-      console.error("Failed to fetch compose file:", err)
-      setStackComposeContent("# Failed to fetch compose file from backend.")
+      setEditorOutput((t) => t + (t ? "\n" : "") + err.message)
+      toast.error("Not applied — see message")
     } finally {
-      setIsLoadingCompose(false)
+      setSaving(false)
     }
   }
 
-  // Save / Redeploy stack updates — Admin only, same as the backend route.
-  const handleSaveAndDeployCompose = async () => {
+  const remove = async (name) => {
     if (!isAdmin) return
-    if (!selectedStack || !stackComposeContent.trim()) return
-    setIsSaving(true)
-
-    try {
-      const res = await authFetch("/api/stacks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: selectedStack,
-          composeContent: stackComposeContent,
-        }),
-      })
-
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.details || data.error || "Failed to deploy stack")
-
-      toast.success(`Stack "${selectedStack}" updated & deployed successfully!`)
-      if (onRefresh) await onRefresh()
-      setSelectedStack(null)
-    } catch (err) {
-      toast.error(`Deployment error: ${err.message}`)
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  // Deploy brand new stack — Admin only.
-  const handleDeploySubmit = async (e) => {
-    e.preventDefault()
-    if (!isAdmin) return
-    if (!stackNameInput.trim() || !newComposeContent.trim()) return
-    setIsSaving(true)
-
-    try {
-      const res = await authFetch("/api/stacks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: stackNameInput.trim(),
-          composeContent: newComposeContent,
-        }),
-      })
-
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.details || data.error || "Failed to deploy stack")
-
-      toast.success(`Stack "${stackNameInput}" deployed successfully!`)
-      if (onRefresh) await onRefresh()
-
-      setStackNameInput("")
-      setNewComposeContent("")
-      setIsDeployOpen(false)
-    } catch (err) {
-      toast.error(`Deploy error: ${err.message}`)
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  // Bring down stack — Admin only.
-  const handleStackDown = async (stackName) => {
-    if (!isAdmin) return
-    const confirmed = await askConfirm({
-      title: "Stop this stack?",
-      message: `This stops every container in "${stackName}".`,
-      confirmLabel: "Stop Stack",
+    const ok = await askConfirm({
+      title: `Delete "${name}"?`,
+      message: "Takes the stack down and moves its folder to .trash (recoverable by hand). Volumes are not deleted.",
+      confirmLabel: "Delete",
       danger: true,
     })
-    if (!confirmed) return
-
-    try {
-      const res = await authFetch(`/api/stacks/${stackName}/down`, { method: "POST" })
-
-      if (!res.ok) throw new Error("Failed to bring down stack")
-
-      if (onRefresh) await onRefresh()
-    } catch (err) {
-      toast.error(`Error: ${err.message}`)
-    }
+    if (!ok) return
+    const res = await authFetch(`/api/stacks/${encodeURIComponent(name)}`, { method: "DELETE" })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok) toast.success(data.message || "Deleted")
+    else toast.error(data.message || "Delete failed")
+    afterChange()
   }
 
+  const filtered = stacks.filter((s) => s.name.toLowerCase().includes(search.toLowerCase()))
+
   return (
-    <div className="min-h-full w-full p-4 sm:p-6 md:p-8 space-y-6 text-foreground">
-      {/* Header Bar */}
+    <div className="min-h-full w-full space-y-6 p-4 text-foreground sm:p-6 md:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold tracking-tight text-foreground">Docker Stacks</h2>
-          <span className="rounded-full bg-secondary/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground border border-white/5">
-            {filteredStacks.length} Stacks
+          <h2 className="text-xl font-bold tracking-tight">Stacks</h2>
+          <span className="rounded-full border border-white/5 bg-secondary/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+            {filtered.length}
           </span>
+          {root && <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">{root}</span>}
         </div>
-
         <div className="flex flex-1 items-center justify-end gap-3 sm:max-w-md">
           <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
-              type="text"
               placeholder="Search stacks..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-1.5 text-sm bg-input/50 border border-border rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-colors"
+              className="w-full rounded-xl border border-border bg-input/50 py-1.5 pl-9 pr-4 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
             />
           </div>
           <button
-            onClick={() => isAdmin && setIsDeployOpen(true)}
+            onClick={openNew}
             disabled={!isAdmin}
             title={!isAdmin ? "Admin access required" : undefined}
-            className="flex items-center gap-2 shrink-0 px-3.5 py-1.5 bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 rounded-xl text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex shrink-0 items-center gap-2 rounded-xl border border-primary/30 bg-primary/15 px-3.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Plus className="h-4 w-4" /> Deploy Stack
+            <Plus className="h-4 w-4" /> New Stack
           </button>
         </div>
       </div>
 
-      {/* Stacks List */}
-      <div className="grid grid-cols-1 gap-4">
-        {filteredStacks.map((stack) => {
-          const totalContainers = stack.containers.length
-          const runningContainers = stack.containers.filter(
-            (c) => c.status === "online" || c.state === "running"
-          ).length
-          const isHealthy = runningContainers === totalContainers && totalContainers > 0
-
+      <div className="grid grid-cols-1 gap-3">
+        {filtered.map((s) => {
+          const showOut = output.name === s.name && (output.text || output.running)
           return (
-            <div key={stack.name} className={`p-5 rounded-2xl ${glass} space-y-4`}>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary ring-1 ring-primary/25">
+            <div key={s.name} className={`space-y-3 rounded-2xl p-4 ${glass}`}>
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary ring-1 ring-primary/25">
                     <Layers className="h-5 w-5" />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-base capitalize text-foreground">{stack.name}</h3>
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                          isHealthy
-                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                            : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
-                        }`}
-                      >
-                        <span className={`h-1.5 w-1.5 rounded-full ${isHealthy ? "bg-emerald-500" : "bg-amber-500"}`} />
-                        {runningContainers} / {totalContainers} Running
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="truncate text-base font-semibold">{s.name}</h3>
+                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATE_STYLE[s.state]}`}>
+                        {s.state === "inactive" ? "Not deployed" : `${s.running}/${s.total} running`}
                       </span>
+                      {!s.managed && (
+                        <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground" title="Not in the stacks folder; actions only, no editing">
+                          external
+                        </span>
+                      )}
+                      {s.isSelf && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">this app</span>}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-auto">
-                  <button
-                    onClick={() => handleOpenComposeModal(stack.rawKey)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors"
-                  >
-                    <FileCode className="h-3.5 w-3.5" /> Compose File
-                  </button>
-                  <button
-                    onClick={() => handleOpenComposeModal(stack.rawKey)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/25 transition-colors"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" /> Deploy
-                  </button>
-                  <button
-                    onClick={() => handleStackDown(stack.rawKey)}
-                    disabled={!isAdmin}
-                    title={!isAdmin ? "Admin access required" : undefined}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20 hover:bg-rose-500/25 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Square className="h-3.5 w-3.5 fill-current" /> Down
-                  </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {s.managed && (
+                    <ActionButton icon={FileCode} label={isAdmin ? "Edit" : "View"} onClick={() => openEditor(s.name)} disabled={!isAdmin} />
+                  )}
+                  <ActionButton icon={Play} label="Start" tone="green" disabled={!isAdmin || s.isSelf} onClick={() => runAction(s.name, s.state === "inactive" ? "up" : "start")} />
+                  <ActionButton icon={Square} label="Stop" disabled={!isAdmin || s.isSelf || s.state === "inactive"} onClick={() => runAction(s.name, "stop")} />
+                  <ActionButton icon={RotateCw} label="Restart" disabled={!isAdmin || s.isSelf || s.state === "inactive"} onClick={() => runAction(s.name, "restart")} />
+                  <ActionButton icon={Download} label="Update" disabled={!isAdmin || s.isSelf} onClick={() => runAction(s.name, "update")} />
+                  <ActionButton icon={Square} label="Down" tone="red" disabled={!isAdmin || s.isSelf || s.state === "inactive"} onClick={() => runAction(s.name, "down")} />
+                  {s.managed && (
+                    <ActionButton icon={Trash2} label="Delete" tone="red" disabled={!isAdmin || s.isSelf} onClick={() => remove(s.name)} />
+                  )}
                 </div>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                {stack.containers.map((c) => {
-                  const isOnline = c.status === "online" || c.state === "running"
-                  return (
-                    <div
-                      key={c.id}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-secondary/40 border border-border text-xs transition-colors hover:bg-secondary/70"
-                    >
-                      <div className="min-w-0 pr-2">
-                        <p className="font-medium text-foreground truncate">{c.name || c.containerName}</p>
-                        <p className="font-mono text-[10px] text-muted-foreground truncate">{c.image}</p>
-                      </div>
-                      <span className={`h-2 w-2 rounded-full shrink-0 ${isOnline ? "bg-emerald-500" : "bg-rose-500"}`} />
-                    </div>
-                  )
-                })}
-              </div>
+              {showOut && <OutputPane text={output.text} running={output.running} />}
             </div>
           )
         })}
 
-        {filteredStacks.length === 0 && (
-          <div className={`p-8 text-center text-sm text-muted-foreground rounded-2xl flex flex-col items-center gap-2 ${glass}`}>
-            <AlertCircle className="h-6 w-6 text-muted-foreground" />
-            <p>No Docker stacks found.</p>
+        {!loading && filtered.length === 0 && (
+          <div className={`flex flex-col items-center gap-2 rounded-2xl p-8 text-center text-sm text-muted-foreground ${glass}`}>
+            <AlertCircle className="h-6 w-6" />
+            <p>No stacks found{root ? ` in ${root}` : ""}.</p>
           </div>
         )}
       </div>
 
-      {/* Edit Compose Modal */}
-      {selectedStack && (
+      {editor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSelectedStack(null)} />
-          <div className={`relative w-full max-w-2xl rounded-2xl p-6 ${glass} space-y-4`}>
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => !saving && setEditor(null)} />
+          <div className={`relative flex max-h-[90vh] w-full max-w-3xl flex-col gap-4 rounded-2xl p-5 ${glass}`}>
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 <FileCode className="h-5 w-5 text-primary" />
-                <h3 className="font-semibold text-base capitalize text-foreground">
-                  Stack: {selectedStack}
-                </h3>
+                {editor.isNew ? (
+                  <input
+                    autoFocus
+                    placeholder="stack-name"
+                    value={editor.name}
+                    onChange={(e) => setEditor({ ...editor, name: e.target.value.toLowerCase() })}
+                    className="rounded-lg border border-border bg-input/50 px-2 py-1 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                ) : (
+                  <h3 className="font-semibold">{editor.name}</h3>
+                )}
               </div>
-              <button onClick={() => setSelectedStack(null)} className="text-muted-foreground hover:text-foreground">
+              <button onClick={() => !saving && setEditor(null)} className="text-muted-foreground hover:text-foreground">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {isLoadingCompose ? (
+            <div className="flex gap-1">
+              {["compose", "env"].map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setEditor({ ...editor, tab: t })}
+                  className={`rounded-lg px-3 py-1 text-xs font-medium ${editor.tab === t ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  {t === "compose" ? "compose.yaml" : ".env"}
+                </button>
+              ))}
+            </div>
+
+            {editor.loading ? (
               <div className="flex h-64 items-center justify-center text-muted-foreground">
-                <Loader2 className="h-6 w-6 animate-spin mr-2" /> Loading compose configuration...
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading…
               </div>
             ) : (
               <textarea
-                rows={12}
-                value={stackComposeContent}
-                onChange={(e) => setStackComposeContent(e.target.value)}
-                readOnly={!isAdmin}
-                title={!isAdmin ? "Admin access required to edit" : undefined}
-                className={`w-full p-4 font-mono text-xs bg-zinc-950 text-emerald-400 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none ${!isAdmin ? "opacity-70 cursor-not-allowed" : ""}`}
+                spellCheck={false}
+                value={editor.tab === "compose" ? editor.compose : editor.env}
+                onChange={(e) => setEditor({ ...editor, [editor.tab]: e.target.value })}
+                placeholder={editor.tab === "env" ? "KEY=value" : ""}
+                className="min-h-[18rem] w-full flex-1 resize-none rounded-xl border border-border bg-zinc-950 p-4 font-mono text-xs text-emerald-400 focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
             )}
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-border">
+            {editorOutput && (
+              <div>
+                <div className="mb-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <Terminal className="h-3 w-3" /> Output
+                </div>
+                <OutputPane text={editorOutput} running={saving} />
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 border-t border-border pt-3">
+              <button onClick={() => setEditor(null)} disabled={saving} className="rounded-xl border border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">
+                Cancel
+              </button>
               <button
-                onClick={() => setSelectedStack(null)}
-                className="px-4 py-2 text-xs font-medium rounded-xl border border-border text-muted-foreground hover:text-foreground"
+                onClick={() => save(false)}
+                disabled={saving || editor.loading}
+                className="flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-4 py-2 text-xs font-semibold hover:bg-secondary/80 disabled:opacity-50"
               >
-                {isAdmin ? "Cancel" : "Close"}
+                <Save className="h-3.5 w-3.5" /> Save
               </button>
-              {isAdmin && (
-                <button
-                  onClick={handleSaveAndDeployCompose}
-                  disabled={isSaving || isLoadingCompose}
-                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-                >
-                  {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                  Save & Deploy
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Deploy New Stack Modal */}
-      {isDeployOpen && isAdmin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsDeployOpen(false)} />
-          <div className={`relative w-full max-w-lg rounded-2xl p-6 ${glass} space-y-4`}>
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-semibold text-base text-foreground">Deploy New Stack</h3>
-              <button onClick={() => setIsDeployOpen(false)} className="text-muted-foreground hover:text-foreground">
-                <X className="h-4 w-4" />
+              <button
+                onClick={() => save(true)}
+                disabled={saving || editor.loading}
+                className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              >
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Rocket className="h-3.5 w-3.5" />}
+                {editor.isNew ? "Create & Deploy" : "Save & Deploy"}
               </button>
             </div>
-
-            <form onSubmit={handleDeploySubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Stack Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. cloud-stack"
-                  value={stackNameInput}
-                  onChange={(e) => setStackNameInput(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-input/50 border border-border rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">docker-compose.yml</label>
-                <textarea
-                  rows={8}
-                  placeholder={`version: '3.8'\nservices:\n  app:\n    image: nginx:latest\n    ports:\n      - "8080:80"`}
-                  value={newComposeContent}
-                  onChange={(e) => setNewComposeContent(e.target.value)}
-                  className="w-full p-3 font-mono text-xs bg-input/50 border border-border rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none"
-                  required
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setIsDeployOpen(false)}
-                  className="px-4 py-2 text-xs font-medium rounded-xl border border-border text-muted-foreground hover:text-foreground"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-                >
-                  {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Deploy Stack
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}

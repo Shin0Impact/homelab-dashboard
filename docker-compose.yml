@@ -35,6 +35,9 @@ services:
       # pointed at a path the app never wrote to, so nothing was actually
       # being persisted there — removed.)
       - ./data:/app/server/data
+      # Dockge-style stacks. Mounted at the SAME path as on the host so
+      # relative bind mounts inside compose files resolve correctly.
+      - /opt/stacks:/opt/stacks
     environment:
       - NODE_ENV=production
       # With network_mode: host there's no more host:container port
@@ -43,6 +46,8 @@ services:
       # which network_mode: host ignores). Set to 3333 to keep the same
       # URL you were already using.
       - PORT=3333
+      - STACKS_DIR=/opt/stacks
+      - SELF_STACK=homelab-dashboard
       # Optional but recommended: without this, a random secret is
       # generated on first boot and saved into ./data/.jwt_secret. Setting
       # it explicitly here keeps it stable even if that file is ever lost,
