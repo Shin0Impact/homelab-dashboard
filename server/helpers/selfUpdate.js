@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { docker } from "./dockerUtils.js";
-import { SELF_STACK } from "../config/constants.js";
+import { SELF_STACK, STACKS_DIR } from "../config/constants.js";
 import { checkImage } from "./registry.js";
 
 // Lets the dashboard update itself. A container can't recreate itself, so it
@@ -32,12 +32,24 @@ export function buildScript({ mode, project, file, service, logFile }) {
   ].join("\n");
 }
 
+// The compose label can be missing or point somewhere this container can't see
+// (e.g. the stack was started by another tool). Fall back to the Dockge layout.
+export function locateComposeFile(labelFile, stacksDir, stack, exists = fs.existsSync) {
+  if (labelFile && exists(labelFile)) return labelFile;
+  for (const name of ["compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml"]) {
+    const f = path.join(stacksDir, stack, name);
+    if (exists(f)) return f;
+  }
+  return labelFile || "";
+}
+
 export async function findSelf() {
   const list = await docker.listContainers({ all: true });
   const c = list.find((x) => x.Labels?.["com.docker.compose.project"] === SELF_STACK && x.State === "running")
     || list.find((x) => x.Names?.some((n) => n.replace(/^\//, "") === (process.env.SELF_CONTAINER || "homelab-dashboard")));
   if (!c) return null;
-  const file = (c.Labels["com.docker.compose.project.config_files"] || "").split(",")[0];
+  const labelFile = (c.Labels["com.docker.compose.project.config_files"] || "").split(",")[0];
+  const file = locateComposeFile(labelFile, STACKS_DIR, SELF_STACK);
   return {
     id: c.Id, imageId: c.ImageID, image: c.Image,
     project: c.Labels["com.docker.compose.project"] || SELF_STACK,

@@ -19,3 +19,12 @@ test("the helper script builds first and only then recreates; quotes odd paths",
   assert.match(s, /FAILED, the running version was left alone/);
   assert.match(buildScript({ mode: "pull", project: "p", file: "/f.yaml", service: "s", logFile: "/l" }), / pull 's' &&/);
 });
+
+test("locateComposeFile prefers the label, then falls back to the stacks folder", async () => {
+  const { locateComposeFile } = await import("../helpers/selfUpdate.js");
+  const has = (set) => (f) => set.includes(f);
+  assert.equal(locateComposeFile("/a/compose.yaml", "/opt/stacks", "x", has(["/a/compose.yaml"])), "/a/compose.yaml");
+  assert.equal(locateComposeFile("", "/opt/stacks", "x", has(["/opt/stacks/x/compose.yml"])), "/opt/stacks/x/compose.yml");
+  assert.equal(locateComposeFile("/gone/compose.yaml", "/opt/stacks", "x", has(["/opt/stacks/x/compose.yaml"])), "/opt/stacks/x/compose.yaml");
+  assert.equal(locateComposeFile("", "/opt/stacks", "x", has([])), "");
+});
