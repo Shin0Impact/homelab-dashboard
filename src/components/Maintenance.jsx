@@ -1,9 +1,13 @@
 import React, { useState } from "react"
 import { UpdatesTab } from "./maintenance/UpdatesTab"
+import { BackupsTab } from "./maintenance/BackupsTab"
+import { SchedulesTab } from "./maintenance/SchedulesTab"
 import { ActivityTab } from "./maintenance/ActivityTab"
 
 const TABS = [
   { key: "updates", label: "Updates" },
+  { key: "backups", label: "Backups" },
+  { key: "schedules", label: "Schedules" },
   { key: "activity", label: "Activity" },
 ]
 
@@ -21,6 +25,8 @@ export function Maintenance({ isAdmin }) {
         ))}
       </div>
       {tab === "updates" && <UpdatesTab />}
+      {tab === "backups" && <BackupsTab />}
+      {tab === "schedules" && <SchedulesTab />}
       {tab === "activity" && <ActivityTab />}
     </div>
   )

@@ -25,7 +25,7 @@ const PAGE_META = {
   apps: { title: "App Store", subtitle: "Install apps as compose stacks" },
   files: { title: "Files", subtitle: "Browse and transfer" },
   stacks: { title: "Stacks", subtitle: "Compose files and deployments" },
-  maintenance: { title: "Maintenance", subtitle: "Updates and activity" },
+  maintenance: { title: "Maintenance", subtitle: "Updates, backups, schedules and activity" },
   metrics: { title: "Metrics", subtitle: "CPU, memory, network and processes" },
   settings: { title: "Settings", subtitle: "Appearance, categories, users and backup" },
 }

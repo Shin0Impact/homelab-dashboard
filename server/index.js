@@ -20,6 +20,9 @@ import fileRoutes from "./routes/files.js";
 import diskRoutes from "./routes/disks.js";
 import activityRoutes from "./routes/activity.js";
 import updateRoutes from "./routes/updates.js";
+import backupRoutes from "./routes/backups.js";
+import scheduleRoutes from "./routes/schedules.js";
+import { startScheduler } from "./helpers/scheduler.js";
 import { auditMiddleware } from "./helpers/audit.js";
 import containerRoutes, { attachTerminal } from "./routes/containers.js";
 
@@ -64,6 +67,8 @@ app.use("/api", fileRoutes);
 app.use("/api", diskRoutes);
 app.use("/api", activityRoutes);
 app.use("/api", updateRoutes);
+app.use("/api", backupRoutes);
+app.use("/api", scheduleRoutes);
 app.use("/api", serviceRoutes);
 app.use("/api", telemetryRoutes);
 app.use("/api/stacks", stackRoutes);
@@ -94,3 +99,4 @@ const server = app.listen(PORT, "0.0.0.0", () =>
 );
 attachTerminal(server);
 startUptimeMonitor();
+startScheduler();
