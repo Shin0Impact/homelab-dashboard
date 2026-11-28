@@ -1,8 +1,8 @@
 import express from "express";
-import os from "os";
 import si from "systeminformation";
 import { docker } from "../helpers/dockerUtils.js";
-import { execAsync, getStorageStats } from "../helpers/sysInfo.js";
+import { execAsync } from "../helpers/sysInfo.js";
+import { getMemory, getDisks, getHostInfo } from "../helpers/hostStats.js";
 import { getServicesTelemetry } from "../helpers/serviceMonitors.js";
 import { authenticateToken } from "./auth.js";
 
@@ -25,7 +25,9 @@ router.get("/tailscale", authenticateToken, async (req, res) => {
     const status = JSON.parse(stdout);
 
     const isConnected = status.BackendState === "Running";
-    const activePeers = status.Peer ? Object.keys(status.Peer).length : 0;
+    const activePeers = status.Peer
+      ? Object.values(status.Peer).filter((p) => p.Online).length
+      : 0;
 
     res.json({
       connected: isConnected,
@@ -37,9 +39,12 @@ router.get("/tailscale", authenticateToken, async (req, res) => {
   }
 });
 
-router.get("/storage", authenticateToken, async (req, res) => {
-  const stats = await getStorageStats();
-  res.json(stats);
+router.get("/storage", authenticateToken, (req, res) => {
+  res.json(getDisks());
+});
+
+router.get("/host", authenticateToken, (req, res) => {
+  res.json(getHostInfo());
 });
 
 // Real network throughput via `systeminformation` — this used to be
@@ -83,15 +88,14 @@ router.get("/telemetry", authenticateToken, async (req, res) => {
   res.setHeader("Content-Type", "application/json");
 
   try {
-    const totalMemBytes = os.totalmem();
-    const freeMemBytes = os.freemem();
-    const totalMemGB = parseFloat((totalMemBytes / 1024 ** 3).toFixed(1));
-    const freeMemGB = parseFloat((freeMemBytes / 1024 ** 3).toFixed(1));
-    const usedMemGB = parseFloat((totalMemGB - freeMemGB).toFixed(1));
+    const mem = getMemory();
+    const totalMemGB = parseFloat((mem.total / 1024 ** 3).toFixed(1));
+    const freeMemGB = parseFloat((mem.available / 1024 ** 3).toFixed(1));
+    const usedMemGB = parseFloat((mem.used / 1024 ** 3).toFixed(1));
 
     const ramBreakdown = [
       { name: "Used RAM", value: usedMemGB, fill: "#a855f7" },
-      { name: "Free RAM", value: freeMemGB, fill: "#22c55e" },
+      { name: "Available RAM", value: freeMemGB, fill: "#22c55e" },
     ];
 
     const [cpuLoad, net] = await Promise.all([

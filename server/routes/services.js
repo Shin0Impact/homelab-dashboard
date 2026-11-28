@@ -276,6 +276,7 @@ router.post(
 router.get(
   "/containers/:id/logs",
   authenticateToken,
+  requireAdmin,
   async (req, res) => {
     const { id } = req.params;
     try {

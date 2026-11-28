@@ -13,6 +13,9 @@ import settingsRoutes from "./routes/settings.js";
 import serviceRoutes from "./routes/services.js";
 import telemetryRoutes from "./routes/telemetry.js";
 import stackRoutes from "./routes/stacks.js";
+import appRoutes from "./routes/apps.js";
+import fileRoutes from "./routes/files.js";
+import containerRoutes, { attachTerminal } from "./routes/containers.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -47,6 +50,9 @@ app.use(express.json({ limit: "1mb" }));
 app.use("/api", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/settings", settingsRoutes);
+app.use("/api", containerRoutes);
+app.use("/api", appRoutes);
+app.use("/api", fileRoutes);
 app.use("/api", serviceRoutes);
 app.use("/api", telemetryRoutes);
 app.use("/api/stacks", stackRoutes);
@@ -72,6 +78,7 @@ app.get("*", (req, res) => {
   }
 });
 
-app.listen(PORT, "0.0.0.0", () =>
+const server = app.listen(PORT, "0.0.0.0", () =>
   console.log(`Server listening on http://0.0.0.0:${PORT}`),
 );
+attachTerminal(server);
