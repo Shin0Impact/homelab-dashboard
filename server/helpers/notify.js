@@ -1,3 +1,5 @@
+import { readSubs, sendPush } from "./push.js";
+
 // Outbound alerts. Each channel is optional; whichever are configured all fire.
 async function post(url, body, headers = {}) {
   const ctrl = new AbortController();
@@ -15,6 +17,7 @@ export function configuredChannels(a = {}) {
   if (a.telegramToken && a.telegramChatId) out.push("Telegram");
   if (a.webhookUrl) out.push("Webhook");
   if (a.haUrl && a.haToken && a.haService) out.push("Home Assistant");
+  if (readSubs().length) out.push("Phone");
   return out;
 }
 
@@ -31,6 +34,12 @@ export async function sendAlert(title, message, a = {}) {
   if (a.haUrl && a.haToken && a.haService) {
     const [domain, service] = a.haService.split(".");
     jobs.push(["Home Assistant", () => post(`${a.haUrl.replace(/\/+$/, "")}/api/services/${domain}/${service}`, { title, message }, { Authorization: `Bearer ${a.haToken}` })]);
+  }
+  if (readSubs().length) {
+    jobs.push(["Phone", async () => {
+      const r = await sendPush(title, message);
+      if (r.length && !r.some((x) => x.ok)) throw new Error(r[0].error || "no device accepted the notification");
+    }]);
   }
   return Promise.all(jobs.map(async ([channel, run]) => {
     try {

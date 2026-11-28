@@ -20,3 +20,8 @@ createRoot(document.getElementById('root')).render(
     </Provider>
   </StrictMode>,
 )
+// Lets the app be installed and receive push notifications. Only works on
+// https (or localhost); on plain http this is skipped.
+if ("serviceWorker" in navigator && window.isSecureContext && import.meta.env.VITE_DEMO_MODE !== "true") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}))
+}

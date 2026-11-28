@@ -74,6 +74,8 @@ export function describe(method, url, status, body = {}) {
   if (method === "DELETE" && (r = m(/^\/api\/stacks\/([^/]+)$/))) return { text: `Deleted stack "${dec(r[1])}"`, target: dec(r[1]) };
   if (method === "POST" && (r = m(/^\/api\/stacks\/([^/]+)\/(up|down|restart|stop|start|pull|update)$/))) return { text: `Stack "${dec(r[1])}": ${r[2]}`, target: dec(r[1]) };
 
+  if (method === "POST" && u === "/api/push/subscribe") return { text: "Turned on phone notifications for a device" };
+  if (method === "POST" && u === "/api/push/unsubscribe") return { text: "Turned off phone notifications for a device" };
   if (method === "POST" && u === "/api/schedules") return { text: `Created scheduled task "${body.name || body.action}"` };
   if (method === "PUT" && u.startsWith("/api/schedules/")) return { text: "Edited a scheduled task" };
   if (method === "DELETE" && u.startsWith("/api/schedules/")) return { text: "Deleted a scheduled task" };

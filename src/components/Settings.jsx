@@ -5,6 +5,7 @@ import { CategoriesSettings } from "./settings/CategoriesSettings"
 import { AppearanceSettings } from "./settings/AppearanceSettings"
 import { UserSettings } from "./settings/UserSettings"
 import { BackupSettings } from "./settings/BackupSettings"
+import { NotificationSettings } from "./settings/NotificationSettings"
 import { authFetch, getToken } from "../lib/api"
 
 export function Settings({ isAdmin = true }) {
@@ -52,6 +53,7 @@ export function Settings({ isAdmin = true }) {
       <AppearanceSettings />
       <UserSettings token={token} isAdmin={isAdmin} />
       <BackupSettings isAdmin={isAdmin} />
+      <div className="lg:col-span-2"><NotificationSettings isAdmin={isAdmin} /></div>
     </div>
   )
 }
