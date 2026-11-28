@@ -52,11 +52,24 @@ export function QuickResources({ storage }) {
         <Row label="Memory" value={`${used.toFixed(1)} of ${total || "…"} GB`} pct={total ? (used / total) * 100 : 0} />
         <Row label="Network" value={`${fmtRate(net.down)} down`} note={`${fmtRate(net.up)} up`} />
       </ul>
-      <ul className="space-y-3 sm:pl-5">
-        {drives.map((d) => (
-          <Row key={d.mount} label={d.mount} value={`${d.percentage}% full`} pct={d.percentage} note={`${d.usedFormatted} of ${d.totalFormatted}`} />
-        ))}
-      </ul>
+      {drives.length <= 2 ? (
+        <ul className="space-y-3 sm:pl-5">
+          {drives.map((d) => (
+            <Row key={d.mount} label={d.mount} value={`${d.percentage}% full`} pct={d.percentage} note={`${d.usedFormatted} of ${d.totalFormatted}`} />
+          ))}
+        </ul>
+      ) : (
+        // Many drives: one line each, scrolls instead of making the card taller.
+        <ul className="max-h-44 space-y-2.5 overflow-y-auto sm:pl-5">
+          {drives.map((d) => (
+            <li key={d.mount} title={`${d.usedFormatted} of ${d.totalFormatted}`} className="grid grid-cols-[minmax(0,1fr)_5rem_3rem] items-center gap-3 text-sm">
+              <span className="truncate text-muted-foreground">{d.mount}</span>
+              <Meter pct={d.percentage} />
+              <span className="num text-right font-medium">{d.percentage}%</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
