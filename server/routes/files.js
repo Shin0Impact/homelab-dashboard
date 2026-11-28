@@ -51,7 +51,7 @@ const validName = (n) => typeof n === "string" && n && n.length < 256 && !/[\\/\
 
 router.use("/files", (req, res, next) => {
   // Downloads authenticate with a one-time ticket instead of a header.
-  if (req.path === "/download") return next();
+  if (req.path === "/download" || req.path === "/media") return next();
   return authenticateToken(req, res, (e) => (e ? next(e) : requireAdmin(req, res, next)));
 });
 
@@ -139,6 +139,49 @@ router.get("/files/download", wrap(async (req, res) => {
   const data = redeemTicket(String(req.query.ticket || ""), "download");
   if (!data) throw httpError(401, "Invalid or expired download link");
   res.download(data.full, path.basename(data.full));
+}));
+
+// ---- In-browser preview (images, video, audio, PDF, text) ----
+// Only a fixed set of types is served inline. HTML/SVG/JS are never rendered
+// from this origin, so a stray file can't run script against the dashboard.
+const MEDIA_TYPES = {
+  jpg: ["image", "image/jpeg"], jpeg: ["image", "image/jpeg"], png: ["image", "image/png"],
+  gif: ["image", "image/gif"], webp: ["image", "image/webp"], avif: ["image", "image/avif"], bmp: ["image", "image/bmp"],
+  mp4: ["video", "video/mp4"], m4v: ["video", "video/mp4"], webm: ["video", "video/webm"],
+  mkv: ["video", "video/x-matroska"], mov: ["video", "video/quicktime"], ogv: ["video", "video/ogg"],
+  mp3: ["audio", "audio/mpeg"], flac: ["audio", "audio/flac"], wav: ["audio", "audio/wav"],
+  ogg: ["audio", "audio/ogg"], opus: ["audio", "audio/ogg"], m4a: ["audio", "audio/mp4"], aac: ["audio", "audio/aac"],
+  pdf: ["pdf", "application/pdf"],
+};
+const TEXT_EXT = new Set(["txt", "md", "log", "json", "yaml", "yml", "toml", "ini", "conf", "env", "csv", "xml", "sh", "js", "ts", "py", "css", "html", "srt", "nfo"]);
+const TEXT_MAX = 2 * 1024 * 1024;
+const MEDIA_TTL = 6 * 60 * 60 * 1000;
+
+router.post("/files/media-ticket", wrap(async (req, res) => {
+  const { root, path: rel } = req.body || {};
+  const { full } = resolveSafe(root, rel);
+  const st = fs.statSync(full);
+  if (!st.isFile()) throw httpError(400, "Not a file");
+  const ext = path.extname(full).slice(1).toLowerCase();
+  let kind, mime;
+  if (MEDIA_TYPES[ext]) [kind, mime] = MEDIA_TYPES[ext];
+  else if (TEXT_EXT.has(ext)) {
+    if (st.size > TEXT_MAX) throw httpError(413, "Too large to preview, download it instead");
+    kind = "text";
+    mime = "text/plain; charset=utf-8";
+  } else throw httpError(415, "No preview for this file type");
+  res.json({ ticket: mintTicket("media", { full, mime }, MEDIA_TTL, true), kind });
+}));
+
+router.get("/files/media", wrap(async (req, res) => {
+  const data = redeemTicket(String(req.query.ticket || ""), "media");
+  if (!data) throw httpError(401, "Preview link expired");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "private, max-age=3600");
+  // sendFile handles Range requests, so seeking in video/audio works.
+  res.sendFile(data.full, { headers: { "Content-Type": data.mime, "Content-Disposition": "inline" }, dotfiles: "allow" }, (err) => {
+    if (err && !res.headersSent) res.status(err.status || 500).end();
+  });
 }));
 
 export default router;

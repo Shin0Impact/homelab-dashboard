@@ -4,6 +4,10 @@ import { authFetch } from "../lib/api"
 import { glass } from "./UIHelpers"
 import { useToast } from "./Toast"
 import { useConfirm } from "./ConfirmDialog"
+import { FilePreview } from "./FilePreview"
+
+const PREVIEW_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|mp4|m4v|webm|mkv|mov|ogv|mp3|flac|wav|ogg|opus|m4a|aac|pdf|txt|md|log|json|ya?ml|toml|ini|conf|env|csv|xml|sh|js|ts|py|css|html|srt|nfo)$/i
+const canPreview = (e) => !e.dir && PREVIEW_EXT.test(e.name)
 
 function fmtSize(n) {
   if (n == null) return ""
@@ -27,6 +31,7 @@ export function Files({ isAdmin = false }) {
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(null)
+  const [previewName, setPreviewName] = useState(null)
 
   useEffect(() => {
     if (!isAdmin) return
@@ -56,6 +61,8 @@ export function Files({ isAdmin = false }) {
   }
 
   const join = (name) => (cwd === "/" ? `/${name}` : `${cwd}/${name}`)
+  const previewable = entries.filter(canPreview)
+  const previewIndex = previewable.findIndex((e) => e.name === previewName)
   const crumbs = cwd.split("/").filter(Boolean)
 
   const fail = async (res, fallback) => {
@@ -161,8 +168,8 @@ export function Files({ isAdmin = false }) {
         {entries.map((e) => (
           <div key={e.name} className="group flex items-center justify-between gap-3 border-b border-border px-4 py-2 last:border-0 hover:bg-secondary/20">
             <button
-              onClick={() => e.dir && setCwd(join(e.name))}
-              className={`flex min-w-0 items-center gap-3 text-left text-sm ${e.dir ? "cursor-pointer" : "cursor-default"}`}
+              onClick={() => (e.dir ? setCwd(join(e.name)) : canPreview(e) && setPreviewName(e.name))}
+              className={`flex min-w-0 items-center gap-3 text-left text-sm ${e.dir || canPreview(e) ? "cursor-pointer" : "cursor-default"}`}
             >
               {e.dir ? <Folder className="h-4 w-4 shrink-0 text-amber-400" /> : <FileIcon className="h-4 w-4 shrink-0 text-muted-foreground" />}
               <span className="truncate">{e.name}</span>
@@ -179,6 +186,18 @@ export function Files({ isAdmin = false }) {
         ))}
         {!loading && entries.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">This folder is empty.</p>}
       </div>
+
+      {previewIndex >= 0 && (
+        <FilePreview
+          root={root}
+          items={previewable}
+          index={previewIndex}
+          join={join}
+          onIndex={(i) => setPreviewName(previewable[i].name)}
+          onClose={() => setPreviewName(null)}
+          onDownload={download}
+        />
+      )}
     </div>
   )
 }
