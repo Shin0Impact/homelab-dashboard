@@ -18,6 +18,8 @@ import { startUptimeMonitor } from "./helpers/uptime.js";
 import appRoutes from "./routes/apps.js";
 import fileRoutes from "./routes/files.js";
 import diskRoutes from "./routes/disks.js";
+import activityRoutes from "./routes/activity.js";
+import { auditMiddleware } from "./helpers/audit.js";
 import containerRoutes, { attachTerminal } from "./routes/containers.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -50,6 +52,7 @@ if (process.env.NODE_ENV !== "production") {
 app.use(express.json({ limit: "1mb" }));
 
 // API Routers
+app.use("/api", auditMiddleware);
 app.use("/api", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/settings", settingsRoutes);
@@ -58,6 +61,7 @@ app.use("/api", appRoutes);
 app.use("/api", homepageRoutes);
 app.use("/api", fileRoutes);
 app.use("/api", diskRoutes);
+app.use("/api", activityRoutes);
 app.use("/api", serviceRoutes);
 app.use("/api", telemetryRoutes);
 app.use("/api/stacks", stackRoutes);
