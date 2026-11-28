@@ -1,0 +1,131 @@
+import React, { useState } from "react"
+import { X, Plus, Trash2, Loader2 } from "lucide-react"
+import { authFetch } from "../../lib/api"
+import { useToast } from "../Toast"
+
+const input = "w-full rounded-lg border border-white/10 bg-input/40 px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()))
+
+export function HomeConfig({ initial, onClose, onSaved }) {
+  const toast = useToast()
+  const [tab, setTab] = useState("bookmarks")
+  const [groups, setGroups] = useState(() => structuredClone(initial.groups))
+  const [widgets, setWidgets] = useState(() => structuredClone(initial.widgets))
+  const [monitors, setMonitors] = useState(() => structuredClone(initial.monitors))
+  const [saving, setSaving] = useState(false)
+  const types = initial.widgetTypes || {}
+
+  const patch = (setter, idx, change) => setter((list) => list.map((x, i) => (i === idx ? { ...x, ...change } : x)))
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      const res = await authFetch("/api/homepage", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ groups, widgets, monitors }),
+      })
+      if (!res.ok) throw new Error("Save failed")
+      toast.success("Saved")
+      onSaved()
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative flex max-h-[90vh] w-full max-w-3xl flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-xl">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold">Customize overview</h3>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="flex gap-1">
+          {["bookmarks", "widgets", "monitors"].map((t) => (
+            <button key={t} onClick={() => setTab(t)} className={`rounded-lg px-3 py-1 text-xs font-medium capitalize ${tab === t ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{t}</button>
+          ))}
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+          {tab === "bookmarks" && (
+            <>
+              {groups.map((g, gi) => (
+                <div key={g.id} className="space-y-2 rounded-xl border border-white/10 p-3">
+                  <div className="flex gap-2">
+                    <input className={input} placeholder="Group name" value={g.name} onChange={(e) => patch(setGroups, gi, { name: e.target.value })} />
+                    <button onClick={() => setGroups(groups.filter((_, i) => i !== gi))} className="text-muted-foreground hover:text-rose-400"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                  {g.bookmarks.map((b, bi) => (
+                    <div key={b.id} className="flex gap-2">
+                      <input className={input} placeholder="Name" value={b.name} onChange={(e) => patch(setGroups, gi, { bookmarks: g.bookmarks.map((x, i) => (i === bi ? { ...x, name: e.target.value } : x)) })} />
+                      <input className={`${input} font-mono`} placeholder="https://…" value={b.url} onChange={(e) => patch(setGroups, gi, { bookmarks: g.bookmarks.map((x, i) => (i === bi ? { ...x, url: e.target.value } : x)) })} />
+                      <button onClick={() => patch(setGroups, gi, { bookmarks: g.bookmarks.filter((_, i) => i !== bi) })} className="text-muted-foreground hover:text-rose-400"><X className="h-4 w-4" /></button>
+                    </div>
+                  ))}
+                  <button onClick={() => patch(setGroups, gi, { bookmarks: [...g.bookmarks, { id: uid(), name: "", url: "" }] })} className="flex items-center gap-1 text-xs text-primary"><Plus className="h-3 w-3" /> Bookmark</button>
+                </div>
+              ))}
+              <button onClick={() => setGroups([...groups, { id: uid(), name: "", bookmarks: [] }])} className="flex items-center gap-1 text-xs font-medium text-primary"><Plus className="h-3.5 w-3.5" /> Group</button>
+            </>
+          )}
+
+          {tab === "widgets" && (
+            <>
+              {widgets.map((w, wi) => {
+                const t = types[w.type]
+                return (
+                  <div key={w.id} className="space-y-2 rounded-xl border border-white/10 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold">{t?.label || w.type}</span>
+                      <button onClick={() => setWidgets(widgets.filter((_, i) => i !== wi))} className="text-muted-foreground hover:text-rose-400"><Trash2 className="h-4 w-4" /></button>
+                    </div>
+                    <input className={input} placeholder="Display name" value={w.name} onChange={(e) => patch(setWidgets, wi, { name: e.target.value })} />
+                    {(t?.fields || []).map((f) => (
+                      <input
+                        key={f.key} className={`${input} font-mono`} type={f.secret ? "password" : "text"}
+                        placeholder={f.secret && w[`${f.key}Set`] ? `${f.label} (saved — leave blank to keep)` : f.placeholder || f.label}
+                        value={w[f.key] ?? ""} onChange={(e) => patch(setWidgets, wi, { [f.key]: e.target.value })}
+                      />
+                    ))}
+                  </div>
+                )
+              })}
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(types).map(([key, t]) => (
+                  <button key={key} onClick={() => setWidgets([...widgets, { id: uid(), type: key, name: t.label, url: "" }])} className="flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1 text-xs hover:bg-secondary/40"><Plus className="h-3 w-3" /> {t.label}</button>
+                ))}
+              </div>
+              <p className="text-[11px] text-muted-foreground">Use http://127.0.0.1:&lt;port&gt; for apps on this server. Keys stay on the server and are never sent back to the browser.</p>
+            </>
+          )}
+
+          {tab === "monitors" && (
+            <>
+              {monitors.map((m, mi) => (
+                <div key={m.id} className="grid grid-cols-12 gap-2">
+                  <input className={`${input} col-span-3`} placeholder="Name" value={m.name} onChange={(e) => patch(setMonitors, mi, { name: e.target.value })} />
+                  <select className={`${input} col-span-2`} value={m.kind} onChange={(e) => patch(setMonitors, mi, { kind: e.target.value })}>
+                    <option value="http">HTTP</option><option value="tcp">TCP</option><option value="docker">Container</option>
+                  </select>
+                  <input className={`${input} col-span-4 font-mono`} placeholder={m.kind === "http" ? "https://…" : m.kind === "tcp" ? "host:port" : "container name"} value={m.target} onChange={(e) => patch(setMonitors, mi, { target: e.target.value })} />
+                  <input className={`${input} col-span-2`} type="number" min="15" title="Interval (seconds)" value={m.intervalSec} onChange={(e) => patch(setMonitors, mi, { intervalSec: e.target.value })} />
+                  <button onClick={() => setMonitors(monitors.filter((_, i) => i !== mi))} className="col-span-1 text-muted-foreground hover:text-rose-400"><Trash2 className="mx-auto h-4 w-4" /></button>
+                </div>
+              ))}
+              <button onClick={() => setMonitors([...monitors, { id: uid(), name: "", kind: "http", target: "", intervalSec: 60 }])} className="flex items-center gap-1 text-xs font-medium text-primary"><Plus className="h-3.5 w-3.5" /> Monitor</button>
+            </>
+          )}
+        </div>
+
+        <div className="flex justify-end gap-2 border-t border-border pt-3">
+          <button onClick={onClose} className="rounded-xl border border-border px-4 py-2 text-xs text-muted-foreground hover:text-foreground">Cancel</button>
+          <button onClick={save} disabled={saving} className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+            {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

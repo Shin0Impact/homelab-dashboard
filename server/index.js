@@ -13,6 +13,8 @@ import settingsRoutes from "./routes/settings.js";
 import serviceRoutes from "./routes/services.js";
 import telemetryRoutes from "./routes/telemetry.js";
 import stackRoutes from "./routes/stacks.js";
+import homepageRoutes from "./routes/homepage.js";
+import { startUptimeMonitor } from "./helpers/uptime.js";
 import appRoutes from "./routes/apps.js";
 import fileRoutes from "./routes/files.js";
 import containerRoutes, { attachTerminal } from "./routes/containers.js";
@@ -52,6 +54,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api", containerRoutes);
 app.use("/api", appRoutes);
+app.use("/api", homepageRoutes);
 app.use("/api", fileRoutes);
 app.use("/api", serviceRoutes);
 app.use("/api", telemetryRoutes);
@@ -82,3 +85,4 @@ const server = app.listen(PORT, "0.0.0.0", () =>
   console.log(`Server listening on http://0.0.0.0:${PORT}`),
 );
 attachTerminal(server);
+startUptimeMonitor();

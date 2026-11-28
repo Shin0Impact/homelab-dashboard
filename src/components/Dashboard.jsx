@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react"
 import { Search } from "lucide-react"
 import { glass, useCompactMode, useDynamicPolling } from "./UIHelpers"
 import { StatCards } from "./dashboard/StatCards"
+import { HomeSections } from "./dashboard/HomeSections"
 import { ServiceCard } from "./dashboard/ServiceCard"
 import { authFetch } from "../lib/api"
 
@@ -107,6 +108,8 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false }) {
         tailscale={tailscale}
         servicesTelemetry={servicesTelemetry}
       />
+
+      <HomeSections isAdmin={isAdmin} />
 
       {/* Search Bar */}
       <div className="flex items-center justify-between">

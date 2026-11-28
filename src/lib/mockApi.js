@@ -287,6 +287,31 @@ const routes = [
   },
   {
     method: "GET",
+    pattern: /^\/homepage$/,
+    handler: async () =>
+      mockResponse(200, {
+        groups: [{ id: "g1", name: "Links", bookmarks: [{ id: "b1", name: "GitHub", url: "https://github.com" }, { id: "b2", name: "Tailscale", url: "https://login.tailscale.com" }] }],
+        widgets: [{ id: "w1", type: "adguard", name: "AdGuard Home" }, { id: "w2", type: "qbittorrent", name: "qBittorrent" }],
+        monitors: [{ id: "m1", name: "Immich", kind: "http", target: "http://immich", intervalSec: 60 }, { id: "m2", name: "Frigate", kind: "http", target: "http://frigate", intervalSec: 60 }],
+        uptime: {
+          m1: { up: true, ms: 42, info: "HTTP 200", uptimePct: 100, history: Array(40).fill(1) },
+          m2: { up: true, ms: 18, info: "HTTP 200", uptimePct: 97.5, history: [...Array(20).fill(1), 0, ...Array(19).fill(1)] },
+        },
+        discovered: [],
+        widgetTypes: {},
+      }),
+  },
+  { method: "PUT", pattern: /^\/homepage$/, handler: async (m, body) => mockResponse(200, body) },
+  {
+    method: "GET",
+    pattern: /^\/widgets\/([^/]+)\/data$/,
+    handler: async (m) =>
+      mockResponse(200, m[1] === "w1"
+        ? { ok: true, items: [{ label: "Queries", value: "48,213" }, { label: "Blocked", value: "11,902" }, { label: "Block rate", value: "24.7%" }] }
+        : { ok: true, items: [{ label: "Down", value: "3.4 MB/s" }, { label: "Up", value: "0.2 MB/s" }, { label: "Torrents", value: "12 (2 active)" }] }),
+  },
+  {
+    method: "GET",
     pattern: /^\/apps\/templates$/,
     handler: async () =>
       mockResponse(200, [
