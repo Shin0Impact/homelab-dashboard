@@ -46,8 +46,9 @@ services:
       - /mnt/4TB1:/mnt/4TB1
     environment:
       - NODE_ENV=production
-      - PUID=${PUID:-1000}
-      - PGID=${PGID:-1000}
+      # Runs as root by default. To run unprivileged set PUID/PGID (id -u / id -g).
+      # - PUID=1000
+      # - PGID=1000
       # With network_mode: host there's no more host:container port
       # translation — the app binds straight to this port on the host, so
       # this is now what actually decides the port (not a `ports:` line,

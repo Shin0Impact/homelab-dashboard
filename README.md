@@ -17,7 +17,7 @@ widgets, bookmarks and uptime checks.
 See [`deploy/INSTALL.md`](deploy/INSTALL.md) for the server layout, or
 `docker compose up -d --build` with the repo's `docker-compose.yml`.
 
-Environment: `PORT`, `STACKS_DIR`, `SELF_STACK`, `FILE_ROOTS`, `DISK_PATHS`,
+Environment: `PORT`, `PUID`, `PGID`, `STACKS_DIR`, `SELF_STACK`, `FILE_ROOTS`, `DISK_PATHS`,
 `JWT_SECRET`, `TRUST_PROXY`, `ICON_BASE_URL`.
 
 ## Security notes

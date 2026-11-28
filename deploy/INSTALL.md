@@ -1,29 +1,19 @@
 # Install on the server (Debian + Docker + Dockge layout)
 
-Run on the server, as your normal user:
+No `.env` file is needed.
 
-```bash
-sudo mkdir -p /opt/appdata/homelab-dashboard/{src,data} /opt/stacks/homelab-dashboard
-sudo chown -R $USER:$USER /opt/appdata/homelab-dashboard /opt/stacks/homelab-dashboard
+1. In Dockge create a stack named `homelab-dashboard` and paste
+   `deploy/compose.yaml` into it (the name must match, the dashboard uses it
+   to avoid stopping itself).
+2. On the server: `mkdir -p /opt/appdata/homelab-dashboard/data`
+3. Press Deploy. The first build takes a minute or two.
+4. Open `http://<server>:3333` and create the admin account immediately
+   (the first visitor becomes the admin).
 
-# 1. put the source in place (tarball copied over with scp, or a git clone)
-tar -xzf ~/homelab-dashboard.tar.gz -C /opt/appdata/homelab-dashboard/src
+By default the app runs as root, like Dockge. To run unprivileged, uncomment
+`PUID` and `PGID` in the compose file (use `id -u` / `id -g`); the container
+fixes the data folder ownership and joins the Docker socket group itself.
 
-# 2. stack files
-cp /opt/appdata/homelab-dashboard/src/deploy/compose.yaml /opt/stacks/homelab-dashboard/compose.yaml
-cat > /opt/stacks/homelab-dashboard/.env <<ENV
-PUID=$(id -u)
-PGID=$(id -g)
-PORT=3333
-ENV
-
-# 3. build and start
-cd /opt/stacks/homelab-dashboard && docker compose up -d --build
-```
-
-Open `http://10.0.0.224:3333` and create the admin account straight away
-(the first visitor becomes the admin). It will also show up in Dockge.
-
-Updating: replace the source in `/opt/appdata/homelab-dashboard/src`, then
-`docker compose up -d --build` in the stack folder. The dashboard cannot
-redeploy itself from its own UI.
+Updating: the image is built from GitHub, so Dockge's Update button does not
+rebuild it. Run `docker compose build --no-cache && docker compose up -d` in
+`/opt/stacks/homelab-dashboard`.

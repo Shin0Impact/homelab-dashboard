@@ -1,9 +1,11 @@
 #!/bin/sh
-# Starts as root only long enough to fix ownership of the data folder and
-# join the Docker socket's group, then drops to PUID:PGID for the app.
+# Runs the app as PUID:PGID. Default is root (0:0), like Dockge/Portainer, so
+# every file on the host is readable and writable. Set PUID/PGID (e.g. 1000)
+# to run unprivileged instead; the data folder is chowned and the Docker
+# socket's group is joined automatically.
 set -e
-PUID="${PUID:-1000}"
-PGID="${PGID:-1000}"
+PUID="${PUID:-0}"
+PGID="${PGID:-0}"
 
 if [ "$(id -u)" = "0" ]; then
   group_by_gid() { awk -F: -v g="$1" '$3==g {print $1; exit}' /etc/group; }
