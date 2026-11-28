@@ -2,6 +2,7 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import { pipeline } from "stream/promises";
+import { ZipArchive } from "archiver";
 import { authenticateToken, requireAdmin } from "./auth.js";
 import { mintTicket, redeemTicket } from "../helpers/tickets.js";
 
@@ -51,7 +52,7 @@ const validName = (n) => typeof n === "string" && n && n.length < 256 && !/[\\/\
 
 router.use("/files", (req, res, next) => {
   // Downloads authenticate with a one-time ticket instead of a header.
-  if (req.path === "/download" || req.path === "/media") return next();
+  if (["/download", "/media", "/zip"].includes(req.path)) return next();
   return authenticateToken(req, res, (e) => (e ? next(e) : requireAdmin(req, res, next)));
 });
 
@@ -139,6 +140,85 @@ router.get("/files/download", wrap(async (req, res) => {
   const data = redeemTicket(String(req.query.ticket || ""), "download");
   if (!data) throw httpError(401, "Invalid or expired download link");
   res.download(data.full, path.basename(data.full));
+}));
+
+// ---- Move / copy (within one drive) ----
+function destPath(root, destRel, srcFull, rootReal) {
+  const { full: destDir } = resolveSafe(root, destRel || "/");
+  if (!fs.statSync(destDir).isDirectory()) throw httpError(400, "Destination is not a folder");
+  const target = path.join(destDir, path.basename(srcFull));
+  if (destDir === srcFull || destDir.startsWith(srcFull + path.sep)) throw httpError(400, "Can't put a folder inside itself");
+  const trash = path.join(rootReal, ".trash");
+  if (destDir === trash || destDir.startsWith(trash + path.sep)) throw httpError(400, "Use delete to move things to the trash");
+  if (fs.existsSync(target)) throw httpError(409, `"${path.basename(srcFull)}" already exists in the destination`);
+  return target;
+}
+
+router.post("/files/move", wrap(async (req, res) => {
+  const { root, path: rel, dest } = req.body || {};
+  const { full, rootReal } = resolveSafe(root, rel);
+  if (full === rootReal) throw httpError(400, "Can't move a root");
+  const target = destPath(root, dest, full, rootReal);
+  fs.renameSync(full, target);
+  res.json({ ok: true });
+}));
+
+router.post("/files/copy", wrap(async (req, res) => {
+  const { root, path: rel, dest } = req.body || {};
+  const { full, rootReal } = resolveSafe(root, rel);
+  if (full === rootReal) throw httpError(400, "Can't copy a root");
+  const target = destPath(root, dest, full, rootReal);
+  await fs.promises.cp(full, target, { recursive: true, errorOnExist: true, force: false });
+  res.status(201).json({ ok: true });
+}));
+
+// ---- Small text editor ----
+const EDIT_MAX = 1024 * 1024;
+router.get("/files/text", wrap(async (req, res) => {
+  const { full } = resolveSafe(req.query.root, req.query.path);
+  const st = fs.statSync(full);
+  if (!st.isFile()) throw httpError(400, "Not a file");
+  if (st.size > EDIT_MAX) throw httpError(413, "Too large to edit here (1 MB max)");
+  const buf = fs.readFileSync(full);
+  if (buf.includes(0)) throw httpError(415, "This looks like a binary file");
+  res.json({ content: buf.toString("utf-8"), mtime: st.mtimeMs });
+}));
+
+router.put("/files/text", wrap(async (req, res) => {
+  const { root, path: rel, content, mtime } = req.body || {};
+  if (typeof content !== "string" || Buffer.byteLength(content) > EDIT_MAX) throw httpError(400, "Content missing or over 1 MB");
+  const { full } = resolveSafe(root, rel);
+  const st = fs.statSync(full);
+  if (!st.isFile()) throw httpError(400, "Not a file");
+  // Don't clobber a change made elsewhere since the file was opened.
+  if (typeof mtime === "number" && Math.abs(st.mtimeMs - mtime) > 1) throw httpError(409, "The file changed on disk. Reopen it to see the latest version.");
+  const tmp = `${full}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, content, { mode: st.mode & 0o777 });
+  try { fs.chownSync(tmp, st.uid, st.gid); } catch { /* not permitted: keep current owner */ }
+  fs.renameSync(tmp, full);
+  res.json({ ok: true, mtime: fs.statSync(full).mtimeMs });
+}));
+
+// ---- Folder as zip ----
+router.post("/files/zip-ticket", wrap(async (req, res) => {
+  const { root, path: rel } = req.body || {};
+  const { full } = resolveSafe(root, rel);
+  if (!fs.statSync(full).isDirectory()) throw httpError(400, "Not a folder");
+  res.json({ ticket: mintTicket("zip", { full }) });
+}));
+
+router.get("/files/zip", wrap(async (req, res) => {
+  const data = redeemTicket(String(req.query.ticket || ""), "zip");
+  if (!data) throw httpError(401, "Invalid or expired download link");
+  const name = (path.basename(data.full) || "folder").replace(/[^\w.-]+/g, "_");
+  res.setHeader("Content-Type", "application/zip");
+  res.setHeader("Content-Disposition", `attachment; filename="${name}.zip"`);
+  const zip = new ZipArchive({ zlib: { level: 1 } }); // media is already compressed
+  zip.on("error", () => res.destroy());
+  res.on("close", () => zip.abort());
+  zip.pipe(res);
+  zip.directory(data.full, name);
+  await zip.finalize();
 }));
 
 // ---- In-browser preview (images, video, audio, PDF, text) ----
