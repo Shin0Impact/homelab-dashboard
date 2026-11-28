@@ -46,22 +46,17 @@ export function QuickResources({ storage }) {
   const drives = storage?.drives || []
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4" aria-label="Server resources">
-      <ul className="space-y-3.5">
+    <section className="grid gap-5 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-border" aria-label="Server resources">
+      <ul className="space-y-3 sm:pr-5">
         <Row label="Processor" value={`${cpu}%`} pct={cpu} />
         <Row label="Memory" value={`${used.toFixed(1)} of ${total || "…"} GB`} pct={total ? (used / total) * 100 : 0} />
-        <Row label="Network" value={`${fmtRate(net.down)} down, ${fmtRate(net.up)} up`} />
+        <Row label="Network" value={`${fmtRate(net.down)} down`} note={`${fmtRate(net.up)} up`} />
       </ul>
-      {drives.length > 0 && (
-        <>
-          <p className="mb-3 mt-4 border-t border-border pt-3 text-xs font-medium text-muted-foreground">Storage</p>
-          <ul className="space-y-3.5">
-            {drives.map((d) => (
-              <Row key={d.mount} label={d.mount} value={`${d.percentage}% full`} pct={d.percentage} note={`${d.usedFormatted} of ${d.totalFormatted}`} />
-            ))}
-          </ul>
-        </>
-      )}
+      <ul className="space-y-3 sm:pl-5">
+        {drives.map((d) => (
+          <Row key={d.mount} label={d.mount} value={`${d.percentage}% full`} pct={d.percentage} note={`${d.usedFormatted} of ${d.totalFormatted}`} />
+        ))}
+      </ul>
     </section>
   )
 }
