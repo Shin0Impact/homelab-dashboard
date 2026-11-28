@@ -10,6 +10,7 @@ import { Containers } from "./components/Containers"
 import { Apps } from "./components/Apps"
 import { Files } from "./components/Files"
 import { Metrics } from "./components/Metrics"
+import { Maintenance } from "./components/Maintenance"
 import { Sidebar, Topbar } from "./components/Navigation"
 import { Settings } from "./components/Settings"
 import { ToastProvider } from "./components/Toast"
@@ -24,6 +25,7 @@ const PAGE_META = {
   apps: { title: "App Store", subtitle: "Install apps as compose stacks" },
   files: { title: "Files", subtitle: "Browse and transfer" },
   stacks: { title: "Stacks", subtitle: "Compose files and deployments" },
+  maintenance: { title: "Maintenance", subtitle: "Updates and activity" },
   metrics: { title: "Metrics", subtitle: "CPU, memory, network and processes" },
   settings: { title: "Settings", subtitle: "Appearance, categories, users and backup" },
 }
@@ -276,6 +278,7 @@ function AppShell() {
           {page === "containers" && <Containers services={services} onRefresh={fetchContainers} isAdmin={isAdmin} />}
           {page === "apps" && <Apps isAdmin={isAdmin} onInstalled={fetchContainers} />}
           {page === "files" && <Files isAdmin={isAdmin} />}
+          {page === "maintenance" && <Maintenance isAdmin={isAdmin} />}
           {page === "metrics" && <Metrics isAdmin={isAdmin} />}
           {page === "settings" && <Settings isAdmin={isAdmin} />}
         </div>

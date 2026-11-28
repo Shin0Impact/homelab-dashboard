@@ -7,6 +7,7 @@ import { authFetch, streamFetch } from "../lib/api"
 import { dockerRunToCompose } from "../lib/dockerRun"
 import { useToast } from "./Toast"
 import { useConfirm } from "./ConfirmDialog"
+import { OutputPane } from "./OutputPane"
 
 const glass = "border border-border bg-card text-card-foreground  shadow-sm transition-colors"
 const NAME_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/
@@ -25,20 +26,6 @@ const TEMPLATE = `services:
     ports:
       - "8080:80"
 `
-
-function OutputPane({ text, running }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    if (ref.current) ref.current.scrollTop = ref.current.scrollHeight
-  }, [text])
-  if (!text && !running) return null
-  return (
-    <pre ref={ref} className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border bg-black/70 p-3 font-mono text-[11px] leading-relaxed text-emerald-400">
-      {text || "Starting…"}
-      {running && <Loader2 className="ml-1 inline h-3 w-3 animate-spin" />}
-    </pre>
-  )
-}
 
 function ActionButton({ icon: Icon, label, onClick, disabled, tone = "secondary" }) {
   const tones = {
@@ -73,6 +60,7 @@ export function Stacks({ onRefresh, isAdmin = true }) {
   const [saving, setSaving] = useState(false)
   const [logs, setLogs] = useState({ name: null, text: "", live: false })
   const logAbort = useRef(null)
+  const [history, setHistory] = useState([])
   const [runImport, setRunImport] = useState(null) // null = closed, string = text in the box
   const [editorOutput, setEditorOutput] = useState("")
 
@@ -108,6 +96,20 @@ export function Stacks({ onRefresh, isAdmin = true }) {
   }, [])
   useEffect(() => () => logAbort.current?.abort(), [])
   useEffect(() => { if (!editor) setRunImport(null) }, [editor])
+  const editingName = editor && !editor.isNew ? editor.name : null
+  useEffect(() => {
+    setHistory([])
+    if (!editingName) return
+    authFetch(`/api/stacks/${encodeURIComponent(editingName)}/history`).then((r) => (r.ok ? r.json() : [])).then(setHistory).catch(() => {})
+  }, [editingName])
+  const loadVersion = async (file) => {
+    if (!file) return
+    const r = await authFetch(`/api/stacks/${encodeURIComponent(editor.name)}/history/${encodeURIComponent(file)}`)
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) return toast.error(j.message || "Could not load that version")
+    setEditor((ed) => ({ ...ed, tab: "compose", compose: j.compose }))
+    toast.success("Loaded. Review it, then Save & Deploy to go back to it.")
+  }
 
   const openLogs = async (name) => {
     logAbort.current?.abort()
@@ -386,6 +388,16 @@ export function Stacks({ onRefresh, isAdmin = true }) {
                 </button>
               ))}
             </div>
+
+            {editor.tab === "compose" && !editor.loading && history.length > 0 && (
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                Earlier versions
+                <select value="" onChange={(e) => loadVersion(e.target.value)} className="rounded-lg border border-border bg-input/40 px-2 py-1 text-xs">
+                  <option value="">Choose one to load…</option>
+                  {history.map((h) => <option key={h.file} value={h.file}>{new Date(h.t).toLocaleString()} ({h.reason === "update" ? "before update" : "saved"})</option>)}
+                </select>
+              </label>
+            )}
 
             {editor.tab === "compose" && !editor.loading && (
               runImport === null ? (

@@ -74,6 +74,7 @@ export function describe(method, url, status, body = {}) {
   if (method === "DELETE" && (r = m(/^\/api\/stacks\/([^/]+)$/))) return { text: `Deleted stack "${dec(r[1])}"`, target: dec(r[1]) };
   if (method === "POST" && (r = m(/^\/api\/stacks\/([^/]+)\/(up|down|restart|stop|start|pull|update)$/))) return { text: `Stack "${dec(r[1])}": ${r[2]}`, target: dec(r[1]) };
 
+  if (method === "POST" && u === "/api/updates/apply") return { text: `Ran updates${Array.isArray(body.stacks) && body.stacks.length ? ` for ${body.stacks.length} stack(s)` : ""}${body.self ? " and updated this app" : ""}` };
   if (method === "POST" && (r = m(/^\/api\/containers\/([^/]+)\/terminal-ticket$/))) return { text: "Opened a shell in a container", container: r[1] };
   if (method === "POST" && (r = m(/^\/api\/containers\/([^/]+)\/(start|stop|restart)$/))) return { text: `Container ${r[2]}`, container: r[1] };
 

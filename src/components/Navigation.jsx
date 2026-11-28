@@ -2,7 +2,7 @@ import React, { useState, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   LayoutDashboard, Sliders, Layers, Activity, Settings as SettingsIcon,
-  LogOut, Box, Store, FolderOpen, MoreHorizontal, X,
+  LogOut, Box, Store, FolderOpen, MoreHorizontal, X, Wrench,
 } from "lucide-react"
 import { StatusDot as Led } from "./UIHelpers"
 
@@ -12,6 +12,7 @@ export const NAV = [
   { key: "stacks", label: "Stacks", icon: Layers },
   { key: "apps", label: "App Store", icon: Store },
   { key: "files", label: "Files", icon: FolderOpen },
+  { key: "maintenance", label: "Maintenance", icon: Wrench },
   { key: "manage", label: "Services", icon: Sliders },
   { key: "metrics", label: "Metrics", icon: Activity },
   { key: "settings", label: "Settings", icon: SettingsIcon },

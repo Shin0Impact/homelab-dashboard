@@ -7,6 +7,7 @@ import { STACKS_DIR, SELF_STACK } from "../config/constants.js";
 import { docker } from "../helpers/dockerUtils.js";
 import { execFileAsync } from "../helpers/sysInfo.js";
 import { authenticateToken, requireAdmin } from "./auth.js";
+import { snapshotCompose, listSnapshots, readSnapshot } from "../helpers/snapshots.js";
 
 const router = express.Router();
 
@@ -17,9 +18,9 @@ const ACTIONS = ["up", "down", "restart", "stop", "start", "pull", "update"];
 // Actions that would kill this very process mid-request.
 const SELF_UNSAFE = new Set(["down", "restart", "stop", "update", "up"]);
 
-const busy = new Set();
+export const busy = new Set();
 
-function stackDir(name) {
+export function stackDir(name) {
   if (!NAME_RE.test(name)) return null;
   const dir = path.join(STACKS_DIR, name);
   // Never follow a symlink out of the stacks root.
@@ -32,7 +33,7 @@ function stackDir(name) {
   return dir;
 }
 
-function findComposeFile(dir) {
+export function findComposeFile(dir) {
   for (const n of COMPOSE_NAMES) {
     const p = path.join(dir, n);
     if (fs.existsSync(p)) return p;
@@ -84,7 +85,7 @@ async function lintCompose(dir, composeText, envText) {
   }
 }
 
-function streamDocker(res, dir, name, args) {
+export function streamDocker(res, dir, name, args) {
   return new Promise((resolve) => {
     const child = spawn("docker", ["compose", "-p", name, ...args], {
       cwd: dir,
@@ -108,7 +109,7 @@ function streamDocker(res, dir, name, args) {
   });
 }
 
-async function projectStatus() {
+export async function projectStatus() {
   const map = new Map();
   try {
     const containers = await docker.listContainers({ all: true });
@@ -216,12 +217,8 @@ router.put("/:name", authenticateToken, requireAdmin, async (req, res) => {
   const hadEnv = fs.existsSync(envFile);
   const oldEnv = readText(envFile);
 
-  // Keep a rolling backup next to the file.
-  try {
-    fs.copyFileSync(file, `${file}.bak`);
-  } catch {
-    /* new file */
-  }
+  // Keep the previous version in <stack>/.history (newest 20).
+  snapshotCompose(dir, file, "save");
   writeAtomic(file, compose);
   if (env !== undefined) writeAtomic(envFile, env, 0o600);
 
@@ -246,8 +243,21 @@ router.put("/:name", authenticateToken, requireAdmin, async (req, res) => {
   res.end();
 });
 
+// ---- earlier versions of the compose file ----
+router.get("/:name/history", authenticateToken, requireAdmin, (req, res) => {
+  const dir = stackDir(req.params.name);
+  if (!dir || !fs.existsSync(dir)) return res.status(404).json({ message: "Stack not found" });
+  res.json(listSnapshots(dir));
+});
+router.get("/:name/history/:file", authenticateToken, requireAdmin, (req, res) => {
+  const dir = stackDir(req.params.name);
+  const content = dir && readSnapshot(dir, req.params.file);
+  if (content === null || content === undefined) return res.status(404).json({ message: "Version not found" });
+  res.json({ compose: content });
+});
+
 // ---- live logs for the whole stack ----------------------------------------
-async function resolveStackDir(name) {
+export async function resolveStackDir(name) {
   let dir = stackDir(name);
   if (dir && fs.existsSync(dir) && findComposeFile(dir)) return dir;
   const info = (await projectStatus()).get(name);
