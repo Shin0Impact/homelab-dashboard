@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react"
 import { Search, Plus, Store, Upload, RefreshCw } from "lucide-react"
 import { useDynamicPolling } from "./UIHelpers"
-import { RackHeader } from "./dashboard/RackHeader"
+import { HomeGreeting, ServerStatus } from "./dashboard/RackHeader"
 import { ServiceTile } from "./dashboard/ServiceTile"
 import { HomeSections } from "./dashboard/HomeSections"
 import { authFetch } from "../lib/api"
+import { getLaunchUrl } from "../lib/utils"
 
 const isOnlineFn = (s) => s.online || s.status === "online" || s.state === "running"
 
@@ -43,15 +44,13 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
   })
 
   const onlineCount = services.filter(isOnlineFn).length
-  const favorites = services
-    .filter((s) => s.is_favorite || s.favorite)
-    .filter((s) => s.name?.toLowerCase().includes(query.toLowerCase()))
-
-  const groups = favorites.reduce((acc, s) => {
-    const key = s.category || "Other"
-    ;(acc[key] ||= []).push(s)
-    return acc
-  }, {})
+  const match = (s) => s.name?.toLowerCase().includes(query.toLowerCase())
+  const isFav = (s) => s.is_favorite || s.favorite
+  // Apps are the services that have a web page to open; the rest run in the background.
+  const apps = services.filter((s) => getLaunchUrl(s)).filter(match).sort((a, b) => a.name.localeCompare(b.name))
+  const pinned = apps.filter(isFav)
+  const others = apps.filter((s) => !isFav(s))
+  const background = services.filter((s) => !getLaunchUrl(s)).filter(match).sort((a, b) => a.name.localeCompare(b.name))
 
   const toggle = async (service) => {
     if (!isAdmin) return
@@ -67,9 +66,12 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
     }
   }
 
+  const tile = (s) => <ServiceTile key={s.id} service={s} isOnline={isOnlineFn(s)} isLoading={!!loadingMap[s.id]} onToggle={toggle} isAdmin={isAdmin} />
+  const grid = "grid grid-cols-1 gap-2.5 min-[520px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-8 p-4 sm:p-6 md:p-8">
-      <RackHeader totalContainers={services.length} onlineCount={onlineCount} storage={storage} tailscale={tailscale} />
+      <HomeGreeting totalContainers={services.length} onlineCount={onlineCount} tailscale={tailscale} />
 
       {isAdmin && onNavigate && (
         <section className="flex flex-wrap gap-2" aria-label="Quick actions">
@@ -80,42 +82,47 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
         </section>
       )}
 
-      <section className="space-y-4" aria-label="Favorite services">
+      <section className="space-y-5" aria-label="Apps">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Favorites</h2>
+          <h2 className="text-lg font-semibold">Apps <span className="ml-1 text-sm font-normal text-muted-foreground">{apps.length} with a web page</span></h2>
           <label className="flex w-full max-w-xs items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter favorites"
-              aria-label="Filter favorites"
-              className="w-full bg-transparent outline-none placeholder:text-muted-foreground"
-            />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter apps" aria-label="Filter apps" className="w-full bg-transparent outline-none placeholder:text-muted-foreground" />
           </label>
         </div>
 
-        {Object.keys(groups).length === 0 ? (
+        {apps.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
-            {services.some((s) => s.is_favorite || s.favorite)
-              ? "No favorites match that filter."
-              : "Nothing pinned here yet. Open Services and star the containers you want on this page, or press Ctrl K to jump to any of them."}
+            {query ? "No apps match that filter." : "No running container has a web port yet. Install one from the App Store or add a stack."}
           </p>
         ) : (
-          Object.entries(groups).map(([category, list]) => (
-            <div key={category} className="space-y-2">
-              <h3 className="pt-2 text-sm font-medium text-muted-foreground">{category}</h3>
-              <div className="grid grid-cols-1 gap-2 min-[520px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-                {list.map((s) => (
-                  <ServiceTile key={s.id} service={s} isOnline={isOnlineFn(s)} isLoading={!!loadingMap[s.id]} onToggle={toggle} isAdmin={isAdmin} />
-                ))}
+          <>
+            {pinned.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-medium text-muted-foreground">Pinned</h3>
+                <div className={grid}>{pinned.map(tile)}</div>
               </div>
-            </div>
-          ))
+            )}
+            {others.length > 0 && (
+              <div className="space-y-2">
+                {pinned.length > 0 && <h3 className="text-sm font-medium text-muted-foreground">Everything else</h3>}
+                <div className={grid}>{others.map(tile)}</div>
+              </div>
+            )}
+          </>
+        )}
+
+        {background.length > 0 && (
+          <details className="rounded-xl border border-border bg-card/50 px-4 py-3">
+            <summary className="cursor-pointer text-sm text-muted-foreground">Running in the background ({background.length}), no web page</summary>
+            <div className={`${grid} mt-3`}>{background.map(tile)}</div>
+          </details>
         )}
       </section>
 
       <HomeSections isAdmin={isAdmin} />
+
+      <ServerStatus storage={storage} />
     </div>
   )
 }

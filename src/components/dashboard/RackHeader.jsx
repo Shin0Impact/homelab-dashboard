@@ -34,7 +34,7 @@ function Stat({ label, value, note, pct }) {
   )
 }
 
-export function RackHeader({ totalContainers, onlineCount, storage, tailscale }) {
+export function ServerStatus({ storage }) {
   const dispatch = useDispatch()
   const { cpuHistory, netHistory, ramData, totalRam } = useSelector((s) => s.telemetry)
   const activity = useSelector((s) => s.telemetry.servicesTelemetry)
@@ -60,21 +60,10 @@ export function RackHeader({ totalContainers, onlineCount, storage, tailscale })
   const net = netHistory.at(-1) || { down: 0, up: 0 }
   const drives = storage?.drives || []
   const rows = Object.entries(activity || {}).filter(([, d]) => d)
-  const stopped = totalContainers - onlineCount
 
   return (
     <section className="space-y-5" aria-label="Server status">
-      <div>
-        <h2 className="text-2xl font-semibold sm:text-3xl">{greeting()}</h2>
-        <p className="mt-1 text-muted-foreground">
-          {totalContainers === 0
-            ? "No containers found yet."
-            : stopped === 0
-              ? `All ${totalContainers} containers are running.`
-              : `${onlineCount} of ${totalContainers} containers are running, ${stopped} stopped.`}{" "}
-          {tailscale.loading ? "" : tailscale.connected ? `Tailscale is connected with ${tailscale.devicesCount} devices online.` : "Tailscale is not connected."}
-        </p>
-      </div>
+      <h2 className="text-lg font-semibold">Server</h2>
 
       <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 lg:grid-cols-4">
         <Stat label="Processor" value={`${cpu}%`} pct={cpu} note="Across all cores" />
@@ -105,5 +94,22 @@ export function RackHeader({ totalContainers, onlineCount, storage, tailscale })
         </ul>
       )}
     </section>
+  )
+}
+
+export function HomeGreeting({ totalContainers, onlineCount, tailscale }) {
+  const stopped = totalContainers - onlineCount
+  return (
+    <div>
+      <h2 className="text-2xl font-semibold sm:text-3xl">{greeting()}</h2>
+      <p className="mt-1 text-muted-foreground">
+        {totalContainers === 0
+          ? "No containers found yet."
+          : stopped === 0
+            ? `All ${totalContainers} containers are running.`
+            : `${onlineCount} of ${totalContainers} containers are running, ${stopped} stopped.`}{" "}
+        {tailscale.loading ? "" : tailscale.connected ? `Tailscale is connected with ${tailscale.devicesCount} devices online.` : "Tailscale is not connected."}
+      </p>
+    </div>
   )
 }

@@ -12,11 +12,11 @@ export const NAV = [
   { key: "stacks", label: "Stacks", icon: Layers, group: "Apps" },
   { key: "apps", label: "App Store", icon: Store, group: "Apps" },
   { key: "files", label: "Files", icon: FolderOpen, group: "Apps" },
+  { key: "manage", label: "Services", icon: Sliders, group: "Apps" },
   { key: "maintenance", label: "Maintenance", icon: Wrench, group: "System" },
   { key: "network", label: "Network", icon: Network, group: "System" },
   { key: "metrics", label: "Metrics", icon: Activity, group: "System" },
-  { key: "manage", label: "Services", icon: Sliders, group: "Setup" },
-  { key: "settings", label: "Settings", icon: SettingsIcon, group: "Setup" },
+  { key: "settings", label: "Settings", icon: SettingsIcon, group: "System" },
 ]
 // Shown in the phone's bottom bar; the rest live under "More".
 const PRIMARY = ["dashboard", "containers", "stacks", "files"]
