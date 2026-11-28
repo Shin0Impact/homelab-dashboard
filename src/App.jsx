@@ -11,6 +11,7 @@ import { Apps } from "./components/Apps"
 import { Files } from "./components/Files"
 import { Metrics } from "./components/Metrics"
 import { Maintenance } from "./components/Maintenance"
+import { Network } from "./components/Network"
 import { Sidebar, Topbar } from "./components/Navigation"
 import { Settings } from "./components/Settings"
 import { ToastProvider } from "./components/Toast"
@@ -26,6 +27,7 @@ const PAGE_META = {
   files: { title: "Files", subtitle: "Browse and transfer" },
   stacks: { title: "Stacks", subtitle: "Compose files and deployments" },
   maintenance: { title: "Maintenance", subtitle: "Updates, backups, schedules and activity" },
+  network: { title: "Network", subtitle: "Tailscale devices" },
   metrics: { title: "Metrics", subtitle: "CPU, memory, network and processes" },
   settings: { title: "Settings", subtitle: "Appearance, categories, users and backup" },
 }
@@ -279,6 +281,7 @@ function AppShell() {
           {page === "apps" && <Apps isAdmin={isAdmin} onInstalled={fetchContainers} />}
           {page === "files" && <Files isAdmin={isAdmin} />}
           {page === "maintenance" && <Maintenance isAdmin={isAdmin} />}
+          {page === "network" && <Network />}
           {page === "metrics" && <Metrics isAdmin={isAdmin} />}
           {page === "settings" && <Settings isAdmin={isAdmin} />}
         </div>

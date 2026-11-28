@@ -5,6 +5,8 @@ import { execAsync } from "../helpers/sysInfo.js";
 import { getMemory, getDisks, getHostInfo } from "../helpers/hostStats.js";
 import { getServicesTelemetry } from "../helpers/serviceMonitors.js";
 import { authenticateToken } from "./auth.js";
+import { getContainerStats } from "../helpers/containerStats.js";
+import { getTailscaleDevices } from "../helpers/tailscale.js";
 
 const router = express.Router();
 
@@ -36,6 +38,18 @@ router.get("/tailscale", authenticateToken, async (req, res) => {
     });
   } catch (err) {
     res.json({ connected: false, devicesCount: 0, tailnet: "disconnected" });
+  }
+});
+
+router.get("/tailscale/devices", authenticateToken, async (req, res) => {
+  res.json(await getTailscaleDevices());
+});
+
+router.get("/containers-stats", authenticateToken, async (req, res) => {
+  try {
+    res.json(await getContainerStats());
+  } catch {
+    res.json([]);
   }
 });
 

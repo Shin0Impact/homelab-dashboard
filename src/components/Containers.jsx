@@ -5,6 +5,7 @@ import { getLaunchUrl } from "../lib/utils"
 import { ServiceIcon, StatusDot, glass } from "./UIHelpers"
 import { LogModal } from "./LogModal"
 import { useToast } from "./Toast"
+import { ContainerUsage } from "./ContainerUsage"
 
 const TerminalModal = lazy(() => import("./TerminalModal").then((m) => ({ default: m.TerminalModal })))
 
@@ -53,7 +54,9 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
         </div>
       </div>
 
-      <div className={`divide-y divide-white/5 overflow-hidden rounded-2xl ${glass}`}>
+      {isAdmin && <ContainerUsage />}
+
+      <div className={`divide-y divide-border overflow-hidden rounded-2xl ${glass}`}>
         {list.map((s) => {
           const online = isOnline(s)
           const url = getLaunchUrl(s)
