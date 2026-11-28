@@ -56,8 +56,7 @@ function Wordmark() {
   )
 }
 
-export function Sidebar({ user, current: page, onNavigate, onLogout, onSearch }) {
-  const current = page === "maintenance" ? "settings" : page // Maintenance lives at the bottom of Settings
+export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const name = user?.username || "admin"
   const conn = useMemo(connectionLabel, [])

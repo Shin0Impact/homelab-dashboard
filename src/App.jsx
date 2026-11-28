@@ -27,10 +27,9 @@ const PAGE_META = {
   apps: { title: "App Store", subtitle: "Install apps as compose stacks" },
   files: { title: "Files", subtitle: "Browse and transfer" },
   stacks: { title: "Stacks", subtitle: "Compose files and deployments" },
-  maintenance: { title: "Maintenance", subtitle: "Updates, backups, schedules and activity" },
   network: { title: "Network", subtitle: "Tailscale devices" },
   metrics: { title: "Metrics", subtitle: "CPU, memory, network and processes" },
-  settings: { title: "Settings", subtitle: "Appearance, categories, users and backup" },
+  settings: { title: "Settings", subtitle: "General settings, updates, backups, schedules and activity" },
 }
 
 function AppShell() {
@@ -45,15 +44,17 @@ function AppShell() {
   // the back button and bookmarks all return to the same place.
   const fromHash = () => {
     const [p, tab] = window.location.hash.replace(/^#\/?/, "").split("/")
-    return PAGE_META[p] ? { page: p, intent: p === "maintenance" && tab ? tab : null } : { page: "dashboard", intent: null }
+    if (p === "maintenance") return { page: "settings", intent: tab || "updates" } // old links
+    return PAGE_META[p] ? { page: p, intent: p === "settings" && tab ? tab : null } : { page: "dashboard", intent: null }
   }
   const [page, setPage] = useState(() => fromHash().page)
   const [intent, setIntent] = useState(() => fromHash().intent) // one-shot hint for the page we are opening, e.g. "new"
   const [paletteOpen, setPaletteOpen] = useState(false)
   const goTo = useCallback((p, i = null) => {
+    if (p === "maintenance") { p = "settings"; i = i || "updates" } // Maintenance is a set of tabs in Settings
     setPage(p)
     setIntent(i)
-    const hash = `#/${p}${p === "maintenance" && i ? `/${i}` : ""}`
+    const hash = `#/${p}${p === "settings" && i && i !== "general" ? `/${i}` : ""}`
     if (window.location.hash !== hash) window.location.hash = hash
   }, [])
   useEffect(() => {
@@ -267,7 +268,7 @@ function AppShell() {
     )
   }
 
-  const meta = PAGE_META[page === "maintenance" ? "settings" : page] || PAGE_META.dashboard
+  const meta = PAGE_META[page] || PAGE_META.dashboard
 
   return (
     <div className="flex min-h-svh w-full flex-col bg-background text-foreground">
@@ -314,7 +315,7 @@ function AppShell() {
           {page === "files" && <Files isAdmin={isAdmin} />}
                     {page === "network" && <Network />}
           {page === "metrics" && <Metrics isAdmin={isAdmin} />}
-          {(page === "settings" || page === "maintenance") && <Settings isAdmin={isAdmin} scrollTo={page === "maintenance" ? "maintenance" : null} maintenanceTab={page === "maintenance" ? intent : null} />}
+          {page === "settings" && <Settings isAdmin={isAdmin} tab={intent} onTab={(t) => goTo("settings", t)} />}
         </div>
       </main>
       </div>

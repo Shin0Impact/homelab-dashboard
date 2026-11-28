@@ -6,20 +6,17 @@ import { AppearanceSettings } from "./settings/AppearanceSettings"
 import { UserSettings } from "./settings/UserSettings"
 import { BackupSettings } from "./settings/BackupSettings"
 import { NotificationSettings } from "./settings/NotificationSettings"
-import { Maintenance } from "./Maintenance"
+import { Maintenance, MAINTENANCE_TABS } from "./Maintenance"
 import { authFetch, getToken } from "../lib/api"
 
-export function Settings({ isAdmin = true, scrollTo = null, maintenanceTab = null }) {
+const TABS = [{ key: "general", label: "General" }, ...MAINTENANCE_TABS]
+
+export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
+  // Viewers only get General; the other tabs are admin tools.
+  const tab = isAdmin && TABS.some((t) => t.key === requested) ? requested : "general"
   const dispatch = useDispatch()
   const { categories, theme, refresh } = useSelector((state) => state.settings)
   const token = getToken()
-
-  // "Check for updates" and friends open Settings scrolled to the Maintenance section.
-  useEffect(() => {
-    if (!scrollTo) return
-    const t = setTimeout(() => document.getElementById(scrollTo)?.scrollIntoView({ behavior: "smooth", block: "start" }), 150)
-    return () => clearTimeout(t)
-  }, [scrollTo, maintenanceTab])
 
   useEffect(() => {
     async function loadBackendSettings() {
@@ -56,20 +53,35 @@ export function Settings({ isAdmin = true, scrollTo = null, maintenanceTab = nul
   }, [categories, theme, refresh, token, isAdmin])
 
   return (
-    <div className="grid max-w-5xl grid-cols-1 gap-6 p-4 sm:p-8 lg:grid-cols-2">
-      <CategoriesSettings isAdmin={isAdmin} />
-      <AppearanceSettings />
-      <UserSettings token={token} isAdmin={isAdmin} />
-      <BackupSettings isAdmin={isAdmin} />
-      <div className="lg:col-span-2"><NotificationSettings isAdmin={isAdmin} /></div>
+    <div className="max-w-5xl space-y-6 p-4 sm:p-8">
       {isAdmin && (
-        <section id="maintenance" className="scroll-mt-4 space-y-4 lg:col-span-2" aria-label="Maintenance">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight">Maintenance</h2>
-            <p className="text-sm text-muted-foreground">Updates, backups, schedules and activity</p>
-          </div>
-          <Maintenance key={maintenanceTab || "default"} isAdmin={isAdmin} initialTab={maintenanceTab} embedded />
-        </section>
+        <div className="-mx-1 flex gap-1 overflow-x-auto border-b border-border px-1" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => onTab?.(t.key)}
+              className={`-mb-px shrink-0 border-b-2 px-4 py-2 text-sm font-medium ${tab === t.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {tab === "general" ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <CategoriesSettings isAdmin={isAdmin} />
+          <AppearanceSettings />
+          <UserSettings token={token} isAdmin={isAdmin} />
+          <BackupSettings isAdmin={isAdmin} />
+          <div className="lg:col-span-2"><NotificationSettings isAdmin={isAdmin} /></div>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <Maintenance tab={tab} />
+        </div>
       )}
     </div>
   )
