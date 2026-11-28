@@ -282,6 +282,37 @@ const routes = [
 
   {
     method: "GET",
+    pattern: /^\/containers\/([^/]+)\/logs\/stream$/,
+    handler: async (m) => mockResponse(200, getFakeLogs(m[1])),
+  },
+  {
+    method: "GET",
+    pattern: /^\/apps\/templates$/,
+    handler: async () =>
+      mockResponse(200, [
+        { id: "jellyfin", name: "Jellyfin", category: "Media", icon: "jellyfin", description: "Free media server for movies, shows and music.", fields: [{ key: "WEB_PORT", label: "Web port", default: "8096" }] },
+        { id: "uptime-kuma", name: "Uptime Kuma", category: "Infra", icon: "uptime-kuma", description: "Uptime monitoring with notifications.", fields: [{ key: "WEB_PORT", label: "Web port", default: "3001" }] },
+        { id: "vaultwarden", name: "Vaultwarden", category: "Infra", icon: "vaultwarden", description: "Bitwarden-compatible password manager.", fields: [{ key: "WEB_PORT", label: "Web port", default: "8222" }] },
+      ]),
+  },
+  { method: "POST", pattern: /^\/apps\/render$/, handler: async (m, body) => mockResponse(200, { name: body.id, compose: "services: {}\n", env: "" }) },
+  {
+    method: "GET",
+    pattern: /^\/files\/roots$/,
+    handler: async () => mockResponse(200, [{ index: 0, label: "4TB Drive", path: "/mnt/4TB1" }]),
+  },
+  {
+    method: "GET",
+    pattern: /^\/files\/list$/,
+    handler: async () =>
+      mockResponse(200, { path: "/", entries: [
+        { name: "immich-app", dir: true, size: null, mtime: 0 },
+        { name: "music-stack", dir: true, size: null, mtime: 0 },
+        { name: "notes.txt", dir: false, size: 2048, mtime: 0 },
+      ] }),
+  },
+  {
+    method: "GET",
     pattern: /^\/stacks$/,
     handler: async () => {
       await delay()

@@ -27,7 +27,6 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock
       - /usr/bin/tailscale:/usr/bin/tailscale:ro
-      - /:/host:ro
       # This is the ONLY path the app actually writes persistent data to
       # (users, settings, custom services, stacks, generated JWT secret).
       # It matches server/config/constants.js's DATA_DIR — if you change
@@ -38,6 +37,9 @@ services:
       # Dockge-style stacks. Mounted at the SAME path as on the host so
       # relative bind mounts inside compose files resolve correctly.
       - /opt/stacks:/opt/stacks
+      # File manager + disk stats. Only these trees are reachable.
+      - /opt/appdata:/opt/appdata
+      - /mnt/4TB1:/mnt/4TB1
     environment:
       - NODE_ENV=production
       # With network_mode: host there's no more host:container port
@@ -48,6 +50,8 @@ services:
       - PORT=3333
       - STACKS_DIR=/opt/stacks
       - SELF_STACK=homelab-dashboard
+      - FILE_ROOTS=/opt/appdata=App data,/mnt/4TB1=4TB Drive
+      - DISK_PATHS=/opt/stacks=System,/mnt/4TB1=4TB Drive
       # Optional but recommended: without this, a random secret is
       # generated on first boot and saved into ./data/.jwt_secret. Setting
       # it explicitly here keeps it stable even if that file is ever lost,

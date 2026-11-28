@@ -1,0 +1,103 @@
+import React, { useState, lazy, Suspense } from "react"
+import { Search, Play, Square, RotateCw, ScrollText, SquareTerminal, Loader2, ExternalLink } from "lucide-react"
+import { authFetch } from "../lib/api"
+import { getLaunchUrl } from "../lib/utils"
+import { ServiceIcon, StatusDot, glass } from "./UIHelpers"
+import { LogModal } from "./LogModal"
+import { useToast } from "./Toast"
+
+const TerminalModal = lazy(() => import("./TerminalModal").then((m) => ({ default: m.TerminalModal })))
+
+const isOnline = (s) => s.online || s.status === "online" || s.state === "running"
+
+export function Containers({ services = [], onRefresh, isAdmin = false }) {
+  const toast = useToast()
+  const [query, setQuery] = useState("")
+  const [busy, setBusy] = useState({})
+  const [logs, setLogs] = useState(null)
+  const [shell, setShell] = useState(null)
+
+  const list = services
+    .filter((s) => !s.isCustom)
+    .filter((s) => `${s.name} ${s.image || ""} ${s.stack || ""}`.toLowerCase().includes(query.toLowerCase()))
+    .sort((a, b) => (a.stack || "").localeCompare(b.stack || "") || a.name.localeCompare(b.name))
+
+  const act = async (s, action) => {
+    setBusy((b) => ({ ...b, [s.id]: action }))
+    try {
+      const res = await authFetch(`/api/containers/${encodeURIComponent(s.id)}/${action}`, { method: "POST" })
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}))
+        throw new Error(j.error || j.message || "Action failed")
+      }
+      if (onRefresh) await onRefresh()
+    } catch (err) {
+      toast.error(`${s.name}: ${err.message}`)
+    } finally {
+      setBusy((b) => ({ ...b, [s.id]: null }))
+    }
+  }
+
+  const btn = "flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-secondary/40 text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+
+  return (
+    <div className="space-y-5 p-4 sm:p-6 md:p-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <h2 className="text-xl font-bold tracking-tight">Containers</h2>
+          <span className="rounded-full border border-white/5 bg-secondary/80 px-2.5 py-0.5 text-xs text-muted-foreground">{list.length}</span>
+        </div>
+        <div className={`flex items-center gap-2 rounded-xl px-3 py-2 sm:w-72 ${glass}`}>
+          <Search className="h-4 w-4 text-muted-foreground" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search containers…" className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+        </div>
+      </div>
+
+      <div className={`divide-y divide-white/5 overflow-hidden rounded-2xl ${glass}`}>
+        {list.map((s) => {
+          const online = isOnline(s)
+          const url = getLaunchUrl(s)
+          const working = busy[s.id]
+          return (
+            <div key={s.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary/70 ring-1 ring-white/5">
+                  <ServiceIcon service={s} className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-sm font-medium">{s.name}</span>
+                    <StatusDot online={online} />
+                    {s.stack && s.stack !== "standalone" && <span className="rounded-full border border-border px-2 text-[10px] text-muted-foreground">{s.stack}</span>}
+                  </div>
+                  <p className="truncate font-mono text-[11px] text-muted-foreground">{s.image}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {url && (
+                  <a href={url} target="_blank" rel="noreferrer" className={btn} title="Open"><ExternalLink className="h-4 w-4" /></a>
+                )}
+                <button className={btn} disabled={!isAdmin} onClick={() => setLogs(s)} title="Live logs"><ScrollText className="h-4 w-4" /></button>
+                <button className={btn} disabled={!isAdmin || !online} onClick={() => setShell(s)} title="Terminal"><SquareTerminal className="h-4 w-4" /></button>
+                <button className={btn} disabled={!isAdmin || !!working} onClick={() => act(s, online ? "stop" : "start")} title={online ? "Stop" : "Start"}>
+                  {working === "stop" || working === "start" ? <Loader2 className="h-4 w-4 animate-spin" /> : online ? <Square className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+                </button>
+                <button className={btn} disabled={!isAdmin || !!working} onClick={() => act(s, "restart")} title="Restart">
+                  {working === "restart" ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          )
+        })}
+        {list.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">No containers found.</p>}
+      </div>
+
+      {logs && <LogModal container={logs} onClose={() => setLogs(null)} />}
+      {shell && (
+        <Suspense fallback={null}>
+          <TerminalModal container={shell} onClose={() => setShell(null)} />
+        </Suspense>
+      )}
+    </div>
+  )
+}

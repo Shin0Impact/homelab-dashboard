@@ -6,6 +6,9 @@ import { Login } from "./components/Login"
 import { Setup } from "./components/Setup"
 import { Manage } from "./components/Manage"
 import { Stacks } from "./components/Stacks"
+import { Containers } from "./components/Containers"
+import { Apps } from "./components/Apps"
+import { Files } from "./components/Files"
 import { Metrics } from "./components/Metrics"
 import { Sidebar, Topbar } from "./components/Navigation"
 import { Settings } from "./components/Settings"
@@ -17,6 +20,9 @@ import { DemoBanner } from "./components/DemoBanner"
 const PAGE_META = {
   dashboard: { title: "Dashboard", subtitle: "Live Container Monitor" },
   manage: { title: "Manage Services", subtitle: "Configure & Register Endpoints" },
+  containers: { title: "Containers", subtitle: "Logs, Terminal & Controls" },
+  apps: { title: "App Store", subtitle: "One-Click Compose Apps" },
+  files: { title: "Files", subtitle: "Browse & Transfer" },
   stacks: { title: "Docker Stacks", subtitle: "Compose Stacks, Files & Deployments" },
   metrics: { title: "System Telemetry", subtitle: "Host Resource Utilization" },
   settings: { title: "Settings", subtitle: "Preferences & System Configuration" },
@@ -262,6 +268,9 @@ function AppShell() {
               isAdmin={isAdmin}
             />
           )}
+          {page === "containers" && <Containers services={services} onRefresh={fetchContainers} isAdmin={isAdmin} />}
+          {page === "apps" && <Apps isAdmin={isAdmin} onInstalled={fetchContainers} />}
+          {page === "files" && <Files isAdmin={isAdmin} />}
           {page === "metrics" && <Metrics isAdmin={isAdmin} />}
           {page === "settings" && <Settings isAdmin={isAdmin} />}
         </div>

@@ -15,12 +15,18 @@ import {
   Menu,
   X,
   ChevronRight,
+  Box,
+  Store,
+  FolderOpen,
 } from "lucide-react"
 
 const NAV = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { key: "manage", label: "Manage", icon: Sliders },
+  { key: "containers", label: "Containers", icon: Box },
   { key: "stacks", label: "Stacks", icon: Layers },
+  { key: "apps", label: "App Store", icon: Store },
+  { key: "files", label: "Files", icon: FolderOpen },
   { key: "metrics", label: "Metrics", icon: Activity },
   { key: "settings", label: "Settings", icon: SettingsIcon },
 ]
