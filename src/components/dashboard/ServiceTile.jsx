@@ -40,16 +40,16 @@ export function ServiceTile(props) {
   const { url, ctx, sub } = useTile(props)
 
   if (variant === "grid") {
+    // Just icon, name and a dot. Start/stop is in the right-click / long-press menu.
     return (
-      <div {...ctx} className="group relative flex flex-col items-center gap-2 rounded-2xl border border-border bg-card px-2 py-4 text-center transition-colors hover:border-primary/50 hover:bg-secondary/50">
+      <div {...ctx} className="relative flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-2 text-center transition-colors hover:border-primary/50 hover:bg-secondary/50">
         <Cover url={url} name={service.name} />
-        <span className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-secondary">
+        <span className="absolute right-2.5 top-2.5 flex"><StatusDot online={isOnline} /></span>
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-secondary">
           <ServiceIcon service={service} className="h-7 w-7" />
-          <span className="absolute -right-1 -top-1 rounded-full bg-card p-0.5"><StatusDot online={isOnline} /></span>
         </span>
         <p className="w-full truncate text-sm font-medium leading-tight">{service.name}</p>
         <p className="w-full truncate text-[11px] text-muted-foreground">{url ? sub : "no web port"}</p>
-        {isAdmin && <Toggle {...{ service, isOnline, isLoading, onToggle }} className="absolute right-1 top-1 hidden md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />}
       </div>
     )
   }

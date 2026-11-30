@@ -8,19 +8,26 @@ export const FAB_EVENT = "homelab:fab"
 
 // The page itself scrolls on a phone (not an inner box), but a scroll listener in
 // the capture phase also covers the case where a tall inner container scrolls.
+// Hides after ~24px of steady downward scrolling and shows after ~10px upward, so
+// small jitters (address bar resizing, rubber-banding) never make it flicker.
 function useScrollHide() {
   const [hidden, setHidden] = useState(false)
   useEffect(() => {
-    let last = 0
+    let last = window.scrollY
+    let run = 0 // + going down, - going up
     const onScroll = (e) => {
       const t = e.target
       const isDoc = t === document || t === document.documentElement || t === document.body
-      if (!isDoc && !(t.clientHeight > window.innerHeight * 0.5)) return // ignore small scrolling lists
+      if (!isDoc && !(t.clientHeight > window.innerHeight * 0.5)) return // small scrolling lists
       const top = isDoc ? window.scrollY : t.scrollTop
-      if (top < 16) setHidden(false)
-      else if (top - last > 8) setHidden(true)
-      else if (last - top > 8) setHidden(false)
+      const max = (isDoc ? document.documentElement.scrollHeight - window.innerHeight : t.scrollHeight - t.clientHeight)
+      const delta = top - last
       last = top
+      if (top < 16) { run = 0; setHidden(false); return }
+      if (top > max - 2 || top < 0) return // bounce at the very bottom or top
+      run = Math.sign(delta) === Math.sign(run) ? run + delta : delta
+      if (run > 24) setHidden(true)
+      else if (run < -10) setHidden(false)
     }
     document.addEventListener("scroll", onScroll, { passive: true, capture: true })
     return () => document.removeEventListener("scroll", onScroll, { capture: true })
@@ -58,9 +65,15 @@ export function Fab({ page, isAdmin, onNavigate }) {
   return (
     <div className="md:hidden">
       {open && <div className="fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} />}
+      {/* Sits under the bottom bar (z-30 vs its z-40) so hiding slides it down behind the bar. */}
       <div
-        className={`fixed right-4 z-40 flex flex-col items-end gap-3 transition-[transform,opacity] duration-200 motion-reduce:transition-none ${hidden ? "pointer-events-none translate-y-24 opacity-0" : ""}`}
-        style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }}
+        className={`fixed right-4 flex flex-col items-end gap-3 ${open ? "z-50" : "z-30"} ${hidden ? "pointer-events-none" : ""}`}
+        style={{
+          bottom: "calc(4.75rem + env(safe-area-inset-bottom))",
+          transform: hidden ? "translate3d(0, 5.25rem, 0)" : "translate3d(0, 0, 0)",
+          transition: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "none" : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+          willChange: "transform",
+        }}
       >
         <AnimatePresence>
           {open && (
@@ -84,7 +97,7 @@ export function Fab({ page, isAdmin, onNavigate }) {
           aria-expanded={open}
           className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95"
         >
-          <Plus className={`h-7 w-7 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-45" : ""}`} />
+          <Plus className={`h-7 w-7 transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
         </button>
       </div>
     </div>

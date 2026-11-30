@@ -3,7 +3,7 @@ import si from "systeminformation";
 import { docker } from "../helpers/dockerUtils.js";
 import { execAsync } from "../helpers/sysInfo.js";
 import { getMemory, getDisks, getHostInfo } from "../helpers/hostStats.js";
-import { getServicesTelemetry } from "../helpers/serviceMonitors.js";
+import { getServicesTelemetry } from "../helpers/appActivity.js";
 import { authenticateToken } from "./auth.js";
 import { getContainerStats } from "../helpers/containerStats.js";
 import { getTailscaleDevices } from "../helpers/tailscale.js";

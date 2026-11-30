@@ -153,7 +153,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
         )}
       </section>
 
-      <HomeSections isAdmin={isAdmin} />
+      <HomeSections isAdmin={isAdmin} onNavigate={onNavigate} />
 
       <ServiceActivity />
     </div>

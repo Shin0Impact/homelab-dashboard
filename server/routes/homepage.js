@@ -1,5 +1,5 @@
 import express from "express";
-import { docker } from "../helpers/dockerUtils.js";
+import { getActivitySetup } from "../helpers/appActivity.js";
 import {
   readHomepage, writeHomepage, sanitizeHomepage, redact, WIDGET_TYPES,
 } from "../helpers/homepage.js";
@@ -9,35 +9,17 @@ import { authenticateToken, requireAdmin } from "./auth.js";
 
 const router = express.Router();
 
-// Services declared with homepage-style labels on the container itself:
-//   homepage.name / homepage.group / homepage.href / homepage.icon / homepage.description
-async function discoverByLabels() {
-  try {
-    const list = await docker.listContainers({ all: true });
-    return list
-      .filter((c) => c.Labels?.["homepage.name"] || c.Labels?.["homepage.href"])
-      .map((c) => ({
-        id: c.Id,
-        name: c.Labels["homepage.name"] || c.Names[0].replace(/^\//, ""),
-        group: c.Labels["homepage.group"] || "Services",
-        href: c.Labels["homepage.href"] || "",
-        icon: c.Labels["homepage.icon"] || "",
-        description: c.Labels["homepage.description"] || "",
-        running: c.State === "running",
-      }))
-      .filter((s) => /^https?:\/\//.test(s.href));
-  } catch {
-    return [];
-  }
-}
-
 router.get("/homepage", authenticateToken, async (req, res) => {
   const doc = redact(readHomepage());
+  const admin = req.user.role === "Admin";
   res.json({
     ...doc,
+    // Widgets of activity-only apps (Plex, Lidarr...) are connections, not cards.
+    widgets: doc.widgets.map((w) => ({ ...w, card: !WIDGET_TYPES[w.type]?.activityOnly })),
     uptime: getUptimeSummary(),
-    discovered: await discoverByLabels(),
-    widgetTypes: req.user.role === "Admin" ? WIDGET_TYPES : undefined,
+    widgetTypes: admin ? WIDGET_TYPES : undefined,
+    // Running apps that could report activity once an API key is added.
+    detected: admin ? (await getActivitySetup()).filter((d) => !doc.widgets.some((w) => w.type === d.type)) : undefined,
   });
 });
 

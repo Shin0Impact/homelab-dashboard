@@ -7,7 +7,7 @@ import { useToast } from "../Toast"
 const input = "w-full rounded-lg border border-border bg-input/40 px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary/30"
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()))
 
-export function HomeConfig({ initial, onClose, onSaved }) {
+export function HomeConfig({ initial, onSaved }) {
   const toast = useToast()
   const [tab, setTab] = useState("bookmarks")
   const [groups, setGroups] = useState(() => structuredClone(initial.groups))
@@ -65,13 +65,15 @@ export function HomeConfig({ initial, onClose, onSaved }) {
     </label>
   )
 
+  const detected = initial.detected || []
+  const detectedTypes = new Set(detected.map((d) => d.type))
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative flex max-h-[90vh] w-full max-w-3xl flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-xl">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold">Customize overview</h3>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="h-5 w-5" /></button>
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="space-y-4">
+        <div>
+          <h2 className="text-base font-semibold">Overview</h2>
+          <p className="mt-1 text-sm text-muted-foreground">What shows on Home besides your apps: links, uptime checks and live numbers from your apps. The Activity list on Home uses the keys you add under Widgets.</p>
         </div>
         <div className="flex gap-1">
           {["bookmarks", "widgets", "monitors", "alerts"].map((t) => (
@@ -79,7 +81,7 @@ export function HomeConfig({ initial, onClose, onSaved }) {
           ))}
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+        <div className="space-y-3">
           {tab === "bookmarks" && (
             <>
               {groups.map((g, gi) => (
@@ -123,9 +125,15 @@ export function HomeConfig({ initial, onClose, onSaved }) {
                   </div>
                 )
               })}
+              {detected.filter((d) => !widgets.some((w) => w.type === d.type)).length > 0 && (
+                <p className="text-xs text-muted-foreground">Running on this server and ready for a key: add one to show its activity on Home.</p>
+              )}
               <div className="flex flex-wrap gap-2">
-                {Object.entries(types).map(([key, t]) => (
-                  <button key={key} onClick={() => setWidgets([...widgets, { id: uid(), type: key, name: t.label, url: "" }])} className="flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs hover:bg-secondary/40"><Plus className="h-3 w-3" /> {t.label}</button>
+                {Object.entries(types).sort(([a], [b]) => Number(detectedTypes.has(b)) - Number(detectedTypes.has(a))).map(([key, t]) => (
+                  <button key={key} onClick={() => setWidgets([...widgets, { id: uid(), type: key, name: t.label, url: "" }])}
+                    className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs hover:bg-secondary/40 ${detectedTypes.has(key) ? "border-primary/40 text-primary" : "border-border"}`}>
+                    <Plus className="h-3 w-3" /> {t.label}{detectedTypes.has(key) ? " (running)" : ""}
+                  </button>
                 ))}
               </div>
               <p className="text-[11px] text-muted-foreground">Use http://127.0.0.1:&lt;port&gt; for apps on this server. Keys stay on the server and are never sent back to the browser.</p>
@@ -180,7 +188,6 @@ export function HomeConfig({ initial, onClose, onSaved }) {
         </div>
 
         <div className="flex justify-end gap-2 border-t border-border pt-3">
-          <button onClick={onClose} className="rounded-xl border border-border px-4 py-2 text-xs text-muted-foreground hover:text-foreground">Cancel</button>
           <button onClick={save} disabled={saving} className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save
           </button>

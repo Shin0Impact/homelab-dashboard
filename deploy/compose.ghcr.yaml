@@ -43,7 +43,3 @@ services:
       - /opt/appdata:/opt/appdata
       - ${STORAGE_DIR:-/srv/data}:${STORAGE_DIR:-/srv/data}
       - /opt/appdata/homelab-dashboard/data:/app/server/data
-    labels:
-      - homepage.name=Homelab OS
-      - homepage.group=Infra
-      - homepage.href=http://${SERVER_IP:-localhost}:3333

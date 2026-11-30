@@ -3,7 +3,6 @@ import { swapHost } from "../../lib/homeNetwork"
 import { Settings2, ExternalLink, Bookmark as BookmarkIcon } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { glass } from "../UIHelpers"
-import { HomeConfig } from "./HomeConfig"
 
 function WidgetCard({ widget }) {
   const [data, setData] = useState(null)
@@ -54,9 +53,8 @@ function Spark({ history = [] }) {
   )
 }
 
-export function HomeSections({ isAdmin }) {
+export function HomeSections({ isAdmin, onNavigate }) {
   const [home, setHome] = useState(null)
-  const [editing, setEditing] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -73,32 +71,29 @@ export function HomeSections({ isAdmin }) {
 
   if (!home) return null
 
-  const groups = [...home.groups]
-  if (home.discovered?.length) {
-    const byGroup = {}
-    for (const s of home.discovered) (byGroup[s.group] ||= []).push({ id: s.id, name: s.name, url: s.href, description: s.description })
-    for (const [name, bookmarks] of Object.entries(byGroup)) groups.push({ id: `disc-${name}`, name: `${name} (labels)`, bookmarks })
-  }
-  const empty = !home.widgets.length && !home.monitors.length && !groups.length
+  const groups = home.groups
+  const cards = home.widgets.filter((w) => w.card !== false)
+  const empty = !cards.length && !home.monitors.length && !groups.length
+  if (empty && !isAdmin) return null
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-muted-foreground">Overview</h3>
-        {isAdmin && (
-          <button onClick={() => setEditing(true)} className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground">
-            <Settings2 className="h-3.5 w-3.5" /> Customize
+        {isAdmin && onNavigate && (
+          <button onClick={() => onNavigate("settings", "overview")} className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground">
+            <Settings2 className="h-3.5 w-3.5" /> Edit in Settings
           </button>
         )}
       </div>
 
       {empty && (
         <div className={`rounded-xl p-4 text-xs text-muted-foreground ${glass}`}>
-          Add widgets, uptime monitors and bookmarks with Customize{isAdmin ? "" : " (admin only)"}. Containers with <code>homepage.name</code> and <code>homepage.href</code> labels appear here automatically.
+          Nothing here yet. Add bookmarks, uptime monitors and widgets under Settings, then Overview.
         </div>
       )}
 
-      {home.widgets.length > 0 && <div className="flex flex-wrap gap-2.5">{home.widgets.map((w) => <WidgetCard key={w.id} widget={w} />)}</div>}
+      {cards.length > 0 && <div className="flex flex-wrap gap-2.5">{cards.map((w) => <WidgetCard key={w.id} widget={w} />)}</div>}
 
       {home.monitors.length > 0 && (
         <div className="grid grid-cols-1 gap-2.5 min-[560px]:grid-cols-2 xl:grid-cols-3">
@@ -139,7 +134,6 @@ export function HomeSections({ isAdmin }) {
         </div>
       ))}
 
-      {editing && <HomeConfig initial={home} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load() }} />}
     </div>
   )
 }

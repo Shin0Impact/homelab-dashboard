@@ -146,9 +146,9 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
       </AnimatePresence>
 
       {/* Desktop sidebar */}
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-sidebar md:flex">
+      <aside className="hidden h-svh w-56 shrink-0 flex-col self-start border-r border-border bg-sidebar md:sticky md:top-0 md:flex">
         <div className="px-4 pb-5 pt-5"><Wordmark onHome={() => onNavigate("dashboard")} /></div>
-        <nav className="flex-1 space-y-0.5" aria-label="Main">
+        <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto" aria-label="Main">
           {NAV.map((item, i) => (
             <React.Fragment key={item.key}>
               {item.group && item.group !== NAV[i - 1]?.group && <p className="px-5 pb-1 pt-4 text-xs text-muted-foreground">{item.group}</p>}
@@ -156,7 +156,7 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
             </React.Fragment>
           ))}
         </nav>
-        <div className="space-y-1 border-t border-border p-4 text-sm">
+        <div className="shrink-0 space-y-1 border-t border-border p-4 text-sm">
           <div className="flex items-center justify-between">
             <span className="truncate font-medium">{name}</span>
             <button onClick={onLogout} className="text-muted-foreground hover:text-foreground" title="Sign out" aria-label="Sign out">

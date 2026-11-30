@@ -6,10 +6,11 @@ import { UserSettings } from "./settings/UserSettings"
 import { BackupSettings } from "./settings/BackupSettings"
 import { NotificationSettings } from "./settings/NotificationSettings"
 import { HomeNetworkSettings } from "./settings/HomeNetworkSettings"
+import { OverviewSettings } from "./settings/OverviewSettings"
 import { Maintenance, MAINTENANCE_TABS } from "./Maintenance"
 import { authFetch, getToken } from "../lib/api"
 
-const TABS = [{ key: "general", label: "General" }, ...MAINTENANCE_TABS]
+const TABS = [{ key: "general", label: "General" }, { key: "overview", label: "Overview" }, ...MAINTENANCE_TABS]
 
 export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
   // Viewers only get General; the other tabs are admin tools.
@@ -64,7 +65,7 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
         </div>
       ) : (
         <div className="space-y-5">
-          <Maintenance tab={tab} />
+          {tab === "overview" ? <OverviewSettings /> : <Maintenance tab={tab} />}
         </div>
       )}
     </div>

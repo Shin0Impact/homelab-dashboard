@@ -74,6 +74,27 @@ export const WIDGET_TYPES = {
     { key: "url", label: "URL", placeholder: "http://127.0.0.1:7878" },
     { key: "apiKey", label: "API key (Settings > General)", secret: true },
   ] },
+  // These only feed the Activity list on Home (no card of their own).
+  lidarr: { label: "Lidarr", activityOnly: true, fields: [
+    { key: "url", label: "URL", placeholder: "http://127.0.0.1:8686" },
+    { key: "apiKey", label: "API key (Settings > General)", secret: true },
+  ] },
+  plex: { label: "Plex", activityOnly: true, fields: [
+    { key: "url", label: "URL", placeholder: "http://127.0.0.1:32400" },
+    { key: "apiKey", label: "Plex token", secret: true },
+  ] },
+  tautulli: { label: "Tautulli", activityOnly: true, fields: [
+    { key: "url", label: "URL", placeholder: "http://127.0.0.1:8181" },
+    { key: "apiKey", label: "API key (Settings > Web Interface)", secret: true },
+  ] },
+  overseerr: { label: "Overseerr / Jellyseerr", activityOnly: true, fields: [
+    { key: "url", label: "URL", placeholder: "http://127.0.0.1:5055" },
+    { key: "apiKey", label: "API key (Settings > General)", secret: true },
+  ] },
+  sabnzbd: { label: "SABnzbd", activityOnly: true, fields: [
+    { key: "url", label: "URL", placeholder: "http://127.0.0.1:8080" },
+    { key: "apiKey", label: "API key (Config > General)", secret: true },
+  ] },
   // No URL or key: uses the free Open-Meteo forecast API from this server.
   weather: { label: "Weather", noUrl: true, fields: [
     { key: "latitude", label: "Latitude", placeholder: "32.70" },

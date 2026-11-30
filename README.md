@@ -9,7 +9,7 @@ widgets, bookmarks and uptime checks.
 - **Stacks:** edit `compose.yaml` + `.env` in `/opt/stacks`, validate, deploy, update, roll back on failure
 - **App Store:** one-click templates (Jellyfin, Navidrome, Uptime Kuma, Vaultwarden, ...) installed as ordinary stacks
 - **Files:** browse, upload, download, rename; delete moves to `.trash`
-- **Overview:** service widgets (AdGuard, qBittorrent, Immich, Frigate, Home Assistant), bookmarks, HTTP/TCP/container uptime monitors, discovery from `homepage.*` container labels
+- **Overview:** service widgets (AdGuard, qBittorrent, Immich, Frigate, Home Assistant), bookmarks, HTTP/TCP/container uptime monitors, and an Activity list that only shows apps with something to report (set up under Settings > Overview)
 - **Host:** accurate RAM, disks, temperatures, Tailscale status
 - Users with Admin/Viewer roles; sessions are revocable
 
