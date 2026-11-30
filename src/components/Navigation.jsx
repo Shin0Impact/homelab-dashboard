@@ -68,14 +68,14 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
   const name = user?.username || "admin"
   const conn = useMemo(connectionLabel, [])
 
-  const NavButton = ({ item, onSelect }) => {
+  const NavButton = ({ item, onSelect, big = false }) => {
     const Icon = item.icon
     const active = current === item.key
     return (
       <button
         onClick={() => onSelect(item.key)}
         aria-current={active ? "page" : undefined}
-        className={`flex w-[calc(100%-1rem)] items-center gap-3 mx-2 rounded-lg px-3 py-2 text-left text-[15px] transition-colors ${
+        className={`flex w-[calc(100%-1rem)] items-center gap-3 mx-2 rounded-lg px-3 text-left transition-colors ${big ? "py-4 text-lg" : "py-2 text-[15px]"} ${
           active
             ? "bg-secondary text-foreground"
             : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
@@ -131,18 +131,18 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
             <motion.div
               initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
               transition={{ type: "tween", duration: 0.2 }}
-              className="absolute inset-x-0 bottom-0 rounded-t-xl border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+              className="absolute inset-x-0 bottom-0 flex h-[75dvh] flex-col rounded-t-2xl border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
             >
-              <div className="flex items-center justify-between px-4 py-3">
+              <div className="flex shrink-0 items-center justify-between px-5 py-4">
                 <span className="text-sm text-muted-foreground">Signed in as {name}</span>
                 <button onClick={() => setMoreOpen(false)} aria-label="Close" className="p-1 text-muted-foreground"><X className="h-5 w-5" /></button>
               </div>
-              <div className="pb-2">
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2">
                 {NAV.filter((n) => !PRIMARY.includes(n.key)).map((item) => (
-                  <NavButton key={item.key} item={item} onSelect={(k) => { onNavigate(k); setMoreOpen(false) }} />
+                  <NavButton key={item.key} item={item} big onSelect={(k) => { onNavigate(k); setMoreOpen(false) }} />
                 ))}
-                <button onClick={onLogout} className="flex w-full items-center gap-3 border-l-2 border-transparent px-4 py-3 text-left text-[15px] text-muted-foreground">
-                  <LogOut className="h-4 w-4" /> Sign out
+                <button onClick={onLogout} className="mt-auto flex w-full items-center gap-3 border-t border-border px-5 py-4 text-left text-lg text-muted-foreground">
+                  <LogOut className="h-5 w-5" /> Sign out
                 </button>
               </div>
             </motion.div>

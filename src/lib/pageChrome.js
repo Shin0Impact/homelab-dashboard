@@ -7,6 +7,19 @@ const subs = new Set()
 const set = (patch) => { state = { ...state, ...patch }; subs.forEach((f) => f()) }
 const subscribe = (f) => { subs.add(f); return () => subs.delete(f) }
 
+// Ask the next page to run one of its actions as soon as it registers it, so the
+// floating + can open "New stack" or the upload picker in one tap from anywhere.
+let pending = null
+export function runOnPage(label) { pending = { label: label.toLowerCase(), at: Date.now() } }
+function runPending() {
+  if (!pending) return
+  if (Date.now() - pending.at > 4000) { pending = null; return }
+  const hit = state.actions.find((a) => a.label.toLowerCase() === pending.label)
+  if (!hit) return
+  pending = null
+  setTimeout(hit.go, 60)
+}
+
 export const usePageChrome = () => useSyncExternalStore(subscribe, () => state)
 
 export function usePageCount(n) {
@@ -23,6 +36,7 @@ export function usePageActions(actions) {
   const key = actions.map((a) => a.label).join("|")
   useEffect(() => {
     set({ actions: ref.current.map((a, i) => ({ label: a.label, icon: a.icon, go: () => ref.current[i]?.onClick?.() })) })
+    runPending()
     return () => set({ actions: [] })
   }, [key])
 }

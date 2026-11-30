@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Plus, Layers, Store, Upload, RefreshCw } from "lucide-react"
-import { usePageChrome } from "../lib/pageChrome"
+import { Plus, Layers, Store, Upload, FolderPlus, RefreshCw } from "lucide-react"
+import { usePageChrome, runOnPage } from "../lib/pageChrome"
 
 // One round + button, on every screen, replaces the "New stack / Install / Upload"
 // buttons. The page adds its own actions on top. It slides away while you scroll
@@ -55,14 +55,16 @@ export function Fab({ page, isAdmin, onNavigate }) {
   if (!isAdmin) return null
 
   const run = (fn) => () => { setOpen(false); fn() }
+  const there = (label, target) => () => { runOnPage(label); onNavigate(target) }
   const generic = [
-    { label: "New stack", icon: Layers, go: () => onNavigate("stacks", "new") },
+    { label: "New stack", icon: Layers, go: there("New stack", "stacks") },
     { label: "Install an app", icon: Store, go: () => onNavigate("apps") },
-    { label: "Upload files", icon: Upload, go: () => onNavigate("files") },
+    { label: "Upload", icon: Upload, go: there("Upload", "files") },
+    { label: "New folder", icon: FolderPlus, go: there("New folder", "files") },
     { label: "Check for updates", icon: RefreshCw, go: () => onNavigate("maintenance") },
   ]
   const own = chrome.actions
-  const items = [...own, ...generic.filter((g) => !own.some((o) => o.label.toLowerCase() === g.label.toLowerCase()) && !(page === "files" && g.label === "Upload files"))]
+  const items = [...own, ...generic.filter((g) => !own.some((o) => o.label.toLowerCase() === g.label.toLowerCase()))]
 
   return (
     <div>
