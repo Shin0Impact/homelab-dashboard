@@ -2,7 +2,7 @@ import express from "express";
 import { WebSocketServer } from "ws";
 import { authenticateToken, requireAdmin } from "./auth.js";
 import { mintTicket, redeemTicket } from "../helpers/tickets.js";
-import { listHosts, saveHosts, openSession, forgetHostKey, validateTarget } from "../helpers/sshSession.js";
+import { listHosts, saveHosts, openSession, forgetHostKey, validateTarget, serverKey } from "../helpers/sshSession.js";
 
 const router = express.Router();
 
@@ -13,6 +13,8 @@ router.put("/ssh/hosts", authenticateToken, requireAdmin, (req, res) => {
   if (r.error) return res.status(400).json({ message: r.error });
   res.json(r.value);
 });
+
+router.get("/ssh/config", authenticateToken, requireAdmin, (req, res) => res.json({ serverKey: Boolean(serverKey()) }));
 
 router.post("/ssh/ticket", authenticateToken, requireAdmin, (req, res) => {
   res.json({ ticket: mintTicket("ssh", { user: req.user.username }) });

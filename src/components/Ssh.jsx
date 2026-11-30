@@ -123,6 +123,7 @@ export default function Ssh({ isAdmin }) {
   const toast = useToast()
   const [hosts, setHosts] = useState([])
   const [form, setForm] = useState(BLANK)
+  const [serverKey, setServerKey] = useState(false)
   const [adding, setAdding] = useState(false)
   const [target, setTarget] = useState(null)
 
@@ -133,6 +134,10 @@ export default function Ssh({ isAdmin }) {
     } catch { /* leave as is */ }
   }, [])
   useEffect(() => { if (isAdmin && !DEMO_MODE) load() }, [isAdmin, load])
+  useEffect(() => {
+    if (!isAdmin || DEMO_MODE) return
+    authFetch("/api/ssh/config").then((r) => r.json()).then((d) => setServerKey(Boolean(d.serverKey))).catch(() => {})
+  }, [isAdmin])
 
   const persist = async (list) => {
     const res = await authFetch("/api/ssh/hosts", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hosts: list }) })
@@ -157,14 +162,14 @@ export default function Ssh({ isAdmin }) {
     }
     setTarget({
       host: f.host.trim(), port: Number(f.port) || 22, username: f.username.trim(),
-      ...(f.authType === "key" ? { privateKey: f.privateKey, passphrase: f.passphrase || undefined } : { password: f.password }),
+      ...(f.authType === "server" ? { useServerKey: true } : f.authType === "key" ? { privateKey: f.privateKey, passphrase: f.passphrase || undefined } : { password: f.password }),
     })
   }
 
   if (target) return <div className="p-4 sm:p-6 md:p-8"><Session target={target} onExit={() => { setTarget(null); setForm((f) => ({ ...f, password: "", privateKey: "", passphrase: "" })) }} /></div>
 
   const open = (h) => { setAdding(false); setForm({ ...BLANK, ...h, port: String(h.port), save: false }) }
-  const needsSecret = form.authType === "key" ? !form.privateKey.trim() : !form.password
+  const needsSecret = form.authType === "server" ? false : form.authType === "key" ? !form.privateKey.trim() : !form.password
   const formVisible = adding || form.username
 
   return (
@@ -194,11 +199,13 @@ export default function Ssh({ isAdmin }) {
             <label className="block text-xs font-medium text-muted-foreground">User name<input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} autoComplete="off" autoCapitalize="off" className={field} required /></label>
           </div>
           <div role="group" aria-label="Sign in with" className="flex w-fit rounded-full border border-border p-0.5 text-xs">
-            {[["password", "Password"], ["key", "Private key"]].map(([k, l]) => (
+            {[["password", "Password"], ["key", "Private key"], ...(serverKey ? [["server", "Server key"]] : [])].map(([k, l]) => (
               <button type="button" key={k} onClick={() => setForm({ ...form, authType: k })} aria-pressed={form.authType === k} className={`rounded-full px-3 py-1.5 ${form.authType === k ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}>{l}</button>
             ))}
           </div>
-          {form.authType === "password" ? (
+          {form.authType === "server" ? (
+            <p className="text-xs text-muted-foreground">Signs in with the key kept on the server. Nothing to type.</p>
+          ) : form.authType === "password" ? (
             <label className="block text-xs font-medium text-muted-foreground">Password<input type="password" autoComplete="off" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={field} /></label>
           ) : (
             <>

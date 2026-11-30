@@ -48,10 +48,20 @@ export function saveHosts(list, file = HOSTS_FILE) {
     const t = validateTarget(h);
     if (t.error) return { error: t.error };
     const name = String(h.name ?? "").trim().slice(0, 40) || `${t.value.username}@${t.value.host}`;
-    out.push({ name, ...t.value, authType: h.authType === "key" ? "key" : "password" });
+    out.push({ name, ...t.value, authType: ["key", "server"].includes(h.authType) ? h.authType : "password" });
   }
   writeJson(file, out);
   return { value: out };
+}
+
+// A key kept on the server instead of typed in: SSH_KEY_FILE (a mounted file, best)
+// or SSH_PRIVATE_KEY, plus SSH_KEY_PASSPHRASE if it has one. It never leaves the
+// server; the browser only learns that one is set up.
+export function serverKey() {
+  const file = (process.env.SSH_KEY_FILE || "").trim();
+  let key = "";
+  try { key = file ? fs.readFileSync(file, "utf-8") : (process.env.SSH_PRIVATE_KEY || "").replace(/\\n/g, "\n"); } catch { key = ""; }
+  return key.trim() ? { privateKey: key, passphrase: process.env.SSH_KEY_PASSPHRASE || undefined } : null;
 }
 
 export const fingerprint = (hex) => "SHA256:" + Buffer.from(hex, "hex").toString("base64").replace(/=+$/, "");
@@ -88,7 +98,11 @@ export function openSession(opts, cb, { knownFile = KNOWN_FILE } = {}) {
   const t = validateTarget(opts);
   if (t.error) { cb.status("error", t.error); return null; }
   const { host, port, username } = t.value;
-  if (!opts.password && !opts.privateKey) { cb.status("error", "Enter a password or paste a private key."); return null; }
+  const stored = opts.useServerKey ? serverKey() : null;
+  if (opts.useServerKey && !stored) { cb.status("error", "No server key is set up. Set SSH_KEY_FILE in the app's environment."); return null; }
+  const privateKey = stored ? stored.privateKey : opts.privateKey;
+  const passphrase = stored ? stored.passphrase : opts.passphrase;
+  if (!opts.password && !privateKey) { cb.status("error", "Enter a password or paste a private key."); return null; }
 
   const client = new Client();
   let stream = null;
@@ -114,8 +128,8 @@ export function openSession(opts, cb, { knownFile = KNOWN_FILE } = {}) {
     client.connect({
       host, port, username,
       password: opts.password || undefined,
-      privateKey: opts.privateKey || undefined,
-      passphrase: opts.passphrase || undefined,
+      privateKey: privateKey || undefined,
+      passphrase: passphrase || undefined,
       tryKeyboard: !!opts.password,
       readyTimeout: 15000,
       keepaliveInterval: 20000,

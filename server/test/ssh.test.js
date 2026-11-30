@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import ssh2 from "ssh2";
-import { validateTarget, saveHosts, listHosts, checkHostKey, forgetHostKey, fingerprint, openSession } from "../helpers/sshSession.js";
+import { validateTarget, saveHosts, listHosts, checkHostKey, forgetHostKey, fingerprint, openSession, serverKey } from "../helpers/sshSession.js";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "ssh-"));
 
@@ -82,4 +82,22 @@ test("a real SSH session: login, shell output, input echo, wrong password, key c
   assert.match(refused.states[0][1], /Nothing is listening/);
   const nothing = await run({ host: "127.0.0.1", port: 22, username: "me" }, known);
   assert.match(nothing.states[0][1], /password or paste/);
+});
+
+test("the server key comes from a file or the environment and is optional", () => {
+  const old = { f: process.env.SSH_KEY_FILE, k: process.env.SSH_PRIVATE_KEY };
+  try {
+    delete process.env.SSH_KEY_FILE; delete process.env.SSH_PRIVATE_KEY;
+    assert.equal(serverKey(), null);
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "k-")), "key");
+    fs.writeFileSync(file, "KEYDATA\n");
+    process.env.SSH_KEY_FILE = file;
+    assert.equal(serverKey().privateKey.trim(), "KEYDATA");
+    delete process.env.SSH_KEY_FILE;
+    process.env.SSH_PRIVATE_KEY = "A\\nB";
+    assert.equal(serverKey().privateKey, "A\nB");
+  } finally {
+    old.f === undefined ? delete process.env.SSH_KEY_FILE : (process.env.SSH_KEY_FILE = old.f);
+    old.k === undefined ? delete process.env.SSH_PRIVATE_KEY : (process.env.SSH_PRIVATE_KEY = old.k);
+  }
 });

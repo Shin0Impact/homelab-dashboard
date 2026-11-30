@@ -38,6 +38,7 @@ services:
       - /usr/bin/tailscale:/usr/bin/tailscale:ro
       # Optional: the whole server as a "System" drive in Files (admins only; deletes go to .trash).
       # - /:/hostfs
+      # - ./ssh/homelab_web:/run/secrets/homelab_ssh_key:ro
       # This is the ONLY path the app actually writes persistent data to
       # (users, settings, custom services, stacks, generated JWT secret).
       # It matches server/config/constants.js's DATA_DIR — if you change
@@ -66,6 +67,10 @@ services:
       - PORT=3333
       - STACKS_DIR=/opt/stacks
       - SELF_STACK=homelab-dashboard
+      # Optional: sign in to SSH with a key kept on the server instead of typing one.
+      # Mount the private key read-only (volumes) and point to it here.
+      # - SSH_KEY_FILE=/run/secrets/homelab_ssh_key
+      # - SSH_KEY_PASSPHRASE=
       # STORAGE_DIR = the big drive or folder you want in the file manager (set it in .env)
       # Optional: mount the whole server (below, under volumes) to browse system files as a "System" drive in Files.
       - FILE_ROOTS=/opt/appdata=App data,${STORAGE_DIR:-/srv/data}=Storage
