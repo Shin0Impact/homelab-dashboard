@@ -6,7 +6,7 @@ export function DemoBanner() {
     <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-primary/15 px-3 py-1.5 text-center text-xs text-primary">
       <span className="flex items-center gap-1.5 font-medium">
         <Sparkles className="h-3.5 w-3.5" />
-        Demo Mode — you're looking at simulated data, not a real server.
+        Demo mode: you're looking at simulated data, not a real server.
       </span>
       <button
         onClick={() => window.location.reload()}

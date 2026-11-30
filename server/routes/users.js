@@ -64,7 +64,7 @@ router.delete("/:id", authenticateToken, requireAdmin, (req, res) => {
     return res.status(404).json({ message: "User not found" });
   }
 
-  // Protect the last remaining Admin, whoever they are — not a hardcoded
+  // Protect the last remaining Admin, whoever they are, not a hardcoded
   // "admin" username. First-run setup lets you pick any username, so a
   // string check here would silently stop protecting the actual owner.
   const adminCount = users.filter((u) => u.role === "Admin").length;

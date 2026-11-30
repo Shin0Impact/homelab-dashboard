@@ -181,7 +181,7 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
         if (!res.ok) throw new Error([data.message, data.details].filter(Boolean).join("\n"))
         if (deploy) {
           const r = await streamFetch(`/api/stacks/${editor.name}/up`, { method: "POST" }, (c) => setEditorOutput((t) => t + c))
-          if (!r.ok) throw new Error("Deploy failed — see output")
+          if (!r.ok) throw new Error("Deploy failed, see output")
         }
         toast.success(`Stack "${editor.name}" created`)
         setEditor(null)
@@ -199,7 +199,7 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
           let msg = r.text
           try { const j = JSON.parse(r.text); msg = [j.message, j.details].filter(Boolean).join("\n") } catch { /* stream */ }
           if (!deploy || !r.text.includes("[")) throw new Error(msg)
-          throw new Error("Deploy failed and was rolled back — see output")
+          throw new Error("Deploy failed and was rolled back, see output")
         }
         toast.success(deploy ? `Stack "${editor.name}" deployed` : `Saved ${editor.name}`)
         if (!deploy) setEditor(null)
@@ -207,7 +207,7 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
       afterChange()
     } catch (err) {
       setEditorOutput((t) => t + (t ? "\n" : "") + err.message)
-      toast.error("Not applied — see message")
+      toast.error("Not applied, see message")
     } finally {
       setSaving(false)
     }

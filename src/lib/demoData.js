@@ -1,5 +1,5 @@
 // Demo-mode dataset. Nothing here talks to a real Docker daemon or
-// filesystem — it's all in-memory, seeded once per page load, and mutated
+// filesystem, it's all in-memory, seeded once per page load, and mutated
 // directly by mockApi.js so the demo actually feels interactive (starting
 // or stopping a "container" really does flip its state for the rest of the
 // session) without needing any backend at all. Resets on refresh, which is

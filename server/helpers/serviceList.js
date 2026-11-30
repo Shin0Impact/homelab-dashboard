@@ -4,7 +4,7 @@ import { docker, inferCategoryAndIcon } from "./dockerUtils.js";
 import { getCustomServices } from "./storage.js";
 
 // Builds the full service list (container-backed + pure custom), with every
-// entry's real `hidden` flag — unfiltered. Route handlers below decide what
+// entry's real `hidden` flag, unfiltered. Route handlers below decide what
 // to actually expose from this.
 export async function buildAllServices(req) {
   const rawContainers = await docker.listContainers({ all: true });

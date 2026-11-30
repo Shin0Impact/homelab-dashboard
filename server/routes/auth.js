@@ -82,9 +82,8 @@ const registerRateLimiter = createRateLimiter({
   maxAttempts: 10,
 });
 
-// Lets the frontend show a "create your admin account" screen instead of a
-// login form when no account exists yet. No auth needed — that's the point,
-// this runs before anyone can log in.
+// Tells the frontend to show the "create your admin account" screen when no
+// account exists yet. No auth, since it runs before anyone can log in.
 router.get("/setup-status", (req, res) => {
   try {
     res.json({ setupRequired: getUsers().length === 0 });
@@ -94,11 +93,10 @@ router.get("/setup-status", (req, res) => {
   }
 });
 
-// Creates the first (and only, via this route) admin account. Once any user
-// exists, this permanently refuses — it's a one-time bootstrap, not an open
-// registration endpoint. Whoever reaches this first after a fresh deploy
-// becomes the owner, same trade-off most self-hosted apps make (Nextcloud,
-// Immich, etc.) — so set this up right after first starting the container.
+// Creates the first admin account. Once any user exists this refuses, so it is
+// a one-time bootstrap and not open registration. Whoever gets here first after
+// a fresh deploy owns the instance (same as Nextcloud or Immich), so do it
+// right after starting the container.
 router.post("/register", registerRateLimiter, async (req, res) => {
   const { username, password } = req.body || {};
 

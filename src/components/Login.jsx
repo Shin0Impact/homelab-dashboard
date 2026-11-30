@@ -70,10 +70,8 @@ export function Login({ onSignIn }) {
       }
 
       if (data.token) {
-        // Just a UI convenience so the username field isn't blank every
-        // time — not sensitive, so it's fine to always remember regardless
-        // of the "Remember Session" choice, which is about the actual
-        // login token instead.
+        // Only used to prefill the username field next time. Not sensitive, so it
+        // is kept whatever "Remember Session" says; that only covers the token.
         localStorage.setItem("homelab_last_username", username)
         onSignIn({ ...data, remember })
       }

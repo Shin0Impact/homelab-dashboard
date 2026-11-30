@@ -104,7 +104,7 @@ router.post("/files/delete", wrap(async (req, res) => {
   const { full, rootReal } = resolveSafe(root, rel);
   if (full === rootReal) throw httpError(400, "Can't delete a root");
   const trash = path.join(rootReal, ".trash");
-  if (full === trash || full.startsWith(trash + path.sep)) throw httpError(400, "Already in trash — remove it from the host shell");
+  if (full === trash || full.startsWith(trash + path.sep)) throw httpError(400, "Already in trash, remove it from the host shell");
   fs.mkdirSync(trash, { recursive: true });
   fs.renameSync(full, path.join(trash, `${Date.now()}-${path.basename(full)}`));
   res.json({ ok: true, message: "Moved to .trash" });

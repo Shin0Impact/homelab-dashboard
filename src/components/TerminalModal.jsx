@@ -67,7 +67,7 @@ export function TerminalModal({ container, onClose }) {
         <div className="flex items-center justify-between border-b border-border p-3">
           <div className="flex items-center gap-2">
             <TermIcon className="h-5 w-5 text-primary" />
-            <h3 className="font-semibold">{container.name} — shell</h3>
+            <h3 className="font-semibold">{container.name}: shell</h3>
             <span className="text-xs text-muted-foreground">{status}</span>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-white/5 hover:text-foreground">

@@ -1,21 +1,14 @@
-// Shared fetch helper: attaches the bearer token automatically, and lets the
-// whole app react in one place when a token goes bad (expired, revoked, or
-// never existed) instead of every poller silently failing forever.
+// Shared fetch helper. Adds the bearer token and handles a bad token (expired,
+// revoked, missing) in one place instead of every poller failing on its own.
 //
-// Session storage: "Remember Session" actually controls something now —
-// checked writes to localStorage (survives closing the browser entirely,
-// paired with a 30-day token from the server), unchecked writes to
-// sessionStorage (cleared the moment the tab/browser closes, paired with a
-// 12-hour token). Only one copy ever exists at a time — logging in clears
-// whichever storage wasn't used, so a stale token can't linger in the other
-// one and cause confusing behavior later.
+// Session storage: "Remember Session" picks where the token lives. Checked uses
+// localStorage with the 30-day token, unchecked uses sessionStorage with the
+// 12-hour one. Logging in clears the other storage so a stale token cannot
+// linger there.
 //
-// Demo mode: when built with VITE_DEMO_MODE=true (the GitHub Pages build,
-// see .github/workflows/deploy-demo.yml), there's no backend at all — every
-// request here is instead answered by the in-memory mock in mockApi.js.
-// Everything else in the app is completely unaware of this; it just calls
-// authFetch()/apiFetch() like normal and gets back something that looks
-// exactly like a real fetch() Response.
+// Demo mode: with VITE_DEMO_MODE=true (the GitHub Pages build, see
+// .github/workflows/deploy-demo.yml) there is no backend, and every request is
+// answered by the in-memory mock in mockApi.js instead.
 import { mockFetch } from "./mockApi"
 
 export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "true"

@@ -118,7 +118,7 @@ export function HomeConfig({ initial, onSaved }) {
                     {(t?.fields || []).map((f) => (
                       <input
                         key={f.key} className={`${input} font-mono`} type={f.secret ? "password" : "text"}
-                        placeholder={f.secret && w[`${f.key}Set`] ? `${f.label} (saved — leave blank to keep)` : f.placeholder || f.label}
+                        placeholder={f.secret && w[`${f.key}Set`] ? `${f.label} (saved, leave blank to keep)` : f.placeholder || f.label}
                         value={w[f.key] ?? ""} onChange={(e) => patch(setWidgets, wi, { [f.key]: e.target.value })}
                       />
                     ))}

@@ -1,6 +1,6 @@
 import { state, resetDemoState, getFakeTelemetry, getFakeProcesses, getFakeLogs, seedComposeFor } from "./demoData"
 
-// Wraps a plain value as something that looks like a fetch() Response —
+// Wraps a plain value as something that looks like a fetch() Response:
 // same .ok / .status / .json() / .text() shape callers already expect,
 // so every existing authFetch() call site works completely unmodified.
 function mockResponse(status, body) {
@@ -80,7 +80,7 @@ const routes = [
     method: "POST",
     pattern: /^\/login$/,
     handler: async () => {
-      // Demo mode accepts anything — the point is to remove friction, not
+      // Demo mode accepts anything, the point is to remove friction, not
       // to test the real auth flow.
       await delay()
       return mockResponse(200, {
@@ -287,7 +287,7 @@ const routes = [
       if (!body.newPassword || body.newPassword.length < 8) {
         return mockResponse(400, { message: "New password must be at least 8 characters" })
       }
-      return mockResponse(200, { message: "Password updated (demo — not actually stored)." })
+      return mockResponse(200, { message: "Password updated (demo, not actually stored)." })
     },
   },
   {

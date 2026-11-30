@@ -15,7 +15,7 @@ export function HiddenPanel({ services, loading, onUnhide }) {
         </div>
       ) : services.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          Nothing hidden. Hidden containers stay running — they just won't show up in the list above.
+          Nothing hidden. Hidden containers stay running, they just won't show up in the list above.
         </p>
       ) : (
         <div className="mt-3 space-y-2">

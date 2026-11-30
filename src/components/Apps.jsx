@@ -58,7 +58,7 @@ export function Apps({ isAdmin = false, onInstalled }) {
       if (!c.ok) throw new Error([created.message, created.details].filter(Boolean).join("\n"))
 
       const up = await streamFetch(`/api/stacks/${encodeURIComponent(name)}/up`, { method: "POST" }, (chunk) => setOutput((o) => o + chunk))
-      if (!up.ok) throw new Error("Deploy failed — see output. The stack was created; fix it under Stacks.")
+      if (!up.ok) throw new Error("Deploy failed, see output. The stack was created; fix it under Stacks.")
       toast.success(`${selected.name} installed`)
       if (onInstalled) onInstalled()
     } catch (err) {

@@ -40,10 +40,8 @@ export function Metrics({ isAdmin = true }) {
     }
   }
 
-  // Per-container stats are their own endpoint (see server/routes/telemetry.js)
-  // specifically because they're expensive — one Docker stats() call per
-  // running container. Only fetch them while this page is actually open,
-  // and at a slower cadence than the cheap summary numbers above.
+  // Per-container stats come from their own endpoint because they cost one
+  // Docker stats call per container, so they are only polled on this page.
   const fetchProcesses = async () => {
     try {
       const res = await authFetch("/api/telemetry/processes")
@@ -51,7 +49,7 @@ export function Metrics({ isAdmin = true }) {
       const data = await res.json()
       dispatch(updateTelemetryData({ processes: data.processes }))
     } catch (err) {
-      // Non-fatal — the process table just keeps its last known values.
+      // Non-fatal, the process table just keeps its last known values.
     }
   }
 
@@ -101,7 +99,7 @@ export function Metrics({ isAdmin = true }) {
     <div className="w-full space-y-6 p-4 sm:p-6 md:p-8">
       {errorMsg && (
         <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
-          ⚠️ {errorMsg}
+          {errorMsg}
         </div>
       )}
 

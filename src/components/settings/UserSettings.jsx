@@ -142,11 +142,8 @@ export function UserSettings({ token, isAdmin = true }) {
     )
   }
 
-  // Only an Admin account itself, or another Admin, should ever see the
-  // delete option — and never for the last remaining Admin, or everyone
-  // could get locked out. (Previously this checked for the literal
-  // username "admin", which broke the moment someone picked their own
-  // username during first-run setup.)
+  // Only admins see the delete option, and never for the last admin, so
+  // nobody can lock everyone out.
   const adminCount = users.filter((u) => u.role === "Admin").length
   const canDelete = (u) => !(u.role === "Admin" && adminCount <= 1)
 

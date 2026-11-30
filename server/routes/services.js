@@ -8,8 +8,8 @@ import { authenticateToken, requireAdmin } from "./auth.js";
 const router = express.Router();
 
 // Reads: any logged-in user (Admin or Viewer) can see what's running.
-// Hidden services are left out of the normal list entirely — that's what
-// "hidden" means — and out of the counts, so the stat cards match what's
+// Hidden services are left out of the normal list entirely, that's what
+// "hidden" means, and out of the counts, so the stat cards match what's
 // actually shown.
 router.get("/containers", authenticateToken, handleGetServices);
 router.get("/services", authenticateToken, handleGetServices);
@@ -117,17 +117,11 @@ router.put("/services/:id", authenticateToken, requireAdmin, async (req, res) =>
   }
 });
 
-// "Delete" means two different things depending on what this actually is:
-//  - A service Homelab OS discovered from a real, still-running container:
-//    we have no business destroying that container. This just hides it
-//    from the dashboard (flips `hidden: true` on its override entry) —
-//    reversible from the Hidden Services list.
-//  - A purely custom entry with no backing container (added via "Add
-//    Service"): there's nothing to preserve, so this actually removes it.
-// Previously this always just filtered the override entry out, which for a
-// discovered service either did nothing (if it had never been customized)
-// or silently stripped its customization — the container, and the card
-// on the dashboard, both stayed exactly as they were either way.
+// Delete does one of two things:
+//  - For a service backed by a real container, it only hides it from the
+//    dashboard (hidden: true on its override), reversible from Hidden Services.
+//    The container itself is never touched.
+//  - For a custom entry with no container behind it, it removes the entry.
 router.delete("/services/:id", authenticateToken, requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
@@ -161,9 +155,7 @@ router.delete("/services/:id", authenticateToken, requireAdmin, async (req, res)
   }
 });
 
-// Starting/stopping/restarting a container is a real infrastructure action —
-// previously this had NO auth check at all, so anyone who could reach the
-// API could control any container on the host. Admin-only now.
+// Start, stop and restart act on real containers, so admins only.
 router.post(
   "/containers/:id/:action",
   authenticateToken,
@@ -186,9 +178,7 @@ router.post(
   },
 );
 
-// Container logs — the frontend's LogModal already called this endpoint,
-// but it never existed on the backend, so the log viewer was silently
-// broken. Any logged-in user can view logs (matches read access elsewhere).
+// Container logs. Any logged-in user can read them.
 router.get(
   "/containers/:id/logs",
   authenticateToken,
@@ -212,9 +202,8 @@ router.get(
   },
 );
 
-// Docker multiplexes stdout/stderr into one stream with an 8-byte header per
-// frame (when the container wasn't created with a TTY), so a raw buffer
-// isn't readable text on its own — strip the framing.
+// Without a TTY, Docker interleaves stdout and stderr with an 8-byte header
+// per frame, so the raw buffer has to be unwrapped before it reads as text.
 function demuxDockerLogBuffer(buffer) {
   let result = "";
   let offset = 0;

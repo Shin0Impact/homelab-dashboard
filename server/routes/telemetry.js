@@ -11,8 +11,7 @@ import { sumPhysical } from "../helpers/netRates.js";
 
 const router = express.Router();
 
-// Telemetry reveals container names, resource usage, and network topology —
-// all of these routes now require login (previously none of them did).
+// Telemetry shows container names, usage and network layout, so it needs login.
 router.get("/services-telemetry", authenticateToken, async (req, res) => {
   try {
     const servicesStats = await getServicesTelemetry();
@@ -62,10 +61,8 @@ router.get("/host", authenticateToken, (req, res) => {
   res.json(getHostInfo());
 });
 
-// Real network throughput via `systeminformation` — this used to be
-// Math.random(), so the download/upload graph never reflected the actual
-// host at all. si.networkStats() reports bytes/sec since its last call, so
-// the numbers settle in after the first couple of polls.
+// Network throughput from `systeminformation`. networkStats() reports bytes per
+// second since its previous call, so the first couple of polls read low.
 async function getNetworkThroughputKBs() {
   try {
     // "*" = every card. Without it only the default one is read, which misses
@@ -82,14 +79,8 @@ async function getNetworkThroughputKBs() {
   }
 }
 
-// CPU% via `systeminformation` instead of hand-rolled os.cpus() tick math.
-// The old implementation sampled os.cpus() every 2s and derived %busy from
-// the idle/total delta itself — mathematically the standard approach, but
-// systeminformation already handles the platform-specific quirks that
-// approach is prone to across different kernels/architectures (some ARM
-// boards and virtualized hosts report CPU tick counters that don't behave
-// the way the naive calculation assumes), and it's already a proven
-// dependency in this codebase for the network stats above.
+// CPU load from `systeminformation`, which already handles the tick-counter
+// quirks of ARM boards and virtualized hosts.
 async function getCpuPercent() {
   try {
     const load = await si.currentLoad();
@@ -150,15 +141,10 @@ router.get("/telemetry", authenticateToken, async (req, res) => {
   }
 });
 
-// Per-container CPU/memory breakdown for the Metrics page's process table.
-// Split out from /telemetry on purpose: this calls Docker's stats API once
-// per running container, which isn't cheap, and /telemetry itself is
-// polled globally every second the whole time you're logged in — not just
-// while looking at this table. Polling per-container stats at that rate
-// for every container on the host is real, sustained CPU overhead, and on
-// a lower-power box it can be enough to noticeably move the CPU-usage
-// number that this very page reports. This route is only fetched by the
-// Metrics page while it's actually open, and at a slower interval.
+// Per-container CPU and memory for the Metrics process table. Kept apart from
+// /telemetry because it calls Docker stats once per running container, and
+// /telemetry is polled every second. Only the Metrics page fetches this, and
+// less often.
 router.get("/telemetry/processes", authenticateToken, async (req, res) => {
   try {
     // Same measurements as everywhere else (cached for a few seconds): memory

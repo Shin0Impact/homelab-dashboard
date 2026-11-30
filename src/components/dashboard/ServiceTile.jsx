@@ -90,8 +90,8 @@ export function ServiceTile(props) {
         <span className="flex items-center gap-2 text-xs text-muted-foreground md:order-none">
           {service.isCustom ? <span className="hidden md:inline">Link</span> : <><StatusDot online={isOnline} /><span className="hidden md:inline">{isOnline ? "Running" : "Stopped"}</span></>}
         </span>
-        <span className="num hidden text-xs text-muted-foreground md:block">{service.port || "—"}</span>
-        <span className="hidden min-w-0 truncate text-xs text-muted-foreground md:block" title={service.image}>{service.image || "—"}</span>
+        <span className="num hidden text-xs text-muted-foreground md:block">{service.port || "-"}</span>
+        <span className="hidden min-w-0 truncate text-xs text-muted-foreground md:block" title={service.image}>{service.image || "-"}</span>
         <span className="hidden justify-end gap-0.5 md:flex">
           <Restart {...{ service, isOnline, isLoading, onAction, isAdmin }} className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />
           {isAdmin && !service.isCustom && <Toggle {...{ service, isOnline, isLoading, onToggle }} className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />}

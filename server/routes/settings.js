@@ -4,16 +4,13 @@ import { getSettings, saveSettings } from "../helpers/storage.js";
 
 const router = express.Router();
 
-// Left open (no auth): the frontend needs the theme/category config before
-// a user has logged in — e.g. to paint the login screen correctly — and
-// none of this is sensitive (no secrets, no per-user data).
+// No auth here: the login screen needs the theme and categories before anyone
+// has logged in, and nothing in them is sensitive.
 router.get("/", (req, res) => {
   res.json(getSettings());
 });
 
-// These are global settings shared by every user of the dashboard, not a
-// personal preference, so changing them is an Admin action — previously any
-// authenticated Viewer could rewrite them too.
+// These settings are shared by every user, so only admins can change them.
 router.put("/", authenticateToken, requireAdmin, (req, res) => {
   const currentSettings = getSettings();
   // Allowlist: only known keys, with basic type checks (no mass-assignment).

@@ -70,7 +70,7 @@ export function LogModal({ container, onClose }) {
         <div className="flex items-center justify-between gap-3 border-b border-border p-3">
           <div className="flex min-w-0 items-center gap-2">
             <Terminal className="h-5 w-5 shrink-0 text-primary" />
-            <h3 className="truncate font-semibold">{container.name} — live logs</h3>
+            <h3 className="truncate font-semibold">{container.name}: live logs</h3>
           </div>
           <div className="flex items-center gap-2">
             <input

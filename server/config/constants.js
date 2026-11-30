@@ -9,11 +9,8 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 
 export const PORT = process.env.PORT || 3000;
 
-// File & Directory Paths
-// Everything persistent lives under DATA_DIR, which is what docker-compose.yml
-// actually mounts a volume onto (./data:/app/server/data). Keep these in sync —
-// previously these files lived one level up, outside any mounted volume, so
-// users/settings/stacks were silently lost on every container recreation.
+// Everything persistent lives under DATA_DIR, which docker-compose.yml mounts
+// as a volume (./data:/app/server/data).
 const DATA_DIR = path.resolve(ROOT_DIR, "data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -29,10 +26,9 @@ export const STACKS_DIR = process.env.STACKS_DIR
 export const SELF_STACK = process.env.SELF_STACK || "homelab-dashboard";
 
 // --- JWT secret -----------------------------------------------------------
-// Never fall back to a hardcoded string — this repo is public, so a baked-in
-// default would be a known secret anyone could sign tokens with. If
-// JWT_SECRET isn't set in the environment, generate a random one on first
-// boot and persist it in DATA_DIR so existing sessions survive restarts.
+// No hardcoded fallback: the repo is public, so a baked-in default would be a
+// secret anyone could sign tokens with. Without JWT_SECRET in the environment
+// a random one is generated on first boot and kept in DATA_DIR.
 // Set JWT_SECRET yourself (env var) if you want it to also survive a fresh
 // data volume, or to keep it stable across multiple replicas.
 const JWT_SECRET_FILE = path.join(DATA_DIR, ".jwt_secret");
@@ -58,7 +54,7 @@ function loadOrCreateJwtSecret() {
     console.warn("Could not persist generated JWT secret:", err.message);
   }
   console.warn(
-    "[homelab-os] No JWT_SECRET set in the environment — generated a random " +
+    "[homelab-os] No JWT_SECRET set in the environment, generated a random " +
       "one and saved it to server/data/.jwt_secret. Set JWT_SECRET yourself " +
       "for a stable, portable secret instead.",
   );

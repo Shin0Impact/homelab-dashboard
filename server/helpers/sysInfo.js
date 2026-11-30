@@ -3,10 +3,9 @@ import { promisify } from "util";
 
 export const execAsync = promisify(exec);
 
-// Runs a binary directly with an argv array — no shell involved, so
-// arguments can never be interpreted as shell metacharacters. Use this
-// instead of execAsync whenever any part of the command comes from a
-// request (stack names, paths, etc.).
+// Runs a binary with an argv array and no shell, so arguments are never parsed
+// as shell syntax. Use this instead of execAsync whenever part of the command
+// comes from a request.
 export const execFileAsync = promisify(execFile);
 
 export const formatSize = (gb) =>

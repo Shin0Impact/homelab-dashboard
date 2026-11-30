@@ -71,11 +71,9 @@ export function Manage({
     }
   }
 
-  // Deleting a service backed by a real, still-running container can't
-  // actually delete anything (the container just gets rediscovered on the
-  // next poll) — so for those, this hides it from the dashboard instead,
-  // and says so before doing it. Pure custom entries (added via "Add
-  // Service", no container behind them) are genuinely removed.
+  // A service backed by a running container cannot really be deleted (it is
+  // rediscovered on the next poll), so it is hidden instead, after asking.
+  // Custom entries with no container are removed for good.
   const handleDeleteClick = async (s) => {
     if (!isAdmin) return
     const isRealContainer = !s.isCustom
@@ -83,7 +81,7 @@ export function Manage({
     const confirmed = await askConfirm({
       title: isRealContainer ? "Hide from dashboard?" : "Delete service?",
       message: isRealContainer
-        ? `This won't stop or remove the actual container — Homelab OS didn't create it, so it isn't Homelab OS's to delete. "${s.name}" will just stop showing up here. You can bring it back later from "Hidden Services".`
+        ? `This won't stop or remove the actual container, Homelab OS didn't create it, so it isn't Homelab OS's to delete. "${s.name}" will just stop showing up here. You can bring it back later from "Hidden Services".`
         : `This removes "${s.name}" from the dashboard permanently.`,
       confirmLabel: isRealContainer ? "Hide" : "Delete",
       danger: !isRealContainer,
