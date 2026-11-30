@@ -130,7 +130,7 @@ async function execute(job) {
 }
 
 async function updateStacks(names) {
-  const { resolveStackDir, findComposeFile, streamDocker, busy } = await import("../routes/stacks.js");
+  const { resolveStackDir, findComposeFile, streamDocker, busy } = await import("./stackFiles.js");
   const done = [];
   for (const name of names) {
     const dir = await resolveStackDir(name);

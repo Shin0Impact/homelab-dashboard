@@ -3,7 +3,7 @@ import fs from "fs";
 import { authenticateToken, requireAdmin } from "./auth.js";
 import { getUpdateStatus, invalidateUpdateCache } from "../helpers/updates.js";
 import { selfStatus, startSelfUpdate, readSelfLog, findSelf } from "../helpers/selfUpdate.js";
-import { busy, resolveStackDir, findComposeFile, streamDocker } from "./stacks.js";
+import { busy, resolveStackDir, findComposeFile, streamDocker } from "../helpers/stackFiles.js";
 import { snapshotCompose } from "../helpers/snapshots.js";
 import { SELF_STACK } from "../config/constants.js";
 import { spawn } from "child_process";
