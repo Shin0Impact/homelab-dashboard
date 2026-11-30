@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { summarise } from "../helpers/smart.js";
 
 test("healthy SATA drive", () => {
-  const r = summarise({ device: { name: "/dev/sda" }, model_name: "WDC 4TB", smart_status: { passed: true }, temperature: { current: 34 }, power_on_time: { hours: 4800 },
+  const r = summarise({ device: { name: "/dev/sda" }, model_name: "WDC Disk", smart_status: { passed: true }, temperature: { current: 34 }, power_on_time: { hours: 4800 },
     ata_smart_attributes: { table: [{ id: 5, raw: { value: 0 } }, { id: 197, raw: { value: 0 } }] } });
   assert.equal(r.status, "healthy");
   assert.equal(r.warnings.length, 0);

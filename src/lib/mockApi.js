@@ -324,7 +324,7 @@ const routes = [
   {
     method: "GET",
     pattern: /^\/files\/roots$/,
-    handler: async () => mockResponse(200, [{ index: 0, label: "4TB Drive", path: "/mnt/4TB1" }]),
+    handler: async () => mockResponse(200, [{ index: 0, label: "Storage", path: "/srv/data" }]),
   },
   {
     method: "GET",

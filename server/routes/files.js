@@ -8,9 +8,9 @@ import { mintTicket, redeemTicket } from "../helpers/tickets.js";
 
 const router = express.Router();
 
-// FILE_ROOTS="/opt/appdata=App data,/mnt/4TB1=4TB Drive". Only these trees
+// FILE_ROOTS="/opt/appdata=App data". Only these trees
 // are reachable; every path is resolved and checked against its root.
-const ROOTS = (process.env.FILE_ROOTS || "/opt/appdata=App data,/mnt/4TB1=4TB Drive")
+const ROOTS = (process.env.FILE_ROOTS || "/opt/appdata=App data")
   .split(",").map((s) => s.trim()).filter(Boolean)
   .map((e) => {
     const [p, ...l] = e.split("=");

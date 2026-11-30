@@ -27,8 +27,9 @@ services:
       - PORT=3333
       - STACKS_DIR=/opt/stacks
       - SELF_STACK=homelab-dashboard
-      - FILE_ROOTS=/opt/appdata=App data,/mnt/4TB1=4TB Drive
-      - DISK_PATHS=/opt/stacks=System,/mnt/4TB1=4TB Drive
+      # STORAGE_DIR = the big drive or folder you want in the file manager (set it in .env)
+      - FILE_ROOTS=/opt/appdata=App data,${STORAGE_DIR:-/srv/data}=Storage
+      - DISK_PATHS=/opt/stacks=System,${STORAGE_DIR:-/srv/data}=Storage
     # Optional disk health (SMART): list your disks and add SYS_RAWIO to cap_add.
     # Find them with: lsblk -d -o NAME,MODEL. NVMe drives also need SYS_ADMIN.
     # devices:
@@ -40,7 +41,7 @@ services:
       - /usr/bin/tailscale:/usr/bin/tailscale:ro
       - /opt/stacks:/opt/stacks
       - /opt/appdata:/opt/appdata
-      - /mnt/4TB1:/mnt/4TB1
+      - ${STORAGE_DIR:-/srv/data}:${STORAGE_DIR:-/srv/data}
       - /opt/appdata/homelab-dashboard/data:/app/server/data
     labels:
       - homepage.name=Homelab OS

@@ -30,10 +30,10 @@ export function getMemory() {
   return { total, available, used: total - available, swapTotal: 0, swapUsed: 0 };
 }
 
-// DISK_PATHS="/opt/stacks=System,/mnt/4TB1=4TB Drive" (label optional).
+// DISK_PATHS="/opt/stacks=System" (label optional).
 // Uses statfs on explicit paths instead of mounting the whole host root.
 export function getDiskPaths() {
-  const raw = process.env.DISK_PATHS || "/opt/stacks=System,/mnt/4TB1=4TB Drive";
+  const raw = process.env.DISK_PATHS || "/opt/stacks=System";
   return raw
     .split(",")
     .map((s) => s.trim())

@@ -11,7 +11,7 @@ const FILE = path.join(path.dirname(USERS_FILE), "backups.json");
 const PREFIX = "homelab-backup-";
 
 const roots = () =>
-  (process.env.FILE_ROOTS || "/opt/appdata=App data,/mnt/4TB1=4TB Drive")
+  (process.env.FILE_ROOTS || "/opt/appdata=App data")
     .split(",").map((s) => path.resolve(s.split("=")[0].trim())).filter((p) => fs.existsSync(p));
 
 export const DEFAULT_EXCLUDES = [
@@ -58,7 +58,7 @@ export function validateConfig(input) {
   const dest = typeof input.dest === "string" ? path.resolve(input.dest) : "";
   const fileRoots = roots().map(real).filter(Boolean);
   const destParent = real(path.dirname(dest)) || real(dest);
-  if (!dest || !destParent || !fileRoots.some((a) => inside(destParent, a))) return { error: "The backup folder must be inside one of your drives (for example /mnt/4TB1/backups)" };
+  if (!dest || !destParent || !fileRoots.some((a) => inside(destParent, a))) return { error: "The backup folder must be inside one of your drives (for example /srv/data/backups)" };
   out.dest = dest;
   out.keep = Math.min(Math.max(parseInt(input.keep, 10) || 7, 1), 60);
   const ex = (Array.isArray(input.excludes) ? input.excludes : []).map((e) => String(e).trim()).filter(Boolean);

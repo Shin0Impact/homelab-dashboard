@@ -48,7 +48,7 @@ services:
       - /opt/stacks:/opt/stacks
       # File manager + disk stats. Only these trees are reachable.
       - /opt/appdata:/opt/appdata
-      - /mnt/4TB1:/mnt/4TB1
+      - ${STORAGE_DIR:-/srv/data}:${STORAGE_DIR:-/srv/data}
     environment:
       - NODE_ENV=production
       # Runs as root by default. To run unprivileged set PUID/PGID (id -u / id -g).
@@ -62,8 +62,9 @@ services:
       - PORT=3333
       - STACKS_DIR=/opt/stacks
       - SELF_STACK=homelab-dashboard
-      - FILE_ROOTS=/opt/appdata=App data,/mnt/4TB1=4TB Drive
-      - DISK_PATHS=/opt/stacks=System,/mnt/4TB1=4TB Drive
+      # STORAGE_DIR = the big drive or folder you want in the file manager (set it in .env)
+      - FILE_ROOTS=/opt/appdata=App data,${STORAGE_DIR:-/srv/data}=Storage
+      - DISK_PATHS=/opt/stacks=System,${STORAGE_DIR:-/srv/data}=Storage
       # Optional but recommended: without this, a random secret is
       # generated on first boot and saved into ./data/.jwt_secret. Setting
       # it explicitly here keeps it stable even if that file is ever lost,
