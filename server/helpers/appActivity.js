@@ -31,13 +31,14 @@ const ago = (ts) => {
 const plural = (count, one, many = `${one}s`) => `${n(count)} ${count === 1 ? one : many}`;
 
 // "Anna watching Dune" / "3 watching: Dune, Andor…"
-function watching(items) {
+export function watching(items) {
   if (!items.length) return null;
   const mbps = (b) => `${(b / 1e6).toFixed(b >= 1e7 ? 0 : 1)} Mbps`;
   if (items.length === 1) {
     const [i] = items;
     const extra = [i.method, i.bitrate ? mbps(i.bitrate) : null].filter(Boolean).join(", ");
-    return `${i.user ? `${i.user} watching ` : "Watching "}${i.title}${extra ? ` · ${extra}` : ""}`;
+    const verb = i.paused ? "paused" : "watching";
+    return `${i.user ? `${i.user} ${verb} ` : `${i.paused ? "Paused" : "Watching"} `}${i.title}${extra ? ` · ${extra}` : ""}`;
   }
   const titles = items.slice(0, 2).map((i) => i.title).join(", ");
   const total = items.reduce((a, i) => a + (i.bitrate || 0), 0);
@@ -228,6 +229,7 @@ export const PROVIDERS = [
         title: s.NowPlayingItem.SeriesName || s.NowPlayingItem.Name,
         method: METHOD[s.PlayState?.PlayMethod],
         bitrate: s.TranscodingInfo?.Bitrate || s.NowPlayingItem.Bitrate || 0,
+        paused: s.PlayState?.IsPaused === true,
       })));
     },
   },

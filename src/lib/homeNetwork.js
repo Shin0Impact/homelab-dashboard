@@ -16,7 +16,6 @@ function load() {
 }
 function emit() { version++; subs.forEach((f) => f()) }
 
-export function getConfig() { return cfg }
 export function setConfig(patch) {
   cfg = { ...cfg, ...patch }
   try { localStorage.setItem(KEY, JSON.stringify(cfg)) } catch { /* private mode */ }

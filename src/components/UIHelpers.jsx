@@ -86,25 +86,6 @@ export function CategoryTag({ category }) {
   );
 }
 
-// --- Custom Appearance & Polling Hooks ---
-
-export function useCompactMode() {
-  const [isCompact, setIsCompact] = useState(() => {
-    return localStorage.getItem("homelab_compact") === "true";
-  });
-
-  useEffect(() => {
-    const handleSettingsChange = () => {
-      setIsCompact(localStorage.getItem("homelab_compact") === "true");
-    };
-
-    window.addEventListener("homelab_settings_updated", handleSettingsChange);
-    return () => window.removeEventListener("homelab_settings_updated", handleSettingsChange);
-  }, []);
-
-  return isCompact;
-}
-
 export function useDynamicPolling(callback) {
   const [intervalTime, setIntervalTime] = useState(() => {
     return (Number(localStorage.getItem("homelab_refresh")) || 10) * 1000;

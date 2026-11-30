@@ -1,11 +1,5 @@
-import { clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
 import { currentHost, swapHost } from "./homeNetwork";
 import { appUrl } from "./homeNetworkCore";
-
-export function cn(...inputs) {
-  return twMerge(clsx(inputs));
-}
 
 // Figures out where "Launch" should actually take you: prefer the
 // auto-detected port on the current host, fall back to a stored URL
