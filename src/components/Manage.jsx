@@ -19,6 +19,7 @@ import {
 import { ICONS, CategoryTag, ServiceIcon, StatusDot, glass } from "./UIHelpers"
 import { authFetch } from "../lib/api"
 import { getLaunchUrl } from "../lib/utils"
+import { currentHost } from "../lib/homeNetwork"
 import { useConfirm } from "./ConfirmDialog"
 
 const ICON_OPTIONS = [
@@ -473,7 +474,7 @@ export function Manage({
               const isOnline = checkIsOnline(s)
               const isFav = checkIsFavorite(s)
               const computedUrl = s.port
-                ? `${window.location.protocol}//${window.location.hostname}:${s.port}`
+                ? `${window.location.protocol}//${currentHost()}:${s.port}`
                 : s.url || "No exposed port"
 
               const isStartLoading = !!actionLoadingMap[`${s.id}-start`]
@@ -614,7 +615,7 @@ export function Manage({
           const isOnline = checkIsOnline(s)
           const isFav = checkIsFavorite(s)
           const computedUrl = s.port
-            ? `${window.location.protocol}//${window.location.hostname}:${s.port}`
+            ? `${window.location.protocol}//${currentHost()}:${s.port}`
             : s.url || "No exposed port"
 
           return (

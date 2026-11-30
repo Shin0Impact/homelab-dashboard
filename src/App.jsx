@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react"
+import { useHomeNetwork } from "./lib/homeNetwork"
 import { DEFAULT_ACCENT } from "./lib/accents"
 import { applyFavicon } from "./lib/favicon"
 import { useDispatch, useSelector } from "react-redux"
@@ -119,6 +120,7 @@ function AppShell() {
   })
 
   const theme = useSelector((state) => state.settings?.theme || "default")
+  useHomeNetwork()
   const accent = useSelector((state) => state.settings?.accent || DEFAULT_ACCENT)
 
   useEffect(() => {

@@ -6,6 +6,7 @@ import { AppearanceSettings } from "./settings/AppearanceSettings"
 import { UserSettings } from "./settings/UserSettings"
 import { BackupSettings } from "./settings/BackupSettings"
 import { NotificationSettings } from "./settings/NotificationSettings"
+import { HomeNetworkSettings } from "./settings/HomeNetworkSettings"
 import { Maintenance, MAINTENANCE_TABS } from "./Maintenance"
 import { authFetch, getToken } from "../lib/api"
 
@@ -76,6 +77,7 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <CategoriesSettings isAdmin={isAdmin} />
           <AppearanceSettings />
+          <HomeNetworkSettings />
           <UserSettings token={token} isAdmin={isAdmin} />
           <BackupSettings isAdmin={isAdmin} />
           <div className="lg:col-span-2"><NotificationSettings isAdmin={isAdmin} /></div>

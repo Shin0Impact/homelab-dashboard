@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react"
+import { swapHost } from "../../lib/homeNetwork"
 import { Settings2, ExternalLink, Bookmark as BookmarkIcon } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { glass } from "../UIHelpers"
@@ -128,7 +129,7 @@ export function HomeSections({ isAdmin }) {
           </p>
           <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {g.bookmarks.map((b) => (
-              <a key={b.id} href={b.url} target="_blank" rel="noreferrer" title={b.description || b.url}
+              <a key={b.id} href={swapHost(b.url)} target="_blank" rel="noreferrer" title={b.description || b.url}
                 className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition-colors hover:bg-secondary/30 ${glass}`}>
                 <span className="truncate">{b.name}</span>
                 <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
