@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from "react"
 import { RefreshCw, Smartphone, Monitor, Server, Globe } from "lucide-react"
 import { authFetch } from "../lib/api"
 import { StatusDot } from "./UIHelpers"
+import { LanTab } from "./network/LanTab"
 
 const OS_ICON = { android: Smartphone, ios: Smartphone, windows: Monitor, macos: Monitor, linux: Server }
 const ago = (t) => {
@@ -12,7 +13,7 @@ const ago = (t) => {
   return `${Math.round(m / 1440)} days ago`
 }
 
-export function Network() {
+function TailscaleTab() {
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -77,6 +78,22 @@ export function Network() {
           {stale.length} device{stale.length > 1 ? "s haven't" : " hasn't"} been seen for over 30 days: {stale.map((d) => d.name).join(", ")}. Remove old ones in the Tailscale admin console (Machines), since devices can only be deleted there.
         </p>
       )}
+    </div>
+  )
+}
+
+const TABS = [["tailscale", "Tailscale"], ["lan", "Local network"]]
+
+export function Network() {
+  const [tab, setTab] = useState("tailscale")
+  return (
+    <div>
+      <div className="mx-auto flex max-w-4xl gap-1 px-4 pt-4 sm:px-6 md:px-8">
+        {TABS.map(([id, label]) => (
+          <button key={id} onClick={() => setTab(id)} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tab === id ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{label}</button>
+        ))}
+      </div>
+      {tab === "tailscale" ? <TailscaleTab /> : <LanTab />}
     </div>
   )
 }

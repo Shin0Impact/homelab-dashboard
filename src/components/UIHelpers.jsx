@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useLogoPlate } from "../lib/logoTone";
 import {
   Bot,
   Cctv,
@@ -47,18 +48,35 @@ export function ServiceIcon({ service, className = "h-9 w-9" }) {
   const [imgError, setImgError] = useState(false);
   const FallbackIcon = ICONS[service?.icon] || Container;
 
+  const plate = useLogoPlate(service?.iconUrl);
+
   if (service?.iconUrl && !imgError) {
     return (
       <img
         src={service.iconUrl}
         alt={service.name}
-        className={`${className} object-contain p-0.5`}
+        className={`${className} object-contain ${plate ? "" : "p-0.5"}`}
+        style={plate}
         onError={() => setImgError(true)}
       />
     );
   }
 
   return <FallbackIcon className={className} />;
+}
+
+// A logo from the icon CDN, with the same contrast plate as ServiceIcon.
+export function StoreLogo({ src, className = "h-9 w-9" }) {
+  const plate = useLogoPlate(src);
+  return (
+    <img
+      src={src}
+      alt=""
+      className={`${className} rounded-lg object-contain`}
+      style={plate}
+      onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+    />
+  );
 }
 
 // A status LED: lit green when up, red when down. No pulsing animation.

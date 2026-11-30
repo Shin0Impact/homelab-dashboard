@@ -213,6 +213,38 @@ const routes = [
   },
   {
     method: "GET",
+    pattern: /^\/tailscale\/devices/,
+    handler: async () => {
+      const ago = (m) => Date.now() - m * 60000
+      return mockResponse(200, {
+        connected: true, tailnet: "demo-tailnet.ts.net", magicDns: "demo-tailnet.ts.net", state: "Running", health: [],
+        devices: [
+          { name: "homelab", dns: "homelab", ip: "100.64.0.1", os: "linux", tags: [], online: true, direct: true, isSelf: true, canBeExitNode: true, lastSeen: ago(0) },
+          { name: "pixel-8", dns: "pixel-8", ip: "100.64.0.2", os: "android", tags: [], online: true, relay: "tlv", lastSeen: ago(1) },
+          { name: "desktop", dns: "desktop", ip: "100.64.0.3", os: "windows", tags: [], online: false, lastSeen: ago(300) },
+        ],
+      })
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/network\/lan/,
+    handler: async () => {
+      const now = Date.now()
+      return mockResponse(200, {
+        error: "",
+        networks: [{ iface: "eth0", address: "192.168.1.20", bits: 24 }],
+        devices: [
+          { mac: "a4:83:e7:00:00:01", ip: "192.168.1.1", name: "Router", hostname: "", random: false, online: true, isNew: false, first: now - 9e8, last: now },
+          { mac: "a4:83:e7:00:00:02", ip: "192.168.1.20", name: "Homelab", hostname: "homelab", random: false, online: true, isNew: false, first: now - 9e8, last: now },
+          { mac: "da:a1:19:00:00:03", ip: "192.168.1.34", name: "", hostname: "", random: true, online: true, isNew: true, first: now - 3600e3, last: now },
+          { mac: "a4:83:e7:00:00:04", ip: "192.168.1.50", name: "Living room TV", hostname: "", random: false, online: false, isNew: false, first: now - 9e8, last: now - 7200e3 },
+        ],
+      })
+    },
+  },
+  {
+    method: "GET",
     pattern: /^\/disks\/overview/,
     handler: async () => {
       const u = (used, total) => ({ totalBytes: total, usedBytes: used, freeBytes: total - used, percent: Math.round((used / total) * 100) })

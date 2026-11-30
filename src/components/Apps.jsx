@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react"
 import { Search, X, Download, Loader2, Store } from "lucide-react"
 import { authFetch, streamFetch } from "../lib/api"
-import { glass } from "./UIHelpers"
+import { glass, StoreLogo } from "./UIHelpers"
 import { useToast } from "./Toast"
 
 const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("")
@@ -94,7 +94,7 @@ export function Apps({ isAdmin = false, onInstalled }) {
         {shown.map((t) => (
           <button key={t.id} onClick={() => open(t)} className={`flex flex-col gap-3 rounded-2xl p-4 text-left transition-colors hover:bg-secondary/20 ${glass}`}>
             <div className="flex items-center gap-3">
-              <img src={`${ICON_BASE}/${t.icon}.svg`} alt="" className="h-9 w-9 rounded-lg" onError={(e) => { e.currentTarget.style.visibility = "hidden" }} />
+              <StoreLogo src={`${ICON_BASE}/${t.icon}.svg`} />
               <div>
                 <p className="font-semibold">{t.name}</p>
                 <p className="text-[11px] text-muted-foreground">{t.category}</p>
