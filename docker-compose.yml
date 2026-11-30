@@ -51,6 +51,8 @@ services:
       - ${STORAGE_DIR:-/srv/data}:${STORAGE_DIR:-/srv/data}
     environment:
       - NODE_ENV=production
+      # Optional: a GitHub token (no scopes needed) lifts the update-check limit.
+      # - GITHUB_TOKEN=
       # Runs as root by default. To run unprivileged set PUID/PGID (id -u / id -g).
       # - PUID=1000
       # - PGID=1000

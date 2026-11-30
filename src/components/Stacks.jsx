@@ -8,6 +8,7 @@ import { StackCard } from "./stacks/StackCard"
 import { StackEditor } from "./stacks/StackEditor"
 import { glass } from "./stacks/styles"
 import { TEMPLATE } from "./stacks/template"
+import { Chips } from "./Chips"
 
 const NAME_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/
 
@@ -264,11 +265,7 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
       </div>
 
       {stackCats.length > 1 && (
-        <div className="flex flex-wrap gap-1.5">
-          {["All", ...stackCats].map((c) => (
-            <button key={c} onClick={() => setCat(c)} className={`rounded-full border px-3 py-1 text-xs font-medium ${cat === c ? "border-primary/30 bg-primary/15 text-primary" : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"}`}>{c}</button>
-          ))}
-        </div>
+        <Chips options={["All", ...stackCats]} value={cat} onChange={setCat} />
       )}
 
       <div className="grid grid-cols-1 gap-3">

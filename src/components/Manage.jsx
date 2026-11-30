@@ -7,6 +7,7 @@ import { isFavorite } from "./manage/helpers"
 import { Plus, Search, EyeOff, Eye } from "lucide-react"
 import { authFetch } from "../lib/api"
 import { useConfirm } from "./ConfirmDialog"
+import { Chips } from "./Chips"
 
 export function Manage({
   services: initialServices = [],
@@ -215,22 +216,7 @@ export function Manage({
 
       {isAdmin && showHidden && <HiddenPanel services={hiddenServices} loading={loadingHidden} onUnhide={handleUnhide} />}
 
-      {/* Category Pills Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-        {filterOptions.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setSelectedCategory(cat)}
-            className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-              selectedCategory === cat
-                ? "border-teal-500/40 bg-teal-500/20 text-teal-400"
-                : "border-border bg-secondary/30 text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
+      <Chips options={filterOptions} value={selectedCategory} onChange={setSelectedCategory} />
 
       <ServiceTable services={filteredServices} total={localServices.length} isAdmin={isAdmin} actionLoadingMap={actionLoadingMap} onAction={handleContainerAction} onToggleFavorite={handleToggleFavorite} onEdit={openEdit} onDelete={handleDeleteClick} />
       <ServiceCards services={filteredServices} total={localServices.length} isAdmin={isAdmin} onAction={handleContainerAction} onToggleFavorite={handleToggleFavorite} onEdit={openEdit} onDelete={handleDeleteClick} />

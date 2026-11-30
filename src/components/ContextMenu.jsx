@@ -183,6 +183,8 @@ export function ContextMenuLayer({ onHome, onSearch, page, atHome }) {
         if (!items.length && actions.current.page) items.push({ header: actions.current.page })
         items.push(...navItems())
       }
+      const picked = field ? "" : window.getSelection?.().toString().trim()
+      if (picked && !items.some((i) => i.label === "Copy")) items.unshift({ label: "Copy", icon: Copy, hint: "Ctrl C", onClick: () => copyText(picked) }, { divider: true })
       publish({ x: e.clientX, y: e.clientY, items })
     }
     const clear = () => { if (press) { clearTimeout(press.timer); press = null } }

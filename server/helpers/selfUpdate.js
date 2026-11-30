@@ -61,6 +61,40 @@ export async function findSelf() {
 
 const readFileSafe = (p) => { try { return fs.readFileSync(p, "utf-8"); } catch { return ""; } };
 
+// GitHub allows 60 anonymous requests an hour per address. Ask at most every 30
+// minutes, send the saved ETag so an unchanged answer (304) costs nothing, and
+// use GITHUB_TOKEN when set (5000 an hour). When limited, keep the last answer.
+const COMMIT_TTL_MS = 30 * 60 * 1000;
+const commitCache = new Map();
+
+export function resetCommitCache() { commitCache.clear(); }
+
+export async function latestCommit(repo, fetchImpl) {
+  const branch = repo.branch || "HEAD";
+  const key = `${repo.owner}/${repo.repo}#${branch}`;
+  const hit = commitCache.get(key);
+  if (hit && Date.now() - hit.at < COMMIT_TTL_MS) return hit.body;
+  const headers = { Accept: "application/vnd.github+json", "User-Agent": "homelab-os" };
+  const token = (process.env.GITHUB_TOKEN || "").trim();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (hit?.etag) headers["If-None-Match"] = hit.etag;
+  const res = await fetchImpl(`https://api.github.com/repos/${repo.owner}/${repo.repo}/commits/${encodeURIComponent(branch)}`, { headers });
+  if (res.status === 304 && hit) { hit.at = Date.now(); return hit.body; }
+  if (!res.ok) {
+    const limited = (res.status === 403 || res.status === 429) && res.headers?.get?.("x-ratelimit-remaining") === "0";
+    if (hit) { hit.at = Date.now() - COMMIT_TTL_MS + 5 * 60 * 1000; return hit.body; }
+    if (limited) {
+      const reset = Number(res.headers.get("x-ratelimit-reset")) * 1000;
+      const when = reset ? ` Try again after ${new Date(reset).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.` : "";
+      throw new Error(`GitHub is limiting requests from this server.${when}${token ? "" : " Setting GITHUB_TOKEN raises the limit."}`);
+    }
+    throw new Error(`GitHub answered ${res.status}`);
+  }
+  const body = await res.json();
+  commitCache.set(key, { body, etag: res.headers?.get?.("etag") || "", at: Date.now() });
+  return body;
+}
+
 export async function selfStatus(fetchImpl = fetch) {
   const self = await findSelf();
   if (!self) return { canUpdate: false, reason: "Could not find this app's own container. Is it started by compose?" };
@@ -82,12 +116,7 @@ export async function selfStatus(fetchImpl = fetch) {
     } else {
       const repo = repoFromCompose(compose);
       if (!repo) { out.note = "No GitHub repository found in the compose file, so I can't tell if there's a newer version."; return out; }
-      const branch = repo.branch || "HEAD";
-      const res = await fetchImpl(`https://api.github.com/repos/${repo.owner}/${repo.repo}/commits/${encodeURIComponent(branch)}`, {
-        headers: { Accept: "application/vnd.github+json", "User-Agent": "homelab-os" },
-      });
-      if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
-      const j = await res.json();
+      const j = await latestCommit(repo, fetchImpl);
       const date = j.commit?.committer?.date || j.commit?.author?.date;
       out.latest = { sha: String(j.sha || "").slice(0, 7), date, message: String(j.commit?.message || "").split("\n")[0].slice(0, 100) };
       out.available = Boolean(created && date && Date.parse(date) > Date.parse(created) + 60_000);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { detectMode, repoFromCompose, buildScript } from "../helpers/selfUpdate.js";
+import { detectMode, repoFromCompose, buildScript, latestCommit, resetCommitCache } from "../helpers/selfUpdate.js";
 
 test("detects build vs pull from the compose file", () => {
   assert.equal(detectMode("services:\n  a:\n    build:\n      context: https://github.com/o/r.git#revamp\n"), "build");
@@ -27,4 +27,20 @@ test("locateComposeFile prefers the label, then falls back to the stacks folder"
   assert.equal(locateComposeFile("", "/opt/stacks", "x", has(["/opt/stacks/x/compose.yml"])), "/opt/stacks/x/compose.yml");
   assert.equal(locateComposeFile("/gone/compose.yaml", "/opt/stacks", "x", has(["/opt/stacks/x/compose.yaml"])), "/opt/stacks/x/compose.yaml");
   assert.equal(locateComposeFile("", "/opt/stacks", "x", has([])), "");
+});
+
+const reply = (status, body, headers = {}) => ({ status, ok: status >= 200 && status < 300, headers: { get: (k) => headers[k.toLowerCase()] }, json: async () => body });
+
+test("commit checks are cached, and a rate limit explains itself", async () => {
+  resetCommitCache();
+  const repo = { owner: "o", repo: "r", branch: "main" };
+  let calls = 0;
+  const ok = async () => { calls++; return reply(200, { sha: "abc" }, { etag: "e1" }); };
+  await latestCommit(repo, ok);
+  await latestCommit(repo, ok);
+  assert.equal(calls, 1);
+
+  resetCommitCache();
+  const limited = async () => reply(403, {}, { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 600) });
+  await assert.rejects(() => latestCommit(repo, limited), /limiting requests/);
 });
