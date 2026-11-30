@@ -109,7 +109,8 @@ router.put("/:name", authenticateToken, requireAdmin, async (req, res) => {
   // Keep the previous version in <stack>/.history (newest 20).
   snapshotCompose(dir, file, "save");
   writeAtomic(file, compose);
-  if (env !== undefined) writeAtomic(envFile, env, 0o600);
+  // An empty .env is not worth creating; it only left a root-owned file behind.
+  if (env !== undefined && (env.trim() || hadEnv)) writeAtomic(envFile, env, 0o600);
 
   if (!deploy) return res.json({ saved: true });
 

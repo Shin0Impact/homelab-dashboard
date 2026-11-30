@@ -46,7 +46,12 @@ export function readText(p) {
 
 export function writeAtomic(p, content, mode = 0o644) {
   const tmp = `${p}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, content, { mode });
+  // Keep the owner and permissions of a file that is already there. The server runs
+  // as root, and a rewritten file must not turn root-only for the person who owns it.
+  let old = null;
+  try { old = fs.statSync(p); } catch { /* new file */ }
+  fs.writeFileSync(tmp, content, { mode: old ? old.mode & 0o777 : mode });
+  if (old) { try { fs.chownSync(tmp, old.uid, old.gid); } catch { /* not allowed, keep ours */ } }
   fs.renameSync(tmp, p);
 }
 
