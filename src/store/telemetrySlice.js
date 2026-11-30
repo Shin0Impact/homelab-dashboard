@@ -65,7 +65,7 @@ const telemetrySlice = createSlice({
         state.netHistory = [
           ...state.netHistory,
           { t: timeStr, down: data.net.down || 0, up: data.net.up || 0 },
-        ].slice(-20);
+        ].slice(-60);
       }
 
       if (data.ram) {

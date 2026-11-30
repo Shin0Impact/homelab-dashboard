@@ -33,9 +33,15 @@ const plural = (count, one, many = `${one}s`) => `${n(count)} ${count === 1 ? on
 // "Anna watching Dune" / "3 watching: Dune, Andor…"
 function watching(items) {
   if (!items.length) return null;
-  if (items.length === 1) return `${items[0].user ? `${items[0].user} watching ` : "Watching "}${items[0].title}`;
+  const mbps = (b) => `${(b / 1e6).toFixed(b >= 1e7 ? 0 : 1)} Mbps`;
+  if (items.length === 1) {
+    const [i] = items;
+    const extra = [i.method, i.bitrate ? mbps(i.bitrate) : null].filter(Boolean).join(", ");
+    return `${i.user ? `${i.user} watching ` : "Watching "}${i.title}${extra ? ` · ${extra}` : ""}`;
+  }
   const titles = items.slice(0, 2).map((i) => i.title).join(", ");
-  return `${items.length} watching: ${titles}${items.length > 2 ? "…" : ""}`;
+  const total = items.reduce((a, i) => a + (i.bitrate || 0), 0);
+  return `${items.length} watching: ${titles}${items.length > 2 ? "…" : ""}${total ? ` · ${mbps(total)}` : ""}`;
 }
 
 // ---- tiny HTTP client that finds the app's address ------------------------
@@ -207,7 +213,13 @@ export const PROVIDERS = [
     id: "jellyfin", label: "Jellyfin", match: /jellyfin/, ports: [8096], widget: "jellyfin", needs: "key",
     async run({ get, widget }) {
       const sessions = await get("/Sessions?ActiveWithinSeconds=90", key("X-Emby-Token", widget.apiKey));
-      return watching(sessions.filter((s) => s.NowPlayingItem).map((s) => ({ user: s.UserName, title: s.NowPlayingItem.SeriesName || s.NowPlayingItem.Name })));
+      const METHOD = { DirectPlay: "direct play", DirectStream: "direct stream", Transcode: "transcoding" };
+      return watching(sessions.filter((s) => s.NowPlayingItem).map((s) => ({
+        user: s.UserName,
+        title: s.NowPlayingItem.SeriesName || s.NowPlayingItem.Name,
+        method: METHOD[s.PlayState?.PlayMethod],
+        bitrate: s.TranscodingInfo?.Bitrate || s.NowPlayingItem.Bitrate || 0,
+      })));
     },
   },
   {

@@ -7,6 +7,7 @@ import { getServicesTelemetry } from "../helpers/appActivity.js";
 import { authenticateToken } from "./auth.js";
 import { getContainerStats } from "../helpers/containerStats.js";
 import { getTailscaleDevices } from "../helpers/tailscale.js";
+import { sumPhysical } from "../helpers/netRates.js";
 
 const router = express.Router();
 
@@ -67,16 +68,17 @@ router.get("/host", authenticateToken, (req, res) => {
 // the numbers settle in after the first couple of polls.
 async function getNetworkThroughputKBs() {
   try {
-    const netStats = await si.networkStats();
-    const totalRxSec = netStats.reduce((sum, n) => sum + (n.rx_sec || 0), 0);
-    const totalTxSec = netStats.reduce((sum, n) => sum + (n.tx_sec || 0), 0);
+    // "*" = every card. Without it only the default one is read, which misses
+    // traffic when the default route is not the card the streams leave from.
+    const { rx, tx, ifaces } = sumPhysical(await si.networkStats("*"));
     return {
-      down: Math.round((totalRxSec / 1024) * 10) / 10,
-      up: Math.round((totalTxSec / 1024) * 10) / 10,
+      down: Math.round((rx / 1024) * 10) / 10,
+      up: Math.round((tx / 1024) * 10) / 10,
+      ifaces,
     };
   } catch (err) {
     console.error("Network stats error:", err.message);
-    return { down: 0, up: 0 };
+    return { down: 0, up: 0, ifaces: [] };
   }
 }
 

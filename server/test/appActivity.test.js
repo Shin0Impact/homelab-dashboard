@@ -16,7 +16,7 @@ before(async () => {
     if (u.startsWith("/api/v3/health")) return json([]);
     if (u.startsWith("/api/v2/transfer/info")) return json({ dl_info_speed: 3 * 1048576, up_info_speed: 0 });
     if (u.startsWith("/api/v2/torrents/info")) return json([{ state: "downloading" }, { state: "uploading" }, { state: "pausedUP" }]);
-    if (u.startsWith("/Sessions")) return json([{ UserName: "Anna", NowPlayingItem: { Name: "Pilot", SeriesName: "Andor" } }, { UserName: "Sam" }]);
+    if (u.startsWith("/Sessions")) return json([{ UserName: "Anna", NowPlayingItem: { Name: "Pilot", SeriesName: "Andor", Bitrate: 18000000 }, PlayState: { PlayMethod: "DirectPlay" } }, { UserName: "Sam" }]);
     if (u.startsWith("/api/events")) return json([{ label: "person", camera: "porch", start_time: Date.now() / 1000 - 120 }]);
     if (u.startsWith("/transmission/rpc")) {
       if (req.headers["x-transmission-session-id"] !== "abc") return json({}, 409, { "X-Transmission-Session-Id": "abc" });
@@ -68,7 +68,7 @@ test("who is watching, Transmission's session handshake, empty request lists", a
     [box("jellyfin", "jellyfin/jellyfin", 8096), box("transmission", "lscr.io/linuxserver/transmission", 9091), box("overseerr", "sctx/overseerr", 5055)],
     [{ type: "jellyfin", apiKey: "k" }, { type: "overseerr", apiKey: "k" }],
   );
-  assert.equal(rows.jellyfin.detail, "Anna watching Andor");
+  assert.equal(rows.jellyfin.detail, "Anna watching Andor · direct play, 18 Mbps");
   assert.equal(rows.transmission.detail, "↑ 2.0 MB/s · 1 downloading");
   assert.equal(rows.overseerr, undefined);
 });
