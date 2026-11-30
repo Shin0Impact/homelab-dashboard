@@ -1,51 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from "react"
-import { Select } from "./Select"
-import {
-  Layers, Play, Square, RotateCw, Download, Trash2, FileCode, Plus, Search,
-  AlertCircle, X, Save, Loader2, Rocket, Terminal,
-} from "lucide-react"
+import { Plus, Search, AlertCircle } from "lucide-react"
 import { authFetch, streamFetch } from "../lib/api"
 import { dockerRunToCompose } from "../lib/dockerRun"
 import { useToast } from "./Toast"
 import { useConfirm } from "./ConfirmDialog"
-import { OutputPane } from "./OutputPane"
-import { CategoryTag } from "./UIHelpers"
+import { StackCard } from "./stacks/StackCard"
+import { StackEditor } from "./stacks/StackEditor"
+import { glass } from "./stacks/styles"
+import { TEMPLATE } from "./stacks/template"
 
-const glass = "border border-border bg-card text-card-foreground  shadow-sm transition-colors"
 const NAME_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/
-
-const STATE_STYLE = {
-  running: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-  partial: "bg-amber-500/10 text-amber-500 border-amber-500/20",
-  stopped: "bg-rose-500/10 text-rose-500 border-rose-500/20",
-  inactive: "bg-secondary text-muted-foreground border-border",
-}
-
-const TEMPLATE = `services:
-  app:
-    image: nginx:latest
-    restart: unless-stopped
-    ports:
-      - "8080:80"
-`
-
-function ActionButton({ icon: Icon, label, onClick, disabled, tone = "secondary" }) {
-  const tones = {
-    secondary: "border-border bg-secondary text-secondary-foreground hover:bg-secondary/80",
-    green: "border-emerald-500/20 bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25",
-    red: "border-rose-500/20 bg-rose-500/15 text-rose-500 hover:bg-rose-500/25",
-  }
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      title={label}
-      className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tones[tone]}`}
-    >
-      <Icon className="h-3.5 w-3.5" /> <span className="hidden lg:inline">{label}</span>
-    </button>
-  )
-}
 
 export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
   const toast = useToast()
@@ -308,60 +272,9 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
       )}
 
       <div className="grid grid-cols-1 gap-3">
-        {filtered.map((s) => {
-          const showOut = output.name === s.name && (output.text || output.running)
-          return (
-            <div key={s.name} className={`space-y-3 rounded-2xl p-4 ${glass}`}>
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary ring-1 ring-primary/25">
-                    <Layers className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-base font-semibold">{s.name}</h3>
-                      {s.category && <CategoryTag category={s.category} />}
-                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATE_STYLE[s.state]}`}>
-                        {s.state === "inactive" ? "Not deployed" : `${s.running}/${s.total} running`}
-                      </span>
-                      {!s.managed && (
-                        <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground" title="Not in the stacks folder; actions only, no editing">
-                          external
-                        </span>
-                      )}
-                      {s.isSelf && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">this app</span>}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {s.managed && (
-                    <ActionButton icon={FileCode} label={isAdmin ? "Edit" : "View"} onClick={() => openEditor(s.name)} disabled={!isAdmin} />
-                  )}
-                  <ActionButton icon={Terminal} label="Logs" disabled={!isAdmin || s.state === "inactive"} onClick={() => (logs.name === s.name ? closeLogs() : openLogs(s.name))} />
-                  <ActionButton icon={Play} label="Start" tone="green" disabled={!isAdmin || s.isSelf} onClick={() => runAction(s.name, s.state === "inactive" ? "up" : "start")} />
-                  <ActionButton icon={Square} label="Stop" disabled={!isAdmin || s.isSelf || s.state === "inactive"} onClick={() => runAction(s.name, "stop")} />
-                  <ActionButton icon={RotateCw} label="Restart" disabled={!isAdmin || s.isSelf || s.state === "inactive"} onClick={() => runAction(s.name, "restart")} />
-                  <ActionButton icon={Download} label="Update" disabled={!isAdmin || s.isSelf} onClick={() => runAction(s.name, "update")} />
-                  <ActionButton icon={Square} label="Down" tone="red" disabled={!isAdmin || s.isSelf || s.state === "inactive"} onClick={() => runAction(s.name, "down")} />
-                  {s.managed && (
-                    <ActionButton icon={Trash2} label="Delete" tone="red" disabled={!isAdmin || s.isSelf} onClick={() => remove(s.name)} />
-                  )}
-                </div>
-              </div>
-              {showOut && <OutputPane text={output.text} running={output.running} />}
-              {logs.name === s.name && (
-                <div>
-                  <div className="mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
-                    <span>{logs.live ? "Live logs, newest at the bottom" : "Log stream ended"}</span>
-                    <button onClick={closeLogs} className="hover:text-foreground">Close logs</button>
-                  </div>
-                  <OutputPane text={logs.text || (logs.live ? "" : "No log output.")} running={logs.live} />
-                </div>
-              )}
-            </div>
-          )
-        })}
+        {filtered.map((s) => (
+          <StackCard key={s.name} stack={s} isAdmin={isAdmin} output={output} logs={logs} closeLogs={closeLogs} openLogs={openLogs} openEditor={openEditor} runAction={runAction} remove={remove} />
+        ))}
 
         {!loading && filtered.length === 0 && (
           <div className={`flex flex-col items-center gap-2 rounded-2xl p-8 text-center text-sm text-muted-foreground ${glass}`}>
@@ -372,117 +285,7 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
       </div>
 
       {editor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => !saving && setEditor(null)} />
-          <div className={`relative flex max-h-[90vh] w-full max-w-3xl flex-col gap-4 rounded-2xl p-5 ${glass}`}>
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <FileCode className="h-5 w-5 text-primary" />
-                {editor.isNew ? (
-                  <input
-                    autoFocus
-                    placeholder="stack-name"
-                    value={editor.name}
-                    onChange={(e) => setEditor({ ...editor, name: e.target.value.toLowerCase() })}
-                    className="rounded-lg border border-border bg-input/50 px-2 py-1 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-                  />
-                ) : (
-                  <h3 className="font-semibold">{editor.name}</h3>
-                )}
-              </div>
-              <button onClick={() => !saving && setEditor(null)} className="text-muted-foreground hover:text-foreground">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex gap-1">
-              {["compose", "env"].map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setEditor({ ...editor, tab: t })}
-                  className={`rounded-lg px-3 py-1 text-xs font-medium ${editor.tab === t ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}
-                >
-                  {t === "compose" ? "compose.yaml" : ".env"}
-                </button>
-              ))}
-            </div>
-
-            {editor.tab === "compose" && !editor.loading && history.length > 0 && (
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                Earlier versions
-                <Select value="" onChange={(e) => loadVersion(e.target.value)} className="rounded-lg border border-border bg-input/40 px-2 py-1 text-xs">
-                  <option value="">Choose one to load…</option>
-                  {history.map((h) => <option key={h.file} value={h.file}>{new Date(h.t).toLocaleString()} ({h.reason === "update" ? "before update" : "saved"})</option>)}
-                </Select>
-              </label>
-            )}
-
-            {editor.tab === "compose" && !editor.loading && (
-              runImport === null ? (
-                <button onClick={() => setRunImport("")} className="self-start text-xs text-primary hover:underline">Start from a docker run command</button>
-              ) : (
-                <div className="space-y-2 rounded-xl border border-border p-3">
-                  <textarea
-                    autoFocus
-                    value={runImport}
-                    onChange={(e) => setRunImport(e.target.value)}
-                    placeholder="Paste a docker run command, for example: docker run -d --name app -p 8080:80 nginx"
-                    className="h-24 w-full resize-none rounded-lg border border-border bg-input/40 p-2 font-mono text-xs outline-none focus:ring-2 focus:ring-primary/30"
-                  />
-                  <div className="flex gap-2">
-                    <button onClick={importRun} disabled={!runImport.trim()} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">Convert to compose</button>
-                    <button onClick={() => setRunImport(null)} className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">Cancel</button>
-                  </div>
-                  {editor.compose.trim() && <p className="text-[11px] text-muted-foreground">This replaces what is in the editor now.</p>}
-                </div>
-              )
-            )}
-
-            {editor.loading ? (
-              <div className="flex h-64 items-center justify-center text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading…
-              </div>
-            ) : (
-              <textarea
-                spellCheck={false}
-                value={editor.tab === "compose" ? editor.compose : editor.env}
-                onChange={(e) => setEditor({ ...editor, [editor.tab]: e.target.value })}
-                placeholder={editor.tab === "env" ? "KEY=value" : ""}
-                className="min-h-[18rem] w-full flex-1 resize-none rounded-xl border border-border bg-zinc-950 p-4 font-mono text-xs text-emerald-400 focus:outline-none focus:ring-2 focus:ring-primary/40"
-              />
-            )}
-
-            {editorOutput && (
-              <div>
-                <div className="mb-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <Terminal className="h-3 w-3" /> Output
-                </div>
-                <OutputPane text={editorOutput} running={saving} />
-              </div>
-            )}
-
-            <div className="flex justify-end gap-2 border-t border-border pt-3">
-              <button onClick={() => setEditor(null)} disabled={saving} className="rounded-xl border border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">
-                Cancel
-              </button>
-              <button
-                onClick={() => save(false)}
-                disabled={saving || editor.loading}
-                className="flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-4 py-2 text-xs font-semibold hover:bg-secondary/80 disabled:opacity-50"
-              >
-                <Save className="h-3.5 w-3.5" /> Save
-              </button>
-              <button
-                onClick={() => save(true)}
-                disabled={saving || editor.loading}
-                className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-              >
-                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Rocket className="h-3.5 w-3.5" />}
-                {editor.isNew ? "Create & Deploy" : "Save & Deploy"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <StackEditor editor={editor} setEditor={setEditor} saving={saving} history={history} runImport={runImport} setRunImport={setRunImport} editorOutput={editorOutput} loadVersion={loadVersion} importRun={importRun} save={save} />
       )}
     </div>
   )
