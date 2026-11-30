@@ -73,8 +73,9 @@ export function Fab({ page, isAdmin, onNavigate }) {
       <div
         className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 flex flex-col items-end gap-3 md:bottom-8 md:right-8 ${open ? "z-50" : "z-30"} ${hidden ? "pointer-events-none" : ""}`}
         style={{
-          transform: hidden ? "translate3d(0, 5.25rem, 0)" : "translate3d(0, 0, 0)",
-          transition: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "none" : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transform: hidden ? "translate3d(0, calc(8.5rem + env(safe-area-inset-bottom)), 0)" : "translate3d(0, 0, 0)",
+          opacity: hidden ? 0 : 1,
+          transition: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "none" : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms",
           willChange: "transform",
         }}
       >
