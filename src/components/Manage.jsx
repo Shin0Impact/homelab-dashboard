@@ -4,10 +4,11 @@ import { HiddenPanel } from "./manage/HiddenPanel"
 import { ServiceTable } from "./manage/ServiceTable"
 import { ServiceCards } from "./manage/ServiceCards"
 import { isFavorite } from "./manage/helpers"
-import { Plus, Search, EyeOff, Eye } from "lucide-react"
+import { Plus, EyeOff, Eye } from "lucide-react"
 import { authFetch } from "../lib/api"
 import { useConfirm } from "./ConfirmDialog"
 import { Chips } from "./Chips"
+import { Toolbar, Count, SearchBox, toolBtn } from "./Toolbar"
 
 export function Manage({
   services: initialServices = [],
@@ -166,53 +167,21 @@ export function Manage({
   })
 
   return (
-    <div className="space-y-6 p-4 sm:p-6 md:p-8">
-      {/* Integrated Single-Row Controls Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold tracking-tight text-foreground md:hidden">Manage Services</h2>
-          <span className="rounded-full bg-secondary/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground border border-border">
-            {filteredServices.length} / {localServices.length}
-          </span>
-        </div>
-
-        <div className="flex flex-1 items-center justify-end gap-3 sm:max-w-md">
-          <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search services..."
-              className="w-full rounded-xl border border-border bg-input/40 pl-9 pr-4 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
-            />
-          </div>
-
-          <button
-            onClick={openAdd}
-            disabled={!isAdmin}
-            title={!isAdmin ? "Admin access required" : undefined}
-            className="flex items-center gap-2 shrink-0 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">Add New Service</span>
-            <span className="sm:hidden">Add</span>
+    <div className="space-y-5 p-4 sm:p-6 md:p-8">
+      <Toolbar title="Manage Services" left={<Count>{filteredServices.length} / {localServices.length}</Count>}>
+        <SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search services…" />
+        <button onClick={openAdd} disabled={!isAdmin} title={!isAdmin ? "Admin access required" : undefined} className={toolBtn("primary")}>
+          <Plus className="h-4 w-4" />
+          <span className="hidden sm:inline">Add New Service</span>
+          <span className="sm:hidden">Add</span>
+        </button>
+        {isAdmin && (
+          <button onClick={handleToggleShowHidden} className={toolBtn(showHidden ? "active" : "ghost")}>
+            {showHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+            <span className="hidden sm:inline">Hidden Services</span>
           </button>
-          {isAdmin && (
-            <button
-              onClick={handleToggleShowHidden}
-              className={`flex items-center gap-2 shrink-0 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                showHidden
-                  ? "border-primary/30 bg-primary/15 text-primary"
-                  : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {showHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-              <span className="hidden sm:inline">Hidden Services</span>
-            </button>
-          )}
-        </div>
-      </div>
+        )}
+      </Toolbar>
 
       {isAdmin && showHidden && <HiddenPanel services={hiddenServices} loading={loadingHidden} onUnhide={handleUnhide} />}
 

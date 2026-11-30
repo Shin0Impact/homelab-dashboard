@@ -33,12 +33,12 @@ function TailscaleTab() {
     return () => clearInterval(t)
   }, [load])
 
-  if (!data) return <p className="p-8 text-sm text-muted-foreground">Loading…</p>
+  if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>
   const online = data.devices.filter((d) => d.online).length
   const stale = data.devices.filter((d) => d.stale)
 
   return (
-    <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">{data.tailnet || "Tailscale"}</h2>
@@ -88,8 +88,8 @@ const TABS = [{ key: "tailscale", label: "Tailscale" }, { key: "lan", label: "Lo
 export function Network() {
   const [tab, setTab] = useState("tailscale")
   return (
-    <div>
-      <Tabs tabs={TABS} value={tab} onChange={setTab} className="px-4 pt-2 sm:px-6 md:px-8" />
+    <div className="w-full space-y-6 p-4 sm:p-6 md:p-8">
+      <Tabs tabs={TABS} value={tab} onChange={setTab} />
       {tab === "tailscale" ? <TailscaleTab /> : <LanTab />}
     </div>
   )

@@ -9,7 +9,7 @@ export function Chips({ options, value, onChange }) {
           key={c}
           type="button"
           onClick={() => onChange(c)}
-          className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${value === c ? "border-primary/30 bg-primary/15 text-primary" : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"}`}
+          className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition-colors ${value === c ? "border-primary/30 bg-primary/15 text-primary" : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"}`}
         >
           {c}
         </button>

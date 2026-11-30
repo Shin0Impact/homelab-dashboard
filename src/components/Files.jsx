@@ -8,6 +8,7 @@ import { openMenu } from "./ContextMenu"
 import { FilePreview } from "./FilePreview"
 import { FileEditor } from "./FileEditor"
 import { FAB_EVENT } from "./Fab"
+import { Toolbar, toolBtn } from "./Toolbar"
 
 const PREVIEW_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|mp4|m4v|webm|mkv|mov|ogv|mp3|flac|wav|ogg|opus|m4a|aac|pdf|txt|md|log|json|ya?ml|toml|ini|conf|env|csv|xml|sh|js|ts|py|css|html|srt|nfo)$/i
 const EDIT_EXT = /\.(txt|md|log|json|ya?ml|toml|ini|conf|env|csv|xml|sh|js|ts|py|css|html|srt|nfo|service|timer|cfg|list|sql|rules)$|^(\.env.*|Dockerfile|compose\.ya?ml)$/i
@@ -260,39 +261,32 @@ export function Files({ isAdmin = false }) {
 
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          {roots.map((r) => (
-            <button
-              key={r.index}
-              onClick={() => { setRoot(r.index); setCwd("/") }}
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${root === r.index ? "border-primary/30 bg-primary/15 text-primary" : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"}`}
-            >
-              <HardDrive className="h-3.5 w-3.5" /> {r.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2">
-          {clipboard && (
-            <button onClick={paste} className="flex items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
-              <ClipboardPaste className="h-4 w-4" /> Paste {clipboard.paths.length} here
-            </button>
-          )}
-          {trashInfo.items > 0 && (
-            <button onClick={emptyTrash} className="flex items-center gap-1.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/20">
-              <Trash2 className="h-4 w-4" /> Empty trash ({fmtSize(trashInfo.bytes) || "0 B"})
-            </button>
-          )}
-          <button onClick={mkdir} className="hidden items-center gap-1.5 md:flex rounded-xl border border-border bg-secondary/40 px-3 py-1.5 text-xs font-semibold hover:bg-secondary/70">
-            <FolderPlus className="h-4 w-4" /> New folder
+      <Toolbar
+        left={roots.map((r) => (
+          <button key={r.index} onClick={() => { setRoot(r.index); setCwd("/") }} className={toolBtn(root === r.index ? "active" : "ghost")}>
+            <HardDrive className="h-3.5 w-3.5" /> {r.label}
           </button>
-          <button onClick={() => fileInput.current?.click()} disabled={!!uploading} className="hidden items-center gap-1.5 md:flex rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
-            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-            {uploading ? `Uploading ${progress?.index ?? 1}/${progress?.total ?? 1}` : "Upload"}
+        ))}
+      >
+        {clipboard && (
+          <button onClick={paste} className={toolBtn("soft")}>
+            <ClipboardPaste className="h-4 w-4" /> Paste {clipboard.paths.length} here
           </button>
-          <input ref={fileInput} type="file" multiple hidden onChange={(e) => { upload([...e.target.files]); e.target.value = "" }} />
-        </div>
-      </div>
+        )}
+        {trashInfo.items > 0 && (
+          <button onClick={emptyTrash} className={toolBtn("danger")}>
+            <Trash2 className="h-4 w-4" /> Empty trash ({fmtSize(trashInfo.bytes) || "0 B"})
+          </button>
+        )}
+        <button onClick={mkdir} className={`hidden md:inline-flex ${toolBtn("ghost")}`}>
+          <FolderPlus className="h-4 w-4" /> New folder
+        </button>
+        <button onClick={() => fileInput.current?.click()} disabled={!!uploading} className={`hidden md:inline-flex ${toolBtn("primary")}`}>
+          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+          {uploading ? `Uploading ${progress?.index ?? 1}/${progress?.total ?? 1}` : "Upload"}
+        </button>
+        <input ref={fileInput} type="file" multiple hidden onChange={(e) => { upload([...e.target.files]); e.target.value = "" }} />
+      </Toolbar>
 
       <div className="flex flex-wrap items-center gap-1 text-sm">
         <button onClick={() => setCwd("/")} className="text-primary hover:underline">{roots[root]?.label || "Root"}</button>

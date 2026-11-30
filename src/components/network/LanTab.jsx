@@ -53,7 +53,7 @@ export function LanTab() {
   const list = showOffline ? data.devices : online
 
   return (
-    <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">

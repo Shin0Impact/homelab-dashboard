@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react"
-import { Search, X, Download, Loader2, Store } from "lucide-react"
+import { X, Download, Loader2 } from "lucide-react"
 import { authFetch, streamFetch } from "../lib/api"
 import { glass, StoreLogo } from "./UIHelpers"
 import { useToast } from "./Toast"
 import { Chips } from "./Chips"
+import { Toolbar, Count, SearchBox } from "./Toolbar"
 
 const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("")
 const ICON_BASE = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg"
@@ -72,16 +73,9 @@ export function Apps({ isAdmin = false, onInstalled }) {
 
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <Store className="h-5 w-5 text-primary md:hidden" />
-          <h2 className="text-xl font-bold tracking-tight md:hidden">App Store</h2>
-        </div>
-        <div className={`flex items-center gap-2 rounded-xl px-3 py-2 sm:w-72 ${glass}`}>
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search apps…" className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
-        </div>
-      </div>
+      <Toolbar title="App Store" left={<Count>{shown.length} apps</Count>}>
+        <SearchBox value={query} onChange={setQuery} placeholder="Search apps…" />
+      </Toolbar>
 
       <Chips options={categories} value={category} onChange={setCategory} />
 

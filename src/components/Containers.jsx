@@ -1,11 +1,12 @@
 import React, { useState, lazy, Suspense } from "react"
-import { Search, Play, Square, RotateCw, ScrollText, SquareTerminal, Loader2, ExternalLink, Copy } from "lucide-react"
+import { Play, Square, RotateCw, ScrollText, SquareTerminal, Loader2, ExternalLink, Copy } from "lucide-react"
 import { authFetch } from "../lib/api"
 import { getLaunchUrl } from "../lib/utils"
 import { ServiceIcon, StatusDot, glass } from "./UIHelpers"
 import { LogModal } from "./LogModal"
 import { useToast } from "./Toast"
 import { openMenu, copyText } from "./ContextMenu"
+import { Toolbar, Count, SearchBox } from "./Toolbar"
 
 const TerminalModal = lazy(() => import("./TerminalModal").then((m) => ({ default: m.TerminalModal })))
 
@@ -56,16 +57,9 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
 
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold tracking-tight md:hidden">Containers</h2>
-          <span className="rounded-full border border-border bg-secondary/80 px-2.5 py-0.5 text-xs text-muted-foreground">{list.length} containers</span>
-        </div>
-        <div className={`flex items-center gap-2 rounded-xl px-3 py-2 sm:w-72 ${glass}`}>
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search containers…" className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
-        </div>
-      </div>
+      <Toolbar title="Containers" left={<Count>{list.length} containers</Count>}>
+        <SearchBox value={query} onChange={setQuery} placeholder="Search containers…" />
+      </Toolbar>
 
       <div className={`divide-y divide-border overflow-hidden rounded-2xl ${glass}`}>
         {list.map((s) => {

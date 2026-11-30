@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react"
-import { Plus, Search, AlertCircle } from "lucide-react"
+import { Plus, AlertCircle } from "lucide-react"
 import { authFetch, streamFetch } from "../lib/api"
 import { dockerRunToCompose } from "../lib/dockerRun"
 import { useToast } from "./Toast"
@@ -9,6 +9,7 @@ import { StackEditor } from "./stacks/StackEditor"
 import { glass } from "./stacks/styles"
 import { TEMPLATE } from "./stacks/template"
 import { Chips } from "./Chips"
+import { Toolbar, Count, SearchBox, toolBtn } from "./Toolbar"
 
 const NAME_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/
 
@@ -234,35 +235,16 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
   const filtered = stacks.filter((s) => s.name.toLowerCase().includes(search.toLowerCase()) && (cat === "All" || s.category === cat))
 
   return (
-    <div className="min-h-full w-full space-y-6 p-4 text-foreground sm:p-6 md:p-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold tracking-tight md:hidden">Stacks</h2>
-          <span className="rounded-full border border-border bg-secondary/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-            {filtered.length}
-          </span>
-          {root && <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">{root}</span>}
-        </div>
-        <div className="flex flex-1 items-center justify-end gap-3 sm:max-w-md">
-          <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              placeholder="Search stacks..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-xl border border-border bg-input/50 py-1.5 pl-9 pr-4 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
-            />
-          </div>
-          <button
-            onClick={openNew}
-            disabled={!isAdmin}
-            title={!isAdmin ? "Admin access required" : undefined}
-            className="hidden shrink-0 items-center gap-2 rounded-xl border border-primary/30 bg-primary/15 px-3.5 md:flex py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Plus className="h-4 w-4" /> New Stack
-          </button>
-        </div>
-      </div>
+    <div className="min-h-full w-full space-y-5 p-4 text-foreground sm:p-6 md:p-8">
+      <Toolbar
+        title="Stacks"
+        left={<><Count>{filtered.length}</Count>{root && <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">{root}</span>}</>}
+      >
+        <SearchBox value={search} onChange={setSearch} placeholder="Search stacks…" />
+        <button onClick={openNew} disabled={!isAdmin} title={!isAdmin ? "Admin access required" : undefined} className={`hidden md:inline-flex ${toolBtn("soft")}`}>
+          <Plus className="h-4 w-4" /> New Stack
+        </button>
+      </Toolbar>
 
       {stackCats.length > 1 && (
         <Chips options={["All", ...stackCats]} value={cat} onChange={setCat} />
