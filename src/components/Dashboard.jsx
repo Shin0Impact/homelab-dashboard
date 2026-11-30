@@ -110,7 +110,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
     list: "overflow-hidden divide-y divide-border rounded-xl border border-border bg-card",
   }[view]
   const listHead = view === "list" && (
-    <div className="hidden grid-cols-[minmax(0,2fr)_6rem_5rem_minmax(0,2fr)_2.5rem] gap-3 border-b border-border px-4 pb-2 text-xs text-muted-foreground md:grid">
+    <div className="hidden grid-cols-[minmax(0,2fr)_6rem_5rem_minmax(0,2fr)_4.5rem] gap-3 border-b border-border px-4 pb-2 text-xs text-muted-foreground md:grid">
       <span>Name</span><span>Status</span><span>Port</span><span>Image</span><span />
     </div>
   )

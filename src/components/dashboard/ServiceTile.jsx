@@ -38,32 +38,46 @@ function Toggle({ service, isOnline, isLoading, onToggle, className = "" }) {
   )
 }
 
+function Restart({ service, isOnline, isLoading, onAction, isAdmin, className = "" }) {
+  if (!isAdmin || !onAction || service.isCustom || !isOnline) return null
+  return (
+    <button
+      onClick={() => onAction(service, "restart")}
+      disabled={isLoading}
+      aria-label={`Restart ${service.name}`}
+      title="Restart"
+      className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-50 ${className}`}
+    >
+      <RotateCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
+    </button>
+  )
+}
+
 const Cover = ({ url, name }) => url && <a href={url} target="_blank" rel="noreferrer" className="absolute inset-0" aria-label={`Open ${name}`} />
 
 // The whole tile opens the app. Start/stop sits on top of it on larger screens;
 // on a phone it is in the long-press menu so the tiles stay uncluttered.
 export function ServiceTile(props) {
-  const { service, isOnline, isLoading, onToggle, isAdmin, variant = "cards" } = props
+  const { service, isOnline, isLoading, onToggle, onAction, isAdmin, variant = "cards" } = props
   const { url, ctx, sub } = useTile(props)
 
   if (variant === "grid") {
     // Just icon, name and a dot. Start/stop is in the right-click / long-press menu.
     return (
-      <div {...ctx} className="relative flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-2 text-center transition-colors hover:border-primary/50 hover:bg-secondary/50">
+      <div {...ctx} className="relative flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border border-border bg-card p-2 text-center transition-colors hover:border-primary/50 hover:bg-secondary/50">
         <Cover url={url} name={service.name} />
         <span className="absolute right-2.5 top-2.5 flex"><StatusDot online={isOnline} /></span>
-        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-secondary">
-          <ServiceIcon service={service} className="h-7 w-7" />
+        <span className="flex w-[74%] flex-none aspect-square items-center justify-center rounded-2xl bg-secondary p-[7%]">
+          <ServiceIcon service={service} className="h-full w-full" />
         </span>
         <p className="w-full truncate text-sm font-medium leading-tight">{service.name}</p>
-        <p className="w-full truncate text-[11px] text-muted-foreground">{url ? sub : "no web port"}</p>
       </div>
     )
   }
 
   if (variant === "list") {
     return (
-      <div {...ctx} className="group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 hover:bg-secondary/50 md:grid-cols-[minmax(0,2fr)_6rem_5rem_minmax(0,2fr)_2.5rem] md:px-4">
+      <div {...ctx} className="group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 hover:bg-secondary/50 md:grid-cols-[minmax(0,2fr)_6rem_5rem_minmax(0,2fr)_4.5rem] md:px-4">
         <Cover url={url} name={service.name} />
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary"><ServiceIcon service={service} className="h-5 w-5" /></span>
@@ -77,7 +91,8 @@ export function ServiceTile(props) {
         </span>
         <span className="num hidden text-xs text-muted-foreground md:block">{service.port || "—"}</span>
         <span className="hidden min-w-0 truncate text-xs text-muted-foreground md:block" title={service.image}>{service.image || "—"}</span>
-        <span className="hidden justify-end md:flex">
+        <span className="hidden justify-end gap-0.5 md:flex">
+          <Restart {...{ service, isOnline, isLoading, onAction, isAdmin }} className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />
           {isAdmin && <Toggle {...{ service, isOnline, isLoading, onToggle }} className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />}
         </span>
       </div>
@@ -95,6 +110,7 @@ export function ServiceTile(props) {
         <p className="truncate text-xs text-muted-foreground">{url ? sub : "no web port"}</p>
       </div>
       <StatusDot online={isOnline} />
+      <Restart {...{ service, isOnline, isLoading, onAction, isAdmin }} className="hidden md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />
       {isAdmin && <Toggle {...{ service, isOnline, isLoading, onToggle }} className="hidden md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />}
     </div>
   )
