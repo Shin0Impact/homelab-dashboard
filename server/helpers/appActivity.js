@@ -117,7 +117,9 @@ const arr = (id, label, api, port) => ({
     if (queue.totalRecords > 0) parts.push(`${n(queue.totalRecords)} downloading`);
     if (missing.totalRecords > 0) parts.push(`${n(missing.totalRecords)} missing`);
     if (Array.isArray(health) && health.length) parts.push(plural(health.length, "health issue"));
-    return parts.join(" · ") || null;
+    const detail = parts.join(" · ") || null;
+    // "Missing" is a long-standing to-do, not news; a download or a health problem is.
+    return detail && { detail, hot: queue.totalRecords > 0 || (Array.isArray(health) && health.length > 0) };
   },
 });
 
@@ -131,6 +133,9 @@ const torrentLine = ({ down = 0, up = 0, downloading = 0, seeding = 0, total = 0
   return total > 0 ? `Idle · ${plural(total, "torrent")}` : null;
 };
 
+// How long a detection counts as news.
+const RECENT_SEC = 15 * 60;
+
 export const PROVIDERS = [
   {
     id: "frigate", label: "Frigate", match: /frigate/, ports: [5000], widget: "frigate", needs: null,
@@ -139,7 +144,8 @@ export const PROVIDERS = [
       const e = Array.isArray(events) && events[0];
       if (!e) return null;
       const when = ago(e.start_time);
-      return `${e.label || "motion"} (${e.camera || "camera"})${when ? ` • ${when}` : ""}`;
+      const detail = `${e.label || "motion"} (${e.camera || "camera"})${when ? ` • ${when}` : ""}`;
+      return { detail, hot: Date.now() / 1000 - Number(e.start_time) < RECENT_SEC };
     },
   },
   {
@@ -161,11 +167,13 @@ export const PROVIDERS = [
         get("/api/v2/torrents/info", { headers }),
       ]);
       const is = (states) => torrents.filter((t) => states.includes(t.state)).length;
-      return torrentLine({
+      const downloading = is(["downloading", "forcedDL", "metaDL", "stalledDL", "queuedDL"]);
+      const detail = torrentLine({
         down: info.dl_info_speed, up: info.up_info_speed, total: torrents.length,
-        downloading: is(["downloading", "forcedDL", "metaDL", "stalledDL", "queuedDL"]),
+        downloading,
         seeding: is(["uploading", "forcedUP", "stalledUP", "queuedUP"]),
       });
+      return detail && { detail, hot: downloading > 0 || info.dl_info_speed > 0 || info.up_info_speed > 0 };
     },
   },
   {
@@ -177,11 +185,12 @@ export const PROVIDERS = [
         r = await raw("/transmission/rpc", { method: "POST", body, headers: { "X-Transmission-Session-Id": r.headers.get("x-transmission-session-id") || "" } });
       }
       const a = (await r.json()).arguments || {};
-      return torrentLine({ down: a.downloadSpeed, up: a.uploadSpeed, downloading: a.activeTorrentCount, total: a.torrentCount });
+      const detail = torrentLine({ down: a.downloadSpeed, up: a.uploadSpeed, downloading: a.activeTorrentCount, total: a.torrentCount });
+      return detail && { detail, hot: a.activeTorrentCount > 0 || a.downloadSpeed > 0 || a.uploadSpeed > 0 };
     },
   },
   {
-    id: "sabnzbd", label: "SABnzbd", match: /sabnzbd/, ports: [8080], widget: "sabnzbd", needs: "key",
+    id: "sabnzbd", label: "SABnzbd", live: true, match: /sabnzbd/, ports: [8080], widget: "sabnzbd", needs: "key",
     async run({ get, widget }) {
       const q = (await get(`/api?mode=queue&output=json&apikey=${encodeURIComponent(widget.apiKey)}`)).queue || {};
       const parts = [];
@@ -191,7 +200,7 @@ export const PROVIDERS = [
     },
   },
   {
-    id: "metube", label: "MeTube", match: /metube/, ports: [8081], widget: null, needs: null,
+    id: "metube", label: "MeTube", live: true, match: /metube/, ports: [8081], widget: null, needs: null,
     async run({ get }) {
       const h = await get("/history");
       const active = (h.queue?.length || 0) + (h.pending?.length || 0);
@@ -202,7 +211,7 @@ export const PROVIDERS = [
   arr("radarr", "Radarr", "v3", 7878),
   arr("lidarr", "Lidarr", "v1", 8686),
   {
-    id: "ytdl", label: "Lidarr YT Downloader", match: /lidarr.*(youtube|yt|downloader)|lidarr-downloader/, ports: [5005, 5000], widget: null, needs: null,
+    id: "ytdl", label: "Lidarr YT Downloader", live: true, match: /lidarr.*(youtube|yt|downloader)|lidarr-downloader/, ports: [5005, 5000], widget: null, needs: null,
     async run({ get }) {
       const [stats, sync] = await Promise.all([get("/api/stats"), get("/api/sync/status").catch(() => null)]);
       if (sync?.status === "running") return `Syncing (${n(sync.synced_records)}/${n(sync.total_records)})`;
@@ -210,7 +219,7 @@ export const PROVIDERS = [
     },
   },
   {
-    id: "jellyfin", label: "Jellyfin", match: /jellyfin/, ports: [8096], widget: "jellyfin", needs: "key",
+    id: "jellyfin", label: "Jellyfin", live: true, match: /jellyfin/, ports: [8096], widget: "jellyfin", needs: "key",
     async run({ get, widget }) {
       const sessions = await get("/Sessions?ActiveWithinSeconds=90", key("X-Emby-Token", widget.apiKey));
       const METHOD = { DirectPlay: "direct play", DirectStream: "direct stream", Transcode: "transcoding" };
@@ -223,21 +232,21 @@ export const PROVIDERS = [
     },
   },
   {
-    id: "plex", label: "Plex", match: /plex/, exclude: /tautulli|overseerr|plexamp/, ports: [32400], widget: "plex", needs: "key",
+    id: "plex", label: "Plex", live: true, match: /plex/, exclude: /tautulli|overseerr|plexamp/, ports: [32400], widget: "plex", needs: "key",
     async run({ get, widget }) {
       const d = await get("/status/sessions", { headers: { "X-Plex-Token": widget.apiKey, Accept: "application/json" } });
       return watching((d.MediaContainer?.Metadata || []).map((m) => ({ user: m.User?.title, title: m.grandparentTitle || m.title })));
     },
   },
   {
-    id: "tautulli", label: "Tautulli", match: /tautulli/, ports: [8181], widget: "tautulli", needs: "key",
+    id: "tautulli", label: "Tautulli", live: true, match: /tautulli/, ports: [8181], widget: "tautulli", needs: "key",
     async run({ get, widget }) {
       const d = (await get(`/api/v2?apikey=${encodeURIComponent(widget.apiKey)}&cmd=get_activity`)).response?.data || {};
       return watching((d.sessions || []).map((s) => ({ user: s.friendly_name, title: s.full_title })));
     },
   },
   {
-    id: "overseerr", label: "Overseerr", match: /overseerr|jellyseerr/, ports: [5055], widget: "overseerr", needs: "key",
+    id: "overseerr", label: "Overseerr", live: true, match: /overseerr|jellyseerr/, ports: [5055], widget: "overseerr", needs: "key",
     async run({ get, widget }) {
       const c = await get("/api/v1/request/count", key("X-Api-Key", widget.apiKey));
       const parts = [];
@@ -300,8 +309,10 @@ async function compute(list, widgets) {
       return;
     }
     try {
-      const detail = await p.run({ ...client(c, p, widget), widget });
-      if (detail) rows[p.id] = { label: p.label, detail, status: "online" };
+      const out = await p.run({ ...client(c, p, widget), widget });
+      const detail = typeof out === "string" ? out : out?.detail;
+      const hot = typeof out === "object" && out ? !!out.hot : p.live === true;
+      if (detail) rows[p.id] = { label: p.label, detail, status: "online", hot, container: c.Names?.[0]?.replace(/^\//, "") || "" };
     } catch (err) {
       if (p.needs && (err.status === 401 || err.status === 403)) setup.push({ type: p.widget, label: p.label });
       // anything else: unreachable, so no row

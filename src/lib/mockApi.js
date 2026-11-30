@@ -201,8 +201,9 @@ const routes = [
     method: "GET",
     pattern: /^\/services-telemetry$/,
     handler: async () => mockResponse(200, {
-      ytdl: { label: "Lidarr YT Downloader", detail: "3 tracks queued", status: "online" },
-      frigate: { label: "Frigate", detail: "4 cameras · 2 recording", status: "online" },
+      ytdl: { label: "Lidarr YT Downloader", detail: "3 in queue", status: "online", hot: true, container: "lidarr" },
+      frigate: { label: "Frigate", detail: "person (porch) • 2m ago", status: "online", hot: true, container: "frigate" },
+      immich: { label: "Immich", detail: "12,400 photos · 310 videos · 96 GB", status: "online", hot: false, container: "immich-server" },
     }),
   },
   {

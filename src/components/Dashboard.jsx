@@ -1,4 +1,5 @@
-import React, { useState, useEffect, lazy, Suspense } from "react"
+import React, { useState, useEffect, useMemo, lazy, Suspense } from "react"
+import { useSelector } from "react-redux"
 import { Search, Plus, Store, Upload, RefreshCw, LayoutGrid, List, StretchHorizontal } from "lucide-react"
 import { useDynamicPolling } from "./UIHelpers"
 import { HomeGreeting, QuickResources, ServiceActivity } from "./dashboard/RackHeader"
@@ -26,6 +27,9 @@ const isOnlineFn = (s) => s.online || s.status === "online" || s.state === "runn
 export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigate }) {
   const [query, setQuery] = useState("")
   const toast = useToast()
+  const activity = useSelector((st) => st.telemetry.servicesTelemetry)
+  // Apps with something recent in Activity, by container name.
+  const hot = useMemo(() => Object.fromEntries(Object.values(activity || {}).filter((d) => d?.hot && d.container).map((d) => [d.container.toLowerCase(), `${d.label}: ${d.detail}`])), [activity])
   const [view, setView] = useState(readView)
   const [logs, setLogs] = useState(null)
   const [shell, setShell] = useState(null)
@@ -103,10 +107,10 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
     }
   }
 
-  const tile = (s) => <ServiceTile key={s.id} variant={view} service={s} isOnline={isOnlineFn(s)} isLoading={!!loadingMap[s.id]} onToggle={toggle} onAction={onAction} isAdmin={isAdmin} />
+  const tile = (s) => <ServiceTile key={s.id} variant={view} service={s} isOnline={isOnlineFn(s)} isLoading={!!loadingMap[s.id]} onToggle={toggle} onAction={onAction} isAdmin={isAdmin} attention={hot[(s.containerName || s.name || "").toLowerCase()]} />
   const grid = {
     cards: "grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-3 2xl:grid-cols-4",
-    grid: "grid grid-cols-3 gap-2 min-[480px]:grid-cols-4 sm:gap-2.5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8",
+    grid: "grid grid-cols-3 gap-x-2.5 gap-y-4 min-[480px]:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8",
     list: "overflow-hidden divide-y divide-border rounded-xl border border-border bg-card",
   }[view]
   const listHead = view === "list" && (

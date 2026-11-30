@@ -78,3 +78,14 @@ test("database and helper containers of an app are not mistaken for the app", as
   assert.deepEqual(rows, {});
   assert.deepEqual(setup, []);
 });
+
+test("rows say which container they belong to and whether it is news", async () => {
+  const { rows } = await run(
+    [box("jellyfin", "jellyfin/jellyfin", 8096), box("transmission", "lscr.io/linuxserver/transmission", 9091), box("frigate", "ghcr.io/blakeblackshear/frigate", 5000)],
+    [{ type: "jellyfin", apiKey: "k" }],
+  );
+  assert.equal(rows.jellyfin.hot, true, "someone watching");
+  assert.equal(rows.jellyfin.container, "jellyfin");
+  assert.equal(rows.transmission.hot, true, "an active upload");
+  assert.equal(rows.frigate.hot, true, "a 2 minute old detection is recent");
+});

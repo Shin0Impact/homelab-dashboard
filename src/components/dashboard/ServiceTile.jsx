@@ -58,19 +58,20 @@ const Cover = ({ url, name }) => url && <a href={url} target="_blank" rel="noref
 // The whole tile opens the app. Start/stop sits on top of it on larger screens;
 // on a phone it is in the long-press menu so the tiles stay uncluttered.
 export function ServiceTile(props) {
-  const { service, isOnline, isLoading, onToggle, onAction, isAdmin, variant = "cards" } = props
+  const { service, isOnline, isLoading, onToggle, onAction, isAdmin, attention, variant = "cards" } = props
   const { url, ctx, sub } = useTile(props)
 
   if (variant === "grid") {
-    // Just icon, name and a dot. Start/stop is in the right-click / long-press menu.
+    // The outline is around the logo only; the name sits below it. A red dot means the app
+    // has something recent in Activity. Start/stop and the rest are in the right-click / long-press menu.
     return (
-      <div {...ctx} className="relative flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border border-border bg-card p-2 text-center transition-colors hover:border-primary/50 hover:bg-secondary/50">
+      <div {...ctx} title={attention || undefined} className={`group relative flex flex-col items-center gap-2 ${isOnline ? "" : "opacity-50"}`}>
         <Cover url={url} name={service.name} />
-        <span className="absolute right-2.5 top-2.5 flex"><StatusDot online={isOnline} /></span>
-        <span className="flex w-[74%] flex-none aspect-square items-center justify-center rounded-2xl bg-secondary p-[7%]">
-          <ServiceIcon service={service} className="h-full w-full" />
+        <span className="relative block aspect-square w-full overflow-hidden rounded-2xl border border-border bg-card transition-colors group-hover:border-primary/50 group-hover:bg-secondary/50">
+          <ServiceIcon service={service} className="absolute inset-[14%] h-[72%] w-[72%]" />
+          {attention && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-destructive shadow-[0_0_6px_var(--color-destructive)]" aria-label="Recent activity" />}
         </span>
-        <p className="w-full truncate text-sm font-medium leading-tight">{service.name}</p>
+        <p className="w-full truncate text-center text-sm font-medium leading-tight">{service.name}</p>
       </div>
     )
   }
