@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { localNetworks, hostsOf, parseArp, isRandomMac } from "../helpers/lanScan.js";
+import { localNetworks, hostsOf, parseArp, isRandomMac, magicPacket, broadcastOf } from "../helpers/lanScan.js";
 
 const iface = (address, netmask, extra = {}) => ({ family: "IPv4", address, netmask, internal: false, ...extra });
 
@@ -43,4 +43,18 @@ test("parseArp reads complete entries only", () => {
 test("isRandomMac spots the locally administered bit", () => {
   assert.equal(isRandomMac("da:a1:19:00:00:01"), true);
   assert.equal(isRandomMac("a4:83:e7:00:00:01"), false);
+});
+
+test("magicPacket is six 0xFF bytes then the MAC sixteen times", () => {
+  const p = magicPacket("aa:bb:cc:00:11:22");
+  assert.equal(p.length, 102);
+  assert.deepEqual([...p.subarray(0, 6)], [255, 255, 255, 255, 255, 255]);
+  assert.equal(p.subarray(6, 12).toString("hex"), "aabbcc001122");
+  assert.equal(p.subarray(96).toString("hex"), "aabbcc001122");
+  assert.throws(() => magicPacket("nope"));
+});
+
+test("broadcastOf gives the last address of the network", () => {
+  assert.equal(broadcastOf({ address: "192.168.1.20", bits: 24 }), "192.168.1.255");
+  assert.equal(broadcastOf({ address: "10.0.5.9", bits: 22 }), "10.0.7.255");
 });

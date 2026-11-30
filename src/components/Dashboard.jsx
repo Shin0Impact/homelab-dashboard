@@ -122,7 +122,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-6 p-4 sm:p-6 md:space-y-8 md:p-8">
-      <div className="grid gap-3 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(420px,560px)] lg:items-start">
+      <div className="grid gap-3 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(420px,560px)] lg:items-center">
         <div className="space-y-6">
           <HomeGreeting totalContainers={containers.length} onlineCount={onlineCount} tailscale={tailscale} />
           {isAdmin && onNavigate && (
@@ -140,18 +140,20 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
       <section className="space-y-5" aria-label="Apps">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h2 className="text-lg font-semibold">Apps <span className="ml-1 text-sm font-normal text-muted-foreground">{apps.length}</span></h2>
-          <div role="group" aria-label="Apps layout" className="flex rounded-full border border-border bg-card p-0.5">
-            {VIEWS.map((v) => (
-              <button key={v.key} onClick={() => chooseView(v.key)} aria-pressed={view === v.key} aria-label={v.label} title={v.label}
-                className={`flex h-8 w-9 items-center justify-center rounded-full ${view === v.key ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
-                <v.icon className="h-4 w-4" />
-              </button>
-            ))}
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm sm:w-64 sm:flex-none">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter apps" aria-label="Filter apps" className="w-full bg-transparent outline-none placeholder:text-muted-foreground" />
+            </label>
+            <div role="group" aria-label="Apps layout" className="flex rounded-full border border-border bg-card p-0.5">
+              {VIEWS.map((v) => (
+                <button key={v.key} onClick={() => chooseView(v.key)} aria-pressed={view === v.key} aria-label={v.label} title={v.label}
+                  className={`flex h-8 w-9 items-center justify-center rounded-full ${view === v.key ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                  <v.icon className="h-4 w-4" />
+                </button>
+              ))}
+            </div>
           </div>
-          <label className="flex w-full items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm sm:order-last sm:max-w-xs md:order-none">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter apps" aria-label="Filter apps" className="w-full bg-transparent outline-none placeholder:text-muted-foreground" />
-          </label>
         </div>
 
         {apps.length === 0 ? (
@@ -176,8 +178,8 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
         )}
 
         {background.length > 0 && (
-          <details className="rounded-xl border border-border bg-card/50 px-4 py-3">
-            <summary className="cursor-pointer text-sm text-muted-foreground">Running in the background ({background.length}), no web page</summary>
+          <details>
+            <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">Running in the background ({background.length}), no web page</summary>
             <div className="mt-3">{listHead}<div className={grid}>{background.map(tile)}</div></div>
           </details>
         )}

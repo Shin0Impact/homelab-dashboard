@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useCallback } from "react"
-import { RefreshCw, Pencil, Trash2, Check, X, Laptop } from "lucide-react"
+import { RefreshCw, Pencil, Trash2, Check, X, Laptop, Power } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { StatusDot } from "../UIHelpers"
 import { useConfirm } from "../ConfirmDialog"
+import { useToast } from "../Toast"
 
 const ago = (t) => {
   if (!t) return "unknown"
@@ -14,6 +15,7 @@ const ago = (t) => {
 
 export function LanTab() {
   const askConfirm = useConfirm()
+  const toast = useToast()
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(null) // { mac, name }
@@ -40,6 +42,12 @@ export function LanTab() {
     await authFetch(`/api/network/lan/${editing.mac}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: editing.name }) })
     setEditing(null)
     load()
+  }
+
+  const wake = async (d) => {
+    const res = await authFetch(`/api/network/lan/${d.mac}/wake`, { method: "POST" })
+    if (res.ok) toast.success(`Wake signal sent to ${d.name || d.hostname || d.ip}. It can take a minute to appear.`)
+    else toast.error("Could not send the wake signal")
   }
 
   const forget = async (d) => {
@@ -90,6 +98,7 @@ export function LanTab() {
             </div>
             <span className="flex items-center gap-2 text-sm text-muted-foreground"><StatusDot online={d.online} />{d.online ? "online" : `last seen ${ago(d.last)}`}</span>
             <div className="flex gap-1">
+              {!d.online && <button onClick={() => wake(d)} aria-label="Wake" title="Send a Wake-on-LAN signal" className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"><Power className="h-4 w-4" /></button>}
               <button onClick={() => setEditing({ mac: d.mac, name: d.name })} aria-label="Rename" className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"><Pencil className="h-4 w-4" /></button>
               <button onClick={() => forget(d)} aria-label="Forget" className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
             </div>
@@ -99,7 +108,7 @@ export function LanTab() {
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Devices are found by asking every address on the network and reading the results, so a device that is asleep or blocks all traffic can be missed. Phones with a private address show a different one on each Wi-Fi network, so name them once and they stay recognisable here.
+        Devices are found by asking every address on the network and reading the results, so a device that is asleep or blocks all traffic can be missed. Phones with a private address show a different one on each Wi-Fi network, so name them once and they stay recognisable here. The power button sends a Wake-on-LAN signal to a device that is off, if it has that turned on.
       </p>
     </div>
   )

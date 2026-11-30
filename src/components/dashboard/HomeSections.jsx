@@ -75,6 +75,14 @@ export function HomeSections({ isAdmin, onNavigate }) {
   const cards = home.widgets.filter((w) => w.card !== false)
   const empty = !cards.length && !home.monitors.length && !groups.length
   if (empty && !isAdmin) return null
+  if (empty) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        Add bookmarks, uptime checks and widgets to this page in{" "}
+        <button onClick={() => onNavigate?.("settings", "overview")} className="text-primary hover:underline">Settings</button>.
+      </p>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -86,12 +94,6 @@ export function HomeSections({ isAdmin, onNavigate }) {
           </button>
         )}
       </div>
-
-      {empty && (
-        <div className={`rounded-xl p-4 text-xs text-muted-foreground ${glass}`}>
-          Nothing here yet. Add bookmarks, uptime monitors and widgets under Settings, then Overview.
-        </div>
-      )}
 
       {cards.length > 0 && <div className="flex flex-wrap gap-2.5">{cards.map((w) => <WidgetCard key={w.id} widget={w} />)}</div>}
 

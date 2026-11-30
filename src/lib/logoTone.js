@@ -64,5 +64,6 @@ export function useLogoPlate(url) {
   if (tone == null) return undefined
   const pageBrightness = light ? 0.97 : 0.05
   if (Math.abs(tone - pageBrightness) > 0.3) return undefined
-  return { background: light ? "#1f2025" : "#ececf0", borderRadius: "22%", padding: "12%" }
+  const color = light ? "#1f2025" : "#ececf0"
+  return { background: color, border: `0.3rem solid ${color}`, borderRadius: "22%" }
 }
