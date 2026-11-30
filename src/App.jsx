@@ -17,6 +17,7 @@ import { Apps } from "./components/Apps"
 import { Files } from "./components/Files"
 import { Metrics } from "./components/Metrics"
 import { Network } from "./components/Network"
+import { Storage } from "./components/Storage"
 import { CommandPalette } from "./components/CommandPalette"
 import { Sidebar, Topbar } from "./components/Navigation"
 import { Settings } from "./components/Settings"
@@ -34,6 +35,7 @@ const PAGE_META = {
   files: { title: "Files", subtitle: "Browse and transfer" },
   stacks: { title: "Stacks", subtitle: "Compose files and deployments" },
   network: { title: "Network", subtitle: "Tailscale devices" },
+  storage: { title: "Storage", subtitle: "Drives, health and pooling" },
   metrics: { title: "Metrics", subtitle: "CPU, memory, network and processes" },
   settings: { title: "Settings", subtitle: "General settings, updates, backups, schedules and activity" },
 }
@@ -337,6 +339,7 @@ function AppShell() {
           {page === "apps" && <Apps isAdmin={isAdmin} onInstalled={fetchContainers} />}
           {page === "files" && <Files isAdmin={isAdmin} />}
                     {page === "network" && <Network />}
+          {page === "storage" && <Storage isAdmin={isAdmin} />}
           {page === "metrics" && <Metrics isAdmin={isAdmin} />}
           {page === "settings" && <Settings isAdmin={isAdmin} tab={intent} onTab={(t) => goTo("settings", t)} />}
         </div>

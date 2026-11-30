@@ -3,7 +3,7 @@ import { LogoMark } from "./Logo"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   LayoutDashboard, Sliders, Layers, Activity, Settings as SettingsIcon,
-  LogOut, Box, Store, FolderOpen, MoreHorizontal, X, Network, Search,
+  LogOut, HardDrive, Box, Store, FolderOpen, MoreHorizontal, X, Network, Search,
 } from "lucide-react"
 import { StatusDot as Led } from "./UIHelpers"
 
@@ -15,6 +15,7 @@ export const NAV = [
   { key: "files", label: "Files", icon: FolderOpen, group: "Apps" },
   { key: "manage", label: "Services", icon: Sliders, group: "Apps" },
   { key: "network", label: "Network", icon: Network, group: "System" },
+  { key: "storage", label: "Storage", icon: HardDrive, group: "System" },
   { key: "metrics", label: "Metrics", icon: Activity, group: "System" },
   { key: "settings", label: "Settings", icon: SettingsIcon, group: "System" },
 ]

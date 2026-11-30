@@ -212,6 +212,29 @@ const routes = [
   },
   {
     method: "GET",
+    pattern: /^\/disks\/overview/,
+    handler: async () => {
+      const u = (used, total) => ({ totalBytes: total, usedBytes: used, freeBytes: total - used, percent: Math.round((used / total) * 100) })
+      const TB = 1024 ** 4, GB = 1024 ** 3
+      return mockResponse(200, {
+        smartAvailable: true, smartReason: null,
+        pools: [{ path: "/mnt/pool", usage: u(4.1 * TB, 6 * TB), branches: [{ path: "/mnt/disk1", usage: u(2.3 * TB, 4 * TB) }, { path: "/mnt/disk2", usage: u(1.8 * TB, 2 * TB) }] }],
+        drives: [
+          { name: "nvme0n1", model: "Samsung 970 EVO", kind: "NVMe", sizeBytes: 500 * GB, removable: false,
+            smart: { status: "healthy", tempC: 38, warnings: [] },
+            partitions: [{ name: "nvme0n1p2", sizeBytes: 499 * GB, fsType: "ext4", mounts: ["/opt/stacks"], pools: [], usage: u(190 * GB, 480 * GB) }] },
+          { name: "sda", model: "WDC WD40EFRX", kind: "HDD", sizeBytes: 4 * TB, removable: false,
+            smart: { status: "healthy", tempC: 34, warnings: [] },
+            partitions: [{ name: "sda1", sizeBytes: 4 * TB, fsType: "ext4", mounts: ["/mnt/disk1"], pools: ["/mnt/pool"], usage: u(2.3 * TB, 4 * TB) }] },
+          { name: "sdb", model: "ST2000DM008", kind: "HDD", sizeBytes: 2 * TB, removable: false,
+            smart: { status: "warning", tempC: 41, warnings: ["12 reallocated sectors"] },
+            partitions: [{ name: "sdb1", sizeBytes: 2 * TB, fsType: "ext4", mounts: ["/mnt/disk2"], pools: ["/mnt/pool"], usage: u(1.8 * TB, 2 * TB) }] },
+        ],
+      })
+    },
+  },
+  {
+    method: "GET",
     pattern: /^\/storage$/,
     handler: async () => mockResponse(200, {
       usedFormatted: "1.8 TB",
