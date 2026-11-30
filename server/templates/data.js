@@ -66,7 +66,30 @@ export const DATA = [
   simple({ id: "privatebin", name: "PrivateBin", category: "Tools", description: "Paste site where the server never sees what you paste.", image: "privatebin/nginx-fpm-alpine:latest", internal: 8080, defaultPort: 8096, runAs: true, volumes: ["${APPDATA}/privatebin:/srv/data"] }),
   simple({ id: "convertx", name: "ConvertX", category: "Tools", description: "Convert files between more than a thousand formats.", image: "ghcr.io/c4illin/convertx:latest", internal: 3000, defaultPort: 3005, env: ["JWT_SECRET=${JWT_SECRET}", "HTTP_ALLOWED=true"], extraFields: [secretField("JWT_SECRET", "Secret key", "Any long random text. Make one with: openssl rand -hex 32")], volumes: ["${APPDATA}/convertx:/app/data"] }),
   simple({ id: "microbin", name: "MicroBin", category: "Tools", description: "Share text, files and links with short links that can expire.", image: "danielszabo99/microbin:latest", internal: 8080, defaultPort: 8097, env: ["MICROBIN_ADMIN_USERNAME=${ADMIN_USER}", "MICROBIN_ADMIN_PASSWORD=${ADMIN_PASSWORD}", "MICROBIN_EDITABLE=true", "MICROBIN_HIDE_LOGO=false"], extraFields: [{ key: "ADMIN_USER", label: "Admin username", default: "admin" }, ADMIN_PASSWORD], volumes: ["${APPDATA}/microbin:/app/microbin_data"] }),
-  simple({ id: "cups", name: "CUPS print server", category: "Tools", icon: "cups", description: "Shares a printer with every phone and computer on your network. Epson EcoTank and most modern printers work without a driver: add them as an IPP Everywhere printer at ipp://printer-address/ipp/print.", image: "olbat/cupsd:latest", hostNet: true, env: ["CUPSADMIN=${CUPS_ADMIN}", "CUPSPASSWORD=${CUPS_PASSWORD}"], extraFields: [{ key: "CUPS_ADMIN", label: "Admin username", default: "admin" }, secretField("CUPS_PASSWORD", "Admin password")], volumes: ["${APPDATA}/cups:/etc/cups"] }),
+  {
+    id: "cups", name: "CUPS print server", category: "Tools", icon: "cups",
+    description: "Shares a printer with every phone and computer on your network. Epson EcoTank and most modern printers work without a driver: add them as an IPP Everywhere printer at ipp://printer-address/ipp/print. Its page is on port 631, so stop any CUPS already running on the server first.",
+    fields: [
+      { key: "CUPS_ADMIN", label: "Admin username", default: "admin" },
+      secretField("CUPS_PASSWORD", "Admin password"),
+      ...common,
+    ],
+    compose: `services:
+  cups:
+    image: olbat/cupsd:latest
+    container_name: cups
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - CUPSADMIN=\${CUPS_ADMIN}
+      - CUPSPASSWORD=\${CUPS_PASSWORD}
+      - TZ=\${TZ}
+    volumes:
+      - cups-config:/etc/cups
+volumes:
+  cups-config:
+`,
+  },
 
   // ---- Downloads
   simple({ id: "nzbget", name: "NZBGet", category: "Downloads", description: "Efficient Usenet downloader.", image: "lscr.io/linuxserver/nzbget:latest", internal: 6789, defaultPort: 6789, lsioUser: true, env: ["NZBGET_USER=${NZB_USER}", "NZBGET_PASS=${NZB_PASSWORD}"], extraFields: [{ key: "NZB_USER", label: "Username", default: "admin" }, secretField("NZB_PASSWORD", "Password"), mediaField("DOWNLOADS_DIR", "Downloads folder", "/srv/data/downloads")], volumes: ["${APPDATA}/nzbget:/config", "${DOWNLOADS_DIR}:/downloads"] }),

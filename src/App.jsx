@@ -64,13 +64,21 @@ function AppShell() {
     if (p === "maintenance") { p = "settings"; i = i || "updates" } // Maintenance is a set of tabs in Settings
     setPage(p)
     setIntent(i)
-    const hash = `#/${p}${p === "settings" && i && i !== "general" ? `/${i}` : ""}`
-    if (window.location.hash !== hash) window.location.hash = hash
+    const hash = p === "dashboard" ? "" : `#/${p}${p === "settings" && i && i !== "general" ? `/${i}` : ""}`
+    if (window.location.hash !== hash) {
+      // Home is the plain address, with no hash at all.
+      if (hash) window.location.hash = hash
+      else window.history.pushState(null, "", window.location.pathname + window.location.search)
+    }
   }, [])
   useEffect(() => {
     const onHash = () => { const h = fromHash(); setPage(h.page); setIntent(h.intent) }
     window.addEventListener("hashchange", onHash)
-    return () => window.removeEventListener("hashchange", onHash)
+    window.addEventListener("popstate", onHash)
+    return () => {
+      window.removeEventListener("hashchange", onHash)
+      window.removeEventListener("popstate", onHash)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

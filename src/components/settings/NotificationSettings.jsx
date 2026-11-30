@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react"
 import { Bell, BellOff } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { useToast } from "../Toast"
+import { Section } from "./Section"
 
 const b64ToBytes = (s) => {
   const pad = "=".repeat((4 - (s.length % 4)) % 4)
@@ -66,9 +67,7 @@ export function NotificationSettings({ isAdmin }) {
   }
 
   return (
-    <section className="space-y-3 rounded-xl border border-border bg-card p-5">
-      <h3 className="flex items-center gap-2 font-semibold"><Bell className="h-4 w-4 text-primary" /> Phone notifications</h3>
-      <p className="text-sm text-muted-foreground">Get a notification on this device when a monitor goes down, a backup fails or updates are waiting. Install the app first (browser menu, "Install" or "Add to Home Screen") for the best result.</p>
+    <Section title="Phone notifications" icon={Bell} description={"Get a notification on this device when a monitor goes down, a backup fails or updates are waiting. Install the app first (browser menu, \"Install\" or \"Add to Home Screen\") for the best result."}>
       {!secure ? (
         <div className="space-y-2 text-sm">
           <p className="rounded-lg border border-chart-4/40 bg-chart-4/10 p-3">Browsers only allow notifications and installing on secure (https) pages, and this page is plain http.</p>
@@ -92,6 +91,6 @@ export function NotificationSettings({ isAdmin }) {
           {perm === "denied" && !sub && <span className="text-sm text-destructive">Blocked in browser settings</span>}
         </div>
       )}
-    </section>
+    </Section>
   )
 }

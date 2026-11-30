@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { Smartphone } from "lucide-react"
-import { glass } from "../UIHelpers"
+import { Section } from "./Section"
 
 // The browser offers its install prompt once, early, so it is caught at module load.
 let deferred = null
@@ -41,9 +41,8 @@ export function InstallSettings() {
   }
 
   return (
-    <section className={`space-y-3 rounded-2xl p-5 ${glass}`}>
-      <h3 className="flex items-center gap-2 font-semibold"><Smartphone className="h-4 w-4 text-primary" /> Install as an app</h3>
+    <Section title="Install as an app" icon={Smartphone}>
       {body}
-    </section>
+    </Section>
   )
 }

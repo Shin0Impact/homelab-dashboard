@@ -4,9 +4,8 @@ import { UserPlus, Trash2, Shield, User as UserIcon, KeyRound, Check, Lock } fro
 import { authFetch } from "../../lib/api"
 import { useToast } from "../Toast"
 import { useConfirm } from "../ConfirmDialog"
+import { Section } from "./Section"
 
-const glass =
-  "border border-border bg-card"
 
 export function UserSettings({ token, isAdmin = true }) {
   const [users, setUsers] = useState([])
@@ -132,13 +131,12 @@ export function UserSettings({ token, isAdmin = true }) {
 
   if (!isAdmin) {
     return (
-      <div className={`rounded-2xl p-6 ${glass} lg:col-span-2`}>
-        <h2 className="text-base font-semibold">Users & Security</h2>
-        <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-secondary/30 p-4 text-sm text-muted-foreground">
+      <Section title="Users and security">
+        <div className="flex items-center gap-3 rounded-xl border border-border bg-secondary/30 p-4 text-sm text-muted-foreground">
           <Lock className="h-4 w-4 shrink-0" />
           Admin access required to view or manage user accounts.
         </div>
-      </div>
+      </Section>
     )
   }
 
@@ -148,16 +146,12 @@ export function UserSettings({ token, isAdmin = true }) {
   const canDelete = (u) => !(u.role === "Admin" && adminCount <= 1)
 
   return (
-    <div className={`rounded-2xl p-6 ${glass} lg:col-span-2`}>
-      <h2 className="text-base font-semibold">Users & Security</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Manage user accounts, roles, and security credentials.
-      </p>
+    <Section title="Users and security" description="Manage user accounts, roles, and security credentials.">
 
-      {userError && <p className="mt-2 text-xs font-medium text-destructive">{userError}</p>}
-      {userSuccess && <p className="mt-2 text-xs font-medium text-emerald-400">{userSuccess}</p>}
+      {userError && <p className="text-xs font-medium text-destructive">{userError}</p>}
+      {userSuccess && <p className="text-xs font-medium text-emerald-400">{userSuccess}</p>}
 
-      <form onSubmit={handleAddUser} className="mt-4 flex flex-wrap gap-2">
+      <form onSubmit={handleAddUser} className="flex flex-wrap gap-2">
         <input
           type="text"
           placeholder="Username"
@@ -192,7 +186,7 @@ export function UserSettings({ token, isAdmin = true }) {
         </button>
       </form>
 
-      <div className="mt-4 divide-y divide-white/5 border-t border-border pt-2">
+      <div className="divide-y divide-border border-t border-border pt-2">
         {users.map((u) => (
           <div key={u.id} className="py-2.5">
             <div className="flex items-center justify-between">
@@ -260,6 +254,6 @@ export function UserSettings({ token, isAdmin = true }) {
           </div>
         ))}
       </div>
-    </div>
+    </Section>
   )
 }

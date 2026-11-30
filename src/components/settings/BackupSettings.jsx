@@ -5,9 +5,8 @@ import { Download, Upload, RotateCcw } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { useToast } from "../Toast"
 import { useConfirm } from "../ConfirmDialog"
+import { Section } from "./Section"
 
-const glass =
-  "border border-border bg-card"
 
 export function BackupSettings({ isAdmin = true }) {
   const dispatch = useDispatch()
@@ -70,13 +69,8 @@ export function BackupSettings({ isAdmin = true }) {
   }
 
   return (
-    <div className={`rounded-2xl p-6 ${glass} lg:col-span-2`}>
-      <h2 className="text-base font-semibold">Backup & Data</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Export or restore custom stacks, categories, favorites, services, and theme preferences.
-      </p>
-
-      <div className="mt-4 flex flex-wrap gap-3">
+    <Section title="Backup and data" description="Export or restore custom stacks, categories, favorites, services, and theme preferences.">
+      <div className="flex flex-wrap gap-3">
         <button
           onClick={handleExport}
           className="flex items-center gap-2 rounded-lg border border-border bg-secondary/50 px-4 py-2 text-xs font-medium hover:bg-secondary"
@@ -112,6 +106,6 @@ export function BackupSettings({ isAdmin = true }) {
           <RotateCcw className="h-3.5 w-3.5" /> Reset Defaults
         </button>
       </div>
-    </div>
+    </Section>
   )
 }

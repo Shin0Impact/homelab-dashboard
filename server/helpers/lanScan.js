@@ -3,7 +3,6 @@ import os from "os";
 import net from "net";
 import dns from "dns/promises";
 import path from "path";
-import dgram from "dgram";
 import { SETTINGS_FILE } from "../config/constants.js";
 
 // Finds devices on the local network without raw sockets or extra tools: a
@@ -154,32 +153,4 @@ export function forgetDevice(mac) {
   delete known[String(mac).toLowerCase()];
   writeKnown(known);
   cache = null;
-}
-
-// A Wake-on-LAN "magic packet": six 0xFF bytes, then the MAC address sixteen times.
-export function magicPacket(mac) {
-  const bytes = Buffer.from(String(mac).replace(/[:-]/g, ""), "hex");
-  if (bytes.length !== 6) throw new Error("Invalid MAC address");
-  return Buffer.concat([Buffer.alloc(6, 0xff), ...Array.from({ length: 16 }, () => bytes)]);
-}
-
-export const broadcastOf = ({ address, bits }) => {
-  const size = 2 ** (32 - bits);
-  return intToIp(Math.floor(ipToInt(address) / size) * size + size - 1);
-};
-
-export function wakeDevice(mac) {
-  const packet = magicPacket(mac);
-  const targets = new Set(["255.255.255.255", ...localNetworks().map(broadcastOf)]);
-  return new Promise((resolve, reject) => {
-    const socket = dgram.createSocket("udp4");
-    socket.once("error", (e) => { socket.close(); reject(e); });
-    socket.bind(() => {
-      socket.setBroadcast(true);
-      let left = targets.size;
-      for (const ip of targets) {
-        socket.send(packet, 9, ip, () => { if (--left === 0) { socket.close(); resolve(); } });
-      }
-    });
-  });
 }

@@ -227,11 +227,6 @@ const routes = [
     },
   },
   {
-    method: "POST",
-    pattern: /^\/network\/lan\/.+\/wake/,
-    handler: async () => mockResponse(200, { ok: true }),
-  },
-  {
     method: "GET",
     pattern: /^\/network\/lan/,
     handler: async () => {

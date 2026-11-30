@@ -1,6 +1,6 @@
 import express from "express";
 import { authenticateToken, requireAdmin } from "./auth.js";
-import { scanLan, setDeviceName, forgetDevice, wakeDevice } from "../helpers/lanScan.js";
+import { scanLan, setDeviceName, forgetDevice } from "../helpers/lanScan.js";
 
 const router = express.Router();
 
@@ -21,15 +21,6 @@ router.put("/network/lan/:mac", authenticateToken, requireAdmin, (req, res) => {
 router.delete("/network/lan/:mac", authenticateToken, requireAdmin, (req, res) => {
   forgetDevice(req.params.mac);
   res.json({ ok: true });
-});
-
-router.post("/network/lan/:mac/wake", authenticateToken, requireAdmin, async (req, res) => {
-  try {
-    await wakeDevice(req.params.mac);
-    res.json({ ok: true });
-  } catch {
-    res.status(400).json({ error: "Could not send the wake signal" });
-  }
 });
 
 export default router;

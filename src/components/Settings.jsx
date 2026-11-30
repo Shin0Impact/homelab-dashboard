@@ -11,6 +11,15 @@ import { OverviewSettings } from "./settings/OverviewSettings"
 import { Maintenance, MAINTENANCE_TABS } from "./Maintenance"
 import { authFetch, getToken } from "../lib/api"
 
+function Group({ title, children }) {
+  return (
+    <div className="space-y-3">
+      <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>
+      {children}
+    </div>
+  )
+}
+
 const TABS = [{ key: "general", label: "General" }, { key: "overview", label: "Overview" }, ...MAINTENANCE_TABS]
 
 export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
@@ -36,7 +45,7 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
   }, [categories, refresh, token, isAdmin])
 
   return (
-    <div className="max-w-5xl space-y-6 p-4 sm:p-8">
+    <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
       {isAdmin && (
         <div className="border-b border-border">
           <div className="flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
@@ -56,14 +65,22 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
       )}
 
       {tab === "general" ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <CategoriesSettings isAdmin={isAdmin} />
-          <AppearanceSettings isAdmin={isAdmin} />
-          <HomeNetworkSettings />
-          <UserSettings token={token} isAdmin={isAdmin} />
-          <BackupSettings isAdmin={isAdmin} />
-          <InstallSettings />
-          <div className="lg:col-span-2"><NotificationSettings isAdmin={isAdmin} /></div>
+        <div className="mx-auto max-w-3xl space-y-8">
+          <Group title="Look and feel">
+            <AppearanceSettings isAdmin={isAdmin} />
+            <CategoriesSettings isAdmin={isAdmin} />
+          </Group>
+          <Group title="This device">
+            <HomeNetworkSettings />
+            <InstallSettings />
+            <NotificationSettings isAdmin={isAdmin} />
+          </Group>
+          <Group title="Accounts">
+            <UserSettings token={token} isAdmin={isAdmin} />
+          </Group>
+          <Group title="Data">
+            <BackupSettings isAdmin={isAdmin} />
+          </Group>
         </div>
       ) : (
         <div className="space-y-5">
