@@ -2,7 +2,7 @@ import express from "express";
 import { WebSocketServer } from "ws";
 import { authenticateToken, requireAdmin } from "./auth.js";
 import { mintTicket, redeemTicket } from "../helpers/tickets.js";
-import { listHosts, saveHosts, openSession, forgetHostKey, validateTarget, serverKey } from "../helpers/sshSession.js";
+import { listHosts, saveHosts, openSession, forgetHostKey, validateTarget, serverKey, serverKeyStatus, generateServerKey, removeServerKey, installServerKey } from "../helpers/sshSession.js";
 
 const router = express.Router();
 
@@ -14,7 +14,31 @@ router.put("/ssh/hosts", authenticateToken, requireAdmin, (req, res) => {
   res.json(r.value);
 });
 
-router.get("/ssh/config", authenticateToken, requireAdmin, (req, res) => res.json({ serverKey: Boolean(serverKey()) }));
+router.get("/ssh/config", authenticateToken, requireAdmin, (req, res) => {
+  const s = serverKeyStatus();
+  res.json({ serverKey: s.configured, source: s.source || null, publicKey: s.publicKey || "" });
+});
+
+router.post("/ssh/server-key", authenticateToken, requireAdmin, (req, res) => {
+  if (serverKey()) return res.status(409).json({ message: "A server key already exists." });
+  const r = generateServerKey();
+  if (r.error) return res.status(400).json({ message: r.error });
+  res.status(201).json(r.value);
+});
+
+router.post("/ssh/server-key/install", authenticateToken, requireAdmin, async (req, res) => {
+  const s = serverKeyStatus();
+  if (!s.configured || !s.publicKey) return res.status(400).json({ message: "Create the server key first." });
+  const r = await installServerKey(req.body || {}, s.publicKey);
+  if (r.error) return res.status(400).json({ message: r.error });
+  res.json({ success: true });
+});
+
+router.delete("/ssh/server-key", authenticateToken, requireAdmin, (req, res) => {
+  if (serverKeyStatus().source === "env") return res.status(400).json({ message: "This key comes from the app's environment. Remove it there." });
+  removeServerKey();
+  res.json({ success: true });
+});
 
 router.post("/ssh/ticket", authenticateToken, requireAdmin, (req, res) => {
   res.json({ ticket: mintTicket("ssh", { user: req.user.username }) });

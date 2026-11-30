@@ -6,6 +6,7 @@ import "@xterm/xterm/css/xterm.css"
 import { authFetch, DEMO_MODE } from "../lib/api"
 import { glass } from "./UIHelpers"
 import { useToast } from "./Toast"
+import { ServerKeyPanel } from "./ssh/ServerKeyPanel"
 
 const field = "mt-1 w-full rounded-lg border border-border bg-input/40 px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-primary/30"
 const KEYS = [
@@ -123,7 +124,8 @@ export default function Ssh({ isAdmin }) {
   const toast = useToast()
   const [hosts, setHosts] = useState([])
   const [form, setForm] = useState(BLANK)
-  const [serverKey, setServerKey] = useState(false)
+  const [keyConfig, setKeyConfig] = useState({ serverKey: false, source: null, publicKey: "" })
+  const serverKey = keyConfig.serverKey
   const [adding, setAdding] = useState(false)
   const [target, setTarget] = useState(null)
 
@@ -134,10 +136,10 @@ export default function Ssh({ isAdmin }) {
     } catch { /* leave as is */ }
   }, [])
   useEffect(() => { if (isAdmin && !DEMO_MODE) load() }, [isAdmin, load])
-  useEffect(() => {
-    if (!isAdmin || DEMO_MODE) return
-    authFetch("/api/ssh/config").then((r) => r.json()).then((d) => setServerKey(Boolean(d.serverKey))).catch(() => {})
-  }, [isAdmin])
+  const loadKey = useCallback(async () => {
+    try { const d = await (await authFetch("/api/ssh/config")).json(); setKeyConfig({ serverKey: Boolean(d.serverKey), source: d.source, publicKey: d.publicKey || "" }) } catch { /* leave as is */ }
+  }, [])
+  useEffect(() => { if (isAdmin && !DEMO_MODE) loadKey() }, [isAdmin, loadKey])
 
   const persist = async (list) => {
     const res = await authFetch("/api/ssh/hosts", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hosts: list }) })
@@ -190,6 +192,8 @@ export default function Ssh({ isAdmin }) {
           <Plus className="h-4 w-4" /> New connection
         </button>
       </div>
+
+      {!DEMO_MODE && <ServerKeyPanel config={keyConfig} onChange={loadKey} toast={toast} />}
 
       {formVisible && (
         <form onSubmit={(e) => { e.preventDefault(); connect(form) }} className={`space-y-3 rounded-2xl p-4 ${glass}`}>

@@ -4,7 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import ssh2 from "ssh2";
-import { validateTarget, saveHosts, listHosts, checkHostKey, forgetHostKey, fingerprint, openSession, serverKey } from "../helpers/sshSession.js";
+import { execFile } from "node:child_process";
+import { validateTarget, saveHosts, listHosts, checkHostKey, forgetHostKey, fingerprint, openSession, serverKey, serverKeyStatus, installServerKey, generateServerKey, removeServerKey } from "../helpers/sshSession.js";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "ssh-"));
 
@@ -100,4 +101,52 @@ test("the server key comes from a file or the environment and is optional", () =
     old.f === undefined ? delete process.env.SSH_KEY_FILE : (process.env.SSH_KEY_FILE = old.f);
     old.k === undefined ? delete process.env.SSH_PRIVATE_KEY : (process.env.SSH_PRIVATE_KEY = old.k);
   }
+});
+
+test("the app can create, report and remove its own server key", () => {
+  const old = { f: process.env.SSH_KEY_FILE, k: process.env.SSH_PRIVATE_KEY };
+  delete process.env.SSH_KEY_FILE; delete process.env.SSH_PRIVATE_KEY;
+  try {
+    const file = path.join(tmp(), "ssh_server_key");
+    assert.equal(serverKeyStatus(file).configured, false);
+    const r = generateServerKey(file);
+    assert.match(r.value.publicKey, /^ssh-ed25519 [A-Za-z0-9+/=]+ homelab-os$/);
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    assert.equal(serverKey(file).source, "app");
+    assert.ok(serverKey(file).privateKey.includes("PRIVATE KEY"));
+    removeServerKey(file);
+    assert.equal(serverKeyStatus(file).configured, false);
+    process.env.SSH_PRIVATE_KEY = "x";
+    assert.ok(generateServerKey(file).error);
+  } finally {
+    old.f === undefined ? delete process.env.SSH_KEY_FILE : (process.env.SSH_KEY_FILE = old.f);
+    old.k === undefined ? delete process.env.SSH_PRIVATE_KEY : (process.env.SSH_PRIVATE_KEY = old.k);
+  }
+});
+
+test("installing the key logs in once with the password and appends it to authorized_keys", async () => {
+  const home = tmp();
+  const hostKey = ssh2.utils.generateKeyPairSync("ed25519").private;
+  const server = new ssh2.Server({ hostKeys: [hostKey] }, (client) => {
+    client.on("authentication", (ctx) => (ctx.method === "password" && ctx.username === "me" && ctx.password === "pw" ? ctx.accept() : ctx.reject(["password"])));
+    client.on("ready", () => client.on("session", (accept) => accept().on("exec", (acceptExec, _r, info) => {
+      const stream = acceptExec();
+      execFile("sh", ["-c", info.command], { env: { ...process.env, HOME: home } }, (err) => { stream.exit(err ? 1 : 0); stream.end(); });
+    })));
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const port = server.address().port;
+  const pub = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIabc homelab-os";
+  const target = { host: "127.0.0.1", port, username: "me", password: "pw" };
+  const known = path.join(tmp(), "known.json");
+  try {
+    const bad = await installServerKey({ ...target, password: "nope" }, pub, { knownFile: known });
+    assert.ok(bad.error);
+    assert.ok((await installServerKey(target, pub, { knownFile: known })).value.ok);
+    assert.ok((await installServerKey(target, pub, { knownFile: known })).value.ok);
+    const file = path.join(home, ".ssh", "authorized_keys");
+    assert.equal(fs.readFileSync(file, "utf-8").split("\n").filter((l) => l === pub).length, 1);
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    assert.ok((await installServerKey(target, "ssh-ed25519 x; rm -rf /", { knownFile: known })).error);
+  } finally { server.close(); }
 });

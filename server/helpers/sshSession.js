@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { Client } from "ssh2";
+import ssh2 from "ssh2";
+const { Client } = ssh2;
 import { SETTINGS_FILE } from "../config/constants.js";
 
 // SSH from the browser. The dashboard server is the SSH client: it opens the
@@ -54,14 +55,81 @@ export function saveHosts(list, file = HOSTS_FILE) {
   return { value: out };
 }
 
-// A key kept on the server instead of typed in: SSH_KEY_FILE (a mounted file, best)
-// or SSH_PRIVATE_KEY, plus SSH_KEY_PASSPHRASE if it has one. It never leaves the
-// server; the browser only learns that one is set up.
-export function serverKey() {
+// The key the server signs in with. SSH_KEY_FILE (or SSH_PRIVATE_KEY) wins; otherwise
+// the key the app generated into its own data folder. It never leaves the server; the
+// browser only learns that one is set up, and gets the public half.
+export const APP_KEY_FILE = path.join(DIR, "ssh_server_key");
+
+function readEnvKey() {
   const file = (process.env.SSH_KEY_FILE || "").trim();
-  let key = "";
-  try { key = file ? fs.readFileSync(file, "utf-8") : (process.env.SSH_PRIVATE_KEY || "").replace(/\\n/g, "\n"); } catch { key = ""; }
-  return key.trim() ? { privateKey: key, passphrase: process.env.SSH_KEY_PASSPHRASE || undefined } : null;
+  try { return file ? fs.readFileSync(file, "utf-8") : (process.env.SSH_PRIVATE_KEY || "").replace(/\\n/g, "\n"); } catch { return ""; }
+}
+
+export function serverKey(appKeyFile = APP_KEY_FILE) {
+  let key = readEnvKey();
+  let source = "env";
+  if (!key.trim()) { source = "app"; try { key = fs.readFileSync(appKeyFile, "utf-8"); } catch { key = ""; } }
+  return key.trim() ? { privateKey: key, passphrase: source === "env" ? process.env.SSH_KEY_PASSPHRASE || undefined : undefined, source } : null;
+}
+
+export function serverKeyStatus(appKeyFile = APP_KEY_FILE) {
+  const k = serverKey(appKeyFile);
+  if (!k) return { configured: false };
+  let publicKey = "";
+  try { publicKey = fs.readFileSync(`${appKeyFile}.pub`, "utf-8").trim(); } catch { /* env keys have no stored public half */ }
+  return { configured: true, source: k.source, publicKey };
+}
+
+export function generateServerKey(appKeyFile = APP_KEY_FILE) {
+  if (readEnvKey().trim()) return { error: "A key is already set in the app's environment (SSH_KEY_FILE). Remove that first." };
+  const pair = ssh2.utils.generateKeyPairSync("ed25519", { comment: "homelab-os" });
+  fs.mkdirSync(path.dirname(appKeyFile), { recursive: true });
+  fs.writeFileSync(appKeyFile, pair.private, { mode: 0o600 });
+  fs.writeFileSync(`${appKeyFile}.pub`, pair.public.trim() + "\n", { mode: 0o644 });
+  return { value: serverKeyStatus(appKeyFile) };
+}
+
+export function removeServerKey(appKeyFile = APP_KEY_FILE) {
+  fs.rmSync(appKeyFile, { force: true });
+  fs.rmSync(`${appKeyFile}.pub`, { force: true });
+}
+
+const PUBKEY_RE = /^ssh-ed25519 [A-Za-z0-9+/=]+( [A-Za-z0-9._@-]+)?$/;
+
+// Logs in once with a password and adds the public key to ~/.ssh/authorized_keys.
+// The password is used for this one connection and not kept.
+export function installServerKey(target, publicKey, { knownFile = KNOWN_FILE } = {}) {
+  return new Promise((resolve) => {
+    const t = validateTarget(target);
+    if (t.error) return resolve({ error: t.error });
+    if (!target?.password) return resolve({ error: "Enter the password for this account." });
+    if (!PUBKEY_RE.test(publicKey || "")) return resolve({ error: "No server key to install. Create one first." });
+    const { host, port, username } = t.value;
+    const client = new Client();
+    let settled = false;
+    const end = (r) => { if (settled) return; settled = true; try { client.end(); } catch { /* closed */ } resolve(r); };
+    client.on("ready", () => {
+      const cmd = `umask 077; mkdir -p ~/.ssh; touch ~/.ssh/authorized_keys; grep -qxF '${publicKey}' ~/.ssh/authorized_keys || echo '${publicKey}' >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys`;
+      client.exec(cmd, (err, stream) => {
+        if (err) return end({ error: "The server would not run the command." });
+        stream.on("close", (code) => end(code === 0 ? { value: { ok: true } } : { error: "Could not write ~/.ssh/authorized_keys on the server." }));
+        stream.resume();
+        stream.stderr.resume();
+      });
+    });
+    client.on("error", (err) => end({ error: explain(err, host, port) }));
+    client.on("keyboard-interactive", (_n, _i, _l, prompts, reply) => reply(prompts.map(() => target.password)));
+    try {
+      client.connect({
+        host, port, username, password: target.password, tryKeyboard: true, readyTimeout: 15000, hostHash: "sha256",
+        hostVerifier: (hex) => {
+          const v = checkHostKey(`${host}:${port}`, fingerprint(hex), knownFile);
+          if (v === "changed") { end({ error: `The identity of ${host}:${port} has changed since you last connected, so nothing was sent.` }); return false; }
+          return true;
+        },
+      });
+    } catch (err) { end({ error: explain(err, host, port) }); }
+  });
 }
 
 export const fingerprint = (hex) => "SHA256:" + Buffer.from(hex, "hex").toString("base64").replace(/=+$/, "");
