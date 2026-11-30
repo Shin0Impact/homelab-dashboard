@@ -30,7 +30,8 @@ export function Apps({ isAdmin = false, onInstalled }) {
     setSelected(t)
     setName(t.id)
     setOutput("")
-    setValues(Object.fromEntries(t.fields.map((f) => [f.key, f.default])))
+    const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    setValues(Object.fromEntries(t.fields.map((f) => [f.key, f.key === "TZ" && browserTz ? browserTz : f.default])))
   }
 
   const install = async () => {

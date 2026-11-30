@@ -24,7 +24,7 @@ export function Login({ onSignIn }) {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const hostname = window.location.hostname
-      const host = window.location.host // Includes port (e.g., 100.79.154.76:3333)
+      const host = window.location.host // Includes the port
 
       // Detect Tailscale IP range (100.64.0.0/10) or MagicDNS domain (*.ts.net)
       const isTailscaleIP = /^100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\./.test(hostname)

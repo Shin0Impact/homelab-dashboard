@@ -8,7 +8,7 @@ test("tokenizer handles quotes and line continuations", () => {
 
 test("converts a typical command", () => {
   const { yaml, name, warnings } = dockerRunToCompose(
-    `docker run -d --name=jellyfin --restart unless-stopped -p 8096:8096 -v /opt/appdata/jellyfin:/config -v /mnt/4TB1/media:/media:ro -e TZ=Asia/Jerusalem --device /dev/dri:/dev/dri jellyfin/jellyfin:latest`,
+    `docker run -d --name=jellyfin --restart unless-stopped -p 8096:8096 -v /opt/appdata/jellyfin:/config -v /data/media:/media:ro -e TZ=UTC --device /dev/dri:/dev/dri jellyfin/jellyfin:latest`,
   );
   assert.equal(name, "jellyfin");
   assert.equal(warnings.length, 0);
@@ -16,8 +16,8 @@ test("converts a typical command", () => {
   assert.match(yaml, /container_name: jellyfin/);
   assert.match(yaml, /restart: unless-stopped/);
   assert.match(yaml, /- "8096:8096"/);
-  assert.match(yaml, /- \/mnt\/4TB1\/media:\/media:ro/);
-  assert.match(yaml, /- TZ=Asia\/Jerusalem/);
+  assert.match(yaml, /- \/data\/media:\/media:ro/);
+  assert.match(yaml, /- TZ=UTC/);
   assert.match(yaml, /devices:\n\s+- \/dev\/dri:\/dev\/dri/);
 });
 

@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { isDue, partsIn, sanitizeJob } from "../helpers/scheduler.js";
 import { boot } from "./boot.js";
 
-const job = (when, extra = {}) => ({ enabled: true, tz: "Asia/Jerusalem", when, lastRun: null, lastSlot: null, ...extra });
-// 2026-11-28 02:30 UTC is 04:30 in Jerusalem (UTC+2 in November)
+const job = (when, extra = {}) => ({ enabled: true, tz: "Europe/Athens", when, lastRun: null, lastSlot: null, ...extra });
+// 2026-11-28 02:30 UTC is 04:30 in Athens (UTC+2 in November)
 const T = Date.parse("2026-11-28T02:30:00Z");
 
 test("wall-clock time uses the job's time zone", () => {
-  assert.deepEqual(partsIn(T, "Asia/Jerusalem"), { date: "2026-11-28", time: "04:30", dow: 6 });
+  assert.deepEqual(partsIn(T, "Europe/Athens"), { date: "2026-11-28", time: "04:30", dow: 6 });
   assert.equal(partsIn(T, "UTC").time, "02:30");
 });
 
@@ -33,7 +33,7 @@ test("interval and one-time jobs", () => {
 });
 
 test("validation rejects unsafe or incomplete jobs", () => {
-  const base = { action: "container", target: "plex", param: "restart", tz: "Asia/Jerusalem", when: { kind: "daily", time: "04:00" } };
+  const base = { action: "container", target: "plex", param: "restart", tz: "Europe/Athens", when: { kind: "daily", time: "04:00" } };
   assert.ok(sanitizeJob(base).job);
   assert.ok(sanitizeJob({ ...base, target: "x; rm -rf /" }).error);
   assert.ok(sanitizeJob({ ...base, param: "remove" }).error);
@@ -47,7 +47,7 @@ before(async () => { S = await boot(); });
 after(() => S?.stop());
 
 test("schedules API: create, list, disable, delete", async () => {
-  const created = await (await S.post("/schedules", { action: "backup", name: "Nightly", tz: "Asia/Jerusalem", when: { kind: "daily", time: "03:30" } })).json();
+  const created = await (await S.post("/schedules", { action: "backup", name: "Nightly", tz: "Europe/Athens", when: { kind: "daily", time: "03:30" } })).json();
   assert.equal(created.name, "Nightly");
   let list = await (await S.call("/schedules")).json();
   assert.equal(list.jobs.length, 1);

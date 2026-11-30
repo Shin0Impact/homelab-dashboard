@@ -23,7 +23,7 @@ export function swapUrl(url, cfg, where, pageHost) {
   return parsed.toString()
 }
 
-// Accepts "10.0.0.224", "bathish.local", or a pasted URL, and returns just the host.
+// Accepts "192.168.1.10", "server.local", or a pasted URL, and returns just the host.
 export function cleanHost(input) {
   let v = String(input || "").trim()
   if (!v) return ""

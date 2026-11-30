@@ -45,4 +45,4 @@ services:
     labels:
       - homepage.name=Homelab OS
       - homepage.group=Infra
-      - homepage.href=http://10.0.0.224:3333
+      - homepage.href=http://${SERVER_IP:-localhost}:3333

@@ -4,7 +4,7 @@
 // from ${MEDIA_DIR}.
 const common = [
   { key: "APPDATA", label: "App data folder", default: "/opt/appdata", help: "Configs/databases are stored under <folder>/<app>" },
-  { key: "TZ", label: "Timezone", default: "Asia/Jerusalem" },
+  { key: "TZ", label: "Timezone", default: "UTC", help: "Filled in from this browser by default" },
 ];
 const lsio = [
   { key: "PUID", label: "User ID", default: "1000", help: "Output of: id -u" },
@@ -85,7 +85,7 @@ export const TEMPLATES = [
   {
     id: "navidrome", name: "Navidrome", category: "Media", icon: "navidrome",
     description: "Self-hosted music streaming server (Subsonic compatible).",
-    fields: [port(4533), { ...media, key: "MUSIC_DIR", label: "Music folder", default: "/mnt/4TB1/music-stack/music" }, ...common],
+    fields: [port(4533), { ...media, key: "MUSIC_DIR", label: "Music folder", default: "/mnt/4TB1/music" }, ...common],
     compose: `services:
   navidrome:
     image: deluan/navidrome:latest

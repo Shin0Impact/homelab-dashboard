@@ -46,7 +46,7 @@ test("store categories come from the shared list and stack names infer sensibly"
   for (const t of TEMPLATES) assert.ok(DEFAULT_SETTINGS.categories.includes(t.category), `${t.id} has unknown category ${t.category}`);
   assert.equal(inferStackCategory("immich-app", ["redis:7", "postgres:16"]), "Files & Photos");
   assert.equal(inferStackCategory("camera-stack", ["ghcr.io/blakeblackshear/frigate:stable"]), "Security");
-  assert.equal(inferStackCategory("music-stack", ["ghcr.io/navidrome/navidrome"]), "Media");
+  assert.equal(inferStackCategory("media-stack", ["ghcr.io/navidrome/navidrome"]), "Media");
   assert.equal(inferStackCategory("mystery", ["redis:7", "lscr.io/linuxserver/sonarr"]), "Media");
   assert.equal(inferStackCategory("mystery", ["redis:7"]), "Infra");
   assert.equal(categoryFor("adguard-home adguard/adguardhome"), "Network");

@@ -41,11 +41,11 @@ export function HomeNetworkSettings() {
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="block text-xs font-medium text-muted-foreground">
           Home address
-          <input className={`${input} mt-1`} placeholder="10.0.0.224" value={home} onChange={(e) => setHome(e.target.value)} onBlur={save} />
+          <input className={`${input} mt-1`} placeholder="192.168.1.10" value={home} onChange={(e) => setHome(e.target.value)} onBlur={save} />
         </label>
         <label className="block text-xs font-medium text-muted-foreground">
           Away address
-          <input className={`${input} mt-1`} placeholder="bathish.taile08e7b.ts.net" value={away} onChange={(e) => setAway(e.target.value)} onBlur={save} />
+          <input className={`${input} mt-1`} placeholder="server.your-tailnet.ts.net" value={away} onChange={(e) => setAway(e.target.value)} onBlur={save} />
         </label>
       </div>
 

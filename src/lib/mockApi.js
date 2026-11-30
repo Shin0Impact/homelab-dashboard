@@ -332,7 +332,7 @@ const routes = [
     handler: async () =>
       mockResponse(200, { path: "/", entries: [
         { name: "immich-app", dir: true, size: null, mtime: 0 },
-        { name: "music-stack", dir: true, size: null, mtime: 0 },
+        { name: "media-stack", dir: true, size: null, mtime: 0 },
         { name: "notes.txt", dir: false, size: 2048, mtime: 0 },
       ] }),
   },
