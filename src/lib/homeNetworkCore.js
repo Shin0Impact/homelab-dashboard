@@ -30,3 +30,9 @@ export function cleanHost(input) {
   v = v.replace(/^[a-z]+:\/\//i, "").split(/[/?#]/)[0].replace(/:\d+$/, "")
   return /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i.test(v) ? v : ""
 }
+
+// Apps published on a port speak plain http, whatever the dashboard itself is
+// served over. Copying the page's https here made every app link fail.
+export function appUrl(host, port) {
+  return `http://${host}:${port}`
+}

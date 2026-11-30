@@ -29,8 +29,11 @@ export function setConfig(patch) {
 export async function detect() {
   if (!cfg.enabled || !cfg.home) { where = "unknown"; note = ""; return emit() }
   if (window.location.protocol !== "http:") {
-    where = "unknown"
-    note = "Detection needs the dashboard opened over plain http (browsers block it from https pages), so links stay as they are."
+    // Browsers will not let an https page probe a plain-http address, so "at home" cannot be
+    // checked here. Links use the away address when one is set, otherwise the address this
+    // page was opened on (the tailnet name when it is opened through Tailscale).
+    where = cfg.away ? "away" : "unknown"
+    note = "This page is open over https, which browsers stop from checking your home address. Links use " + (cfg.away ? "the away address" : "the address you opened this page on") + " instead."
     return emit()
   }
   note = ""

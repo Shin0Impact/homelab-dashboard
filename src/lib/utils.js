@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { currentHost, swapHost } from "./homeNetwork";
+import { appUrl } from "./homeNetworkCore";
 
 export function cn(...inputs) {
   return twMerge(clsx(inputs));
@@ -16,7 +17,7 @@ export function getLaunchUrl(service) {
     (Array.isArray(service.ports) && service.ports.find((p) => p.PublicPort && (p.Type || "tcp") === "tcp")?.PublicPort);
 
   if (detectedPort) {
-    return `${window.location.protocol}//${currentHost()}:${detectedPort}`;
+    return appUrl(currentHost(), detectedPort);
   }
 
   if (service.url && service.url !== "#") {
@@ -24,7 +25,6 @@ export function getLaunchUrl(service) {
       const parsed = new URL(service.url);
       if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
         parsed.hostname = currentHost();
-        parsed.protocol = window.location.protocol;
       }
       return swapHost(parsed.toString());
     } catch {

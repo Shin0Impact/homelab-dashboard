@@ -16,7 +16,7 @@ export function HomeNetworkSettings() {
   const dirty = cleanHost(home) !== net.home || cleanHost(away) !== net.away
   const ready = !!net.home
 
-  const status = !net.enabled ? "Off" : !ready ? "Enter your home address" : net.note ? "Can't check from this page" : net.where === "home" ? "At home" : net.where === "away" ? "Away from home" : "Checking…"
+  const status = !net.enabled ? "Off" : !ready ? "Enter your home address" : net.note ? (net.where === "away" ? "Using the away address" : "Using this page's address") : net.where === "home" ? "At home" : net.where === "away" ? "Away from home" : "Checking…"
   const recheck = async () => { setBusy(true); await detect(); setBusy(false) }
 
   return (

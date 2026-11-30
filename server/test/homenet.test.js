@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickHost, swapUrl, cleanHost } from "../../src/lib/homeNetworkCore.js";
+import { pickHost, swapUrl, cleanHost, appUrl } from "../../src/lib/homeNetworkCore.js";
 
 const on = { enabled: true, home: "192.168.1.10", away: "server.tailnet.ts.net" };
 
@@ -26,4 +26,9 @@ test("address input is cleaned to a bare host", () => {
   assert.equal(cleanHost("server.tailnet.ts.net"), "server.tailnet.ts.net");
   assert.equal(cleanHost("bad host!"), "");
   assert.equal(cleanHost(""), "");
+});
+
+test("app links are plain http even when the dashboard is on https", () => {
+  assert.equal(appUrl("server.tail1234.ts.net", 8096), "http://server.tail1234.ts.net:8096");
+  assert.equal(appUrl("100.64.0.5", 3000), "http://100.64.0.5:3000");
 });
