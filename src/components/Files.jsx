@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react"
-import { Folder, File as FileIcon, Upload, FolderPlus, Download, Pencil, Trash2, ChevronRight, Loader2, Copy, Scissors, ClipboardPaste, FileEdit, Archive, X } from "lucide-react"
+import { Home, ArrowUp, Folder, File as FileIcon, Upload, FolderPlus, Download, Pencil, Trash2, ChevronRight, Loader2, Copy, Scissors, ClipboardPaste, FileEdit, Archive, X } from "lucide-react"
 import { authFetch, getToken } from "../lib/api"
 import { glass } from "./UIHelpers"
 import { useToast } from "./Toast"
@@ -24,6 +24,14 @@ function fmtSize(n) {
   return `${n.toFixed(n >= 100 ? 0 : 1)} ${u[i]}`
 }
 
+// Quick links shown when the System drive is mounted; only the ones that exist appear.
+const SYSTEM_LINKS = [
+  { label: "Home", path: "/home" },
+  { label: "Stacks", path: "/opt/stacks" },
+  { label: "Config", path: "/etc" },
+  { label: "Logs", path: "/var/log" },
+]
+
 const json = (body) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
 
 export function Files({ isAdmin = false }) {
@@ -34,6 +42,7 @@ export function Files({ isAdmin = false }) {
   const fabActions = useRef({})
 
   const [roots, setRoots] = useState([])
+  const [sysDirs, setSysDirs] = useState([])
   // Remember the drive and folder across refreshes.
   const saved = (() => { try { return JSON.parse(localStorage.getItem("homelab_files_location")) || {} } catch { return {} } })()
   const [root, setRoot] = useState(Number.isInteger(saved.root) ? saved.root : 0)
@@ -54,6 +63,13 @@ export function Files({ isAdmin = false }) {
     if (!isAdmin) return
     authFetch("/api/files/roots").then((r) => r.json()).then((d) => Array.isArray(d) && setRoots(d)).catch(() => {})
   }, [isAdmin])
+
+  const systemIndex = roots.find((r) => r.label === "System")?.index
+  useEffect(() => {
+    if (systemIndex == null) return
+    Promise.all(SYSTEM_LINKS.map((l) => authFetch(`/api/files/list?root=${systemIndex}&path=${encodeURIComponent(l.path)}`).then((r) => (r.ok ? l.path : null)).catch(() => null)))
+      .then((ok) => setSysDirs(ok.filter(Boolean)))
+  }, [systemIndex])
 
   const load = useCallback(async () => {
     if (!isAdmin || roots.length === 0) return
@@ -259,6 +275,15 @@ export function Files({ isAdmin = false }) {
 
   Object.assign(fabActions.current, { mkdir, paste, emptyTrash })
 
+  const quick = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border bg-secondary/40 px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+  // Jump links: the App data drive, and common server folders when the System drive is mounted.
+  const appData = roots.find((r) => /app ?data/i.test(r.label))
+  const system = roots.find((r) => r.label === "System")
+  const shortcuts = [
+    appData && appData.index !== root && { label: "App data", root: appData.index, path: "/" },
+    ...(system ? SYSTEM_LINKS.filter((l) => sysDirs.includes(l.path)).map((l) => ({ ...l, root: system.index })) : []),
+  ].filter(Boolean)
+
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
       <Tabs
@@ -268,14 +293,22 @@ export function Files({ isAdmin = false }) {
       />
       <input ref={fileInput} type="file" multiple hidden onChange={(e) => { upload([...e.target.files]); e.target.value = "" }} />
 
-      <div className="flex flex-wrap items-center gap-1 text-sm">
-        <button onClick={() => setCwd("/")} className="text-primary hover:underline">{roots[root]?.label || "Root"}</button>
-        {crumbs.map((c, i) => (
-          <React.Fragment key={i}>
-            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-            <button onClick={() => setCwd("/" + crumbs.slice(0, i + 1).join("/"))} className="hover:underline">{c}</button>
-          </React.Fragment>
-        ))}
+      <div className="flex h-8 items-center gap-2 overflow-hidden">
+        <div className="flex shrink-0 items-center gap-2">
+          <button onClick={() => setCwd("/")} className={quick} title="Top of this drive"><Home className="h-3.5 w-3.5" /> Top</button>
+          {cwd !== "/" && <button onClick={() => setCwd(cwd.replace(/\/[^/]+\/?$/, "") || "/")} className={quick} title="Up one folder"><ArrowUp className="h-3.5 w-3.5" /> Up</button>}
+          {shortcuts.map((q) => (
+            <button key={q.label} onClick={() => { setRoot(q.root); setCwd(q.path) }} className={quick}><Folder className="h-3.5 w-3.5" /> {q.label}</button>
+          ))}
+        </div>
+        <div className="ml-auto flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-sm text-muted-foreground">
+          {crumbs.map((c, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
+              <button onClick={() => setCwd("/" + crumbs.slice(0, i + 1).join("/"))} className="truncate hover:text-foreground">{c}</button>
+            </React.Fragment>
+          ))}
+        </div>
       </div>
 
       {progress && (
