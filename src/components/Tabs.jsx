@@ -1,8 +1,16 @@
-import React from "react"
+import React, { useEffect } from "react"
+import { registerSwipeTabs } from "../lib/swipe"
 
 // The one tab bar used everywhere: an underline under the active tab.
 // tabs is a list of { key, label }.
 export function Tabs({ tabs, value, onChange, small = false, className = "" }) {
+  const keys = tabs.map((t) => t.key)
+  const id = keys.join("|")
+  useEffect(() => {
+    if (small) return
+    return registerSwipeTabs({ keys, value, set: (k) => onChange?.(k) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, value, small])
   return (
     <div className={`border-b border-border ${className}`}>
       <div className="flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">

@@ -49,7 +49,14 @@ export function Files({ isAdmin = false }) {
   const saved = (() => { try { return JSON.parse(localStorage.getItem("homelab_files_location")) || {} } catch { return {} } })()
   const [root, setRoot] = useState(Number.isInteger(saved.root) ? saved.root : 0)
   const [cwd, setCwd] = useState(typeof saved.cwd === "string" ? saved.cwd : "/")
-  useEffect(() => { try { localStorage.setItem("homelab_files_location", JSON.stringify({ root, cwd })) } catch { /* private mode */ } }, [root, cwd])
+  // Where you were in each drive, so switching tabs and coming back keeps your place.
+  const pathsRef = useRef(saved.paths && typeof saved.paths === "object" ? saved.paths : {})
+  const switchRoot = (next, path) => {
+    pathsRef.current[root] = cwd
+    setRoot(next)
+    setCwd(path ?? pathsRef.current[next] ?? "/")
+  }
+  useEffect(() => { try { localStorage.setItem("homelab_files_location", JSON.stringify({ root, cwd, paths: { ...pathsRef.current, [root]: cwd } })) } catch { /* private mode */ } }, [root, cwd])
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(null)
@@ -292,7 +299,7 @@ export function Files({ isAdmin = false }) {
       <Tabs
         tabs={roots.map((r) => ({ key: String(r.index), label: r.label }))}
         value={String(root)}
-        onChange={(k) => { setRoot(Number(k)); setCwd("/") }}
+        onChange={(k) => switchRoot(Number(k))}
       />
       <input ref={fileInput} type="file" multiple hidden onChange={(e) => { upload([...e.target.files]); e.target.value = "" }} />
 
@@ -301,7 +308,7 @@ export function Files({ isAdmin = false }) {
           <button onClick={() => setCwd("/")} className={quick} title="Top of this drive"><Home className="h-3.5 w-3.5" /> Top</button>
           {cwd !== "/" && <button onClick={() => setCwd(cwd.replace(/\/[^/]+\/?$/, "") || "/")} className={quick} title="Up one folder"><ArrowUp className="h-3.5 w-3.5" /> Up</button>}
           {shortcuts.map((q) => (
-            <button key={q.label} onClick={() => { setRoot(q.root); setCwd(q.path) }} className={quick}><Folder className="h-3.5 w-3.5" /> {q.label}</button>
+            <button key={q.label} onClick={() => switchRoot(q.root, q.path)} className={quick}><Folder className="h-3.5 w-3.5" /> {q.label}</button>
           ))}
         </div>
         <div className="ml-auto flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-sm text-muted-foreground">

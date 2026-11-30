@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react"
+import React, { useState, useMemo, useEffect } from "react"
 import { LogoMark } from "./Logo"
 import { motion, AnimatePresence } from "framer-motion"
 import {
@@ -23,6 +23,7 @@ export const NAV = [
 ]
 // Shown in the phone's bottom bar; the rest live under "More".
 const PRIMARY = ["dashboard", "stacks", "apps", "files"]
+export const SWIPE_PAGES = PRIMARY
 
 export { Led as StatusDot }
 
@@ -65,6 +66,22 @@ function Wordmark({ onHome }) {
 
 export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
   const [moreOpen, setMoreOpen] = useState(false)
+  // The Android back button / gesture closes the More sheet instead of leaving the page.
+  const openMore = () => { window.history.pushState({ moreMenu: true }, ""); setMoreOpen(true) }
+  const closeMore = (then) => {
+    if (window.history.state?.moreMenu) {
+      if (then) {
+        const done = () => { window.removeEventListener("popstate", done); then() }
+        window.addEventListener("popstate", done)
+      }
+      window.history.back()
+    } else { setMoreOpen(false); then?.() }
+  }
+  useEffect(() => {
+    const onPop = () => { if (!window.history.state?.moreMenu) setMoreOpen(false) }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [])
   const name = user?.username || "admin"
   const conn = useMemo(connectionLabel, [])
 
@@ -116,7 +133,7 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
           )
         })}
         <button
-          onClick={() => setMoreOpen(true)}
+          onClick={openMore}
           className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${PRIMARY.includes(current) ? "text-muted-foreground" : "text-primary"}`}
         >
           <MoreHorizontal className="h-5 w-5" />
@@ -126,8 +143,8 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
 
       <AnimatePresence>
         {moreOpen && (
-          <div className="fixed inset-0 z-50 md:hidden">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/60" onClick={() => setMoreOpen(false)} />
+          <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="More">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/60" onClick={() => closeMore()} />
             <motion.div
               initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
               transition={{ type: "tween", duration: 0.2 }}
@@ -135,13 +152,13 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
             >
               <div className="flex shrink-0 items-center justify-between px-5 py-4">
                 <span className="text-sm text-muted-foreground">Signed in as {name}</span>
-                <button onClick={() => setMoreOpen(false)} aria-label="Close" className="p-1 text-muted-foreground"><X className="h-5 w-5" /></button>
+                <button onClick={() => closeMore()} aria-label="Close" className="p-1 text-muted-foreground"><X className="h-5 w-5" /></button>
               </div>
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2">
                 {NAV.filter((n) => !PRIMARY.includes(n.key)).map((item) => (
-                  <NavButton key={item.key} item={item} big onSelect={(k) => { onNavigate(k); setMoreOpen(false) }} />
+                  <NavButton key={item.key} item={item} big onSelect={(k) => closeMore(() => onNavigate(k))} />
                 ))}
-                <button onClick={onLogout} className="mt-auto flex w-full items-center gap-3 border-t border-border px-5 py-4 text-left text-lg text-muted-foreground">
+                <button onClick={() => closeMore(onLogout)} className="mt-auto flex w-full items-center gap-3 border-t border-border px-5 py-4 text-left text-lg text-muted-foreground">
                   <LogOut className="h-5 w-5" /> Sign out
                 </button>
               </div>

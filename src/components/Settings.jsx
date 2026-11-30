@@ -12,15 +12,6 @@ import { Maintenance, MAINTENANCE_TABS } from "./Maintenance"
 import { authFetch, getToken } from "../lib/api"
 import { Tabs } from "./Tabs"
 
-function Group({ title, children }) {
-  return (
-    <div className="space-y-3">
-      <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>
-      {children}
-    </div>
-  )
-}
-
 const TABS = [{ key: "general", label: "General" }, { key: "overview", label: "Overview" }, ...MAINTENANCE_TABS]
 
 export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
@@ -50,28 +41,16 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
       {isAdmin && <Tabs tabs={TABS} value={tab} onChange={onTab} />}
 
       {tab === "general" ? (
-        <div className="space-y-8">
-          <Group title="Look and feel">
-            <div className="grid items-start gap-5 lg:grid-cols-2">
-              <AppearanceSettings isAdmin={isAdmin} />
-              <CategoriesSettings isAdmin={isAdmin} />
-            </div>
-          </Group>
-          <Group title="This device">
-            <div className="grid items-start gap-5 lg:grid-cols-2">
-              <HomeNetworkSettings />
-              <div className="space-y-5">
-                <InstallSettings />
-                <NotificationSettings isAdmin={isAdmin} />
-              </div>
-            </div>
-          </Group>
-          <Group title="Accounts">
-            <UserSettings token={token} isAdmin={isAdmin} />
-          </Group>
-          <Group title="Data">
-            <BackupSettings isAdmin={isAdmin} />
-          </Group>
+        <div className="space-y-5">
+          <div className="gap-5 lg:columns-2 [&>*]:mb-5 [&>*]:break-inside-avoid">
+            <AppearanceSettings isAdmin={isAdmin} />
+            <CategoriesSettings isAdmin={isAdmin} />
+            <HomeNetworkSettings />
+            <InstallSettings />
+            <NotificationSettings isAdmin={isAdmin} />
+          </div>
+          <UserSettings token={token} isAdmin={isAdmin} />
+          <BackupSettings isAdmin={isAdmin} />
         </div>
       ) : (
         <div className="space-y-5">

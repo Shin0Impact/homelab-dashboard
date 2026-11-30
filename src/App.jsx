@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from "react"
 import { Fab } from "./components/Fab"
+import { SwipeNav } from "./components/SwipeNav"
 import { useHomeNetwork } from "./lib/homeNetwork"
 import { DEFAULT_ACCENT } from "./lib/accents"
 import { applyFavicon } from "./lib/favicon"
@@ -20,7 +21,7 @@ import { Network } from "./components/Network"
 import { Storage } from "./components/Storage"
 const Ssh = lazy(() => import("./components/Ssh"))
 import { CommandPalette } from "./components/CommandPalette"
-import { Sidebar, Topbar } from "./components/Navigation"
+import { Sidebar, Topbar, SWIPE_PAGES } from "./components/Navigation"
 import { Settings } from "./components/Settings"
 import { ToastProvider } from "./components/Toast"
 import { ContextMenuLayer } from "./components/ContextMenu"
@@ -357,6 +358,7 @@ function AppShell() {
       </main>
       </div>
       <Fab page={page} isAdmin={isAdmin} onNavigate={goTo} />
+      <SwipeNav page={page} pages={SWIPE_PAGES} onNavigate={goTo} />
       <ContextMenuLayer atHome={page === "dashboard"} page={meta.title} onHome={() => goTo("dashboard")} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} services={services} isAdmin={isAdmin} onNavigate={goTo} />
     </div>
