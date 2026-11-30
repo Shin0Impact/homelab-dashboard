@@ -6,7 +6,7 @@ import { ServiceIcon, StatusDot, glass } from "./UIHelpers"
 import { LogModal } from "./LogModal"
 import { useToast } from "./Toast"
 import { openMenu, copyText } from "./ContextMenu"
-import { Toolbar, Count, SearchBox } from "./Toolbar"
+import { Toolbar, SearchBox } from "./Toolbar"
 
 const TerminalModal = lazy(() => import("./TerminalModal").then((m) => ({ default: m.TerminalModal })))
 
@@ -57,7 +57,7 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
 
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
-      <Toolbar title="Containers" left={<Count>{list.length} containers</Count>}>
+      <Toolbar title="Containers" count={list.length}>
         <SearchBox value={query} onChange={setQuery} placeholder="Search containers…" />
       </Toolbar>
 

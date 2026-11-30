@@ -6,22 +6,23 @@ import {
   LogOut, HardDrive, SquareTerminal, Box, Store, FolderOpen, MoreHorizontal, X, Network, Search,
 } from "lucide-react"
 import { StatusDot as Led } from "./UIHelpers"
+import { usePageChrome } from "../lib/pageChrome"
 
 export const NAV = [
   { key: "dashboard", label: "Home", icon: LayoutDashboard },
   { key: "containers", label: "Containers", icon: Box, group: "Apps" },
+  { key: "manage", label: "Services", icon: Sliders, group: "Apps" },
   { key: "stacks", label: "Stacks", icon: Layers, group: "Apps" },
   { key: "apps", label: "App Store", icon: Store, group: "Apps" },
-  { key: "files", label: "Files", icon: FolderOpen, group: "Apps" },
-  { key: "manage", label: "Services", icon: Sliders, group: "Apps" },
   { key: "network", label: "Network", icon: Network, group: "System" },
   { key: "storage", label: "Storage", icon: HardDrive, group: "System" },
+  { key: "files", label: "Files", icon: FolderOpen, group: "System" },
   { key: "ssh", label: "SSH", icon: SquareTerminal, group: "System" },
   { key: "metrics", label: "Metrics", icon: Activity, group: "System" },
   { key: "settings", label: "Settings", icon: SettingsIcon, group: "System" },
 ]
 // Shown in the phone's bottom bar; the rest live under "More".
-const PRIMARY = ["dashboard", "containers", "stacks", "files"]
+const PRIMARY = ["dashboard", "stacks", "apps", "files"]
 
 export { Led as StatusDot }
 
@@ -33,10 +34,12 @@ function connectionLabel() {
 }
 
 export function Topbar({ title, subtitle, onSearch }) {
+  const { count } = usePageChrome()
   return (
     <header className="sticky top-0 z-20 flex h-14 w-full items-center justify-between border-b border-border bg-background px-6">
       <div className="flex items-baseline gap-3">
         <h1 className="text-lg font-semibold leading-none">{title}</h1>
+        {count != null && <span className="text-sm tabular-nums text-muted-foreground">{count}</span>}
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       <div className="flex items-center gap-4 text-sm text-muted-foreground">

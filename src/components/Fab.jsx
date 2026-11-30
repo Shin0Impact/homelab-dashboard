@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Plus, Layers, Store, Upload, FolderPlus, RefreshCw } from "lucide-react"
+import { Plus, Layers, Store, Upload, RefreshCw } from "lucide-react"
+import { usePageChrome } from "../lib/pageChrome"
 
-// Phone only. One round + button replaces the "New stack / Install / Upload"
-// buttons. It slides away while you scroll down and comes back on the way up.
-export const FAB_EVENT = "homelab:fab"
+// One round + button, on every screen, replaces the "New stack / Install / Upload"
+// buttons. The page adds its own actions on top. It slides away while you scroll
+// down and comes back on the way up.
 
 // The page itself scrolls on a phone (not an inner box), but a scroll listener in
 // the capture phase also covers the case where a tall inner container scrolls.
@@ -38,6 +39,7 @@ function useScrollHide() {
 export function Fab({ page, isAdmin, onNavigate }) {
   const [open, setOpen] = useState(false)
   const hidden = useScrollHide()
+  const chrome = usePageChrome()
   const first = useRef(null)
 
   useEffect(() => { setOpen(false) }, [page])
@@ -53,23 +55,22 @@ export function Fab({ page, isAdmin, onNavigate }) {
   if (!isAdmin) return null
 
   const run = (fn) => () => { setOpen(false); fn() }
-  const onFiles = page === "files"
-  const items = [
+  const generic = [
     { label: "New stack", icon: Layers, go: () => onNavigate("stacks", "new") },
     { label: "Install an app", icon: Store, go: () => onNavigate("apps") },
-    { label: "Upload files", icon: Upload, go: () => (onFiles ? window.dispatchEvent(new CustomEvent(FAB_EVENT, { detail: "upload" })) : onNavigate("files")) },
-    onFiles && { label: "New folder", icon: FolderPlus, go: () => window.dispatchEvent(new CustomEvent(FAB_EVENT, { detail: "new-folder" })) },
+    { label: "Upload files", icon: Upload, go: () => onNavigate("files") },
     { label: "Check for updates", icon: RefreshCw, go: () => onNavigate("maintenance") },
-  ].filter(Boolean)
+  ]
+  const own = chrome.actions
+  const items = [...own, ...generic.filter((g) => !own.some((o) => o.label.toLowerCase() === g.label.toLowerCase()) && !(page === "files" && g.label === "Upload files"))]
 
   return (
-    <div className="md:hidden">
+    <div>
       {open && <div className="fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} />}
       {/* Sits under the bottom bar (z-30 vs its z-40) so hiding slides it down behind the bar. */}
       <div
-        className={`fixed right-4 flex flex-col items-end gap-3 ${open ? "z-50" : "z-30"} ${hidden ? "pointer-events-none" : ""}`}
+        className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 flex flex-col items-end gap-3 md:bottom-8 md:right-8 ${open ? "z-50" : "z-30"} ${hidden ? "pointer-events-none" : ""}`}
         style={{
-          bottom: "calc(4.75rem + env(safe-area-inset-bottom))",
           transform: hidden ? "translate3d(0, 5.25rem, 0)" : "translate3d(0, 0, 0)",
           transition: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "none" : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
           willChange: "transform",

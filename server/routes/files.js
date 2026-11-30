@@ -18,6 +18,11 @@ const ROOTS = (process.env.FILE_ROOTS || "/opt/appdata=App data")
   })
   .filter((r) => fs.existsSync(r.path));
 
+// Mount the host's / at /hostfs in compose and the whole server shows up as a
+// "System" root. Admins only, like every other root. Deleting still goes to .trash.
+const HOSTFS = process.env.HOSTFS_PATH || "/hostfs";
+if (fs.existsSync(HOSTFS) && !ROOTS.some((r) => r.path === path.resolve(HOSTFS))) ROOTS.push({ path: path.resolve(HOSTFS), label: "System" });
+
 function resolveSafe(rootIdx, rel = "/", { mustExist = true } = {}) {
   const root = ROOTS[Number(rootIdx)];
   if (!root) throw httpError(400, "Unknown root");

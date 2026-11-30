@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react"
-import { Folder, File as FileIcon, Upload, FolderPlus, Download, Pencil, Trash2, ChevronRight, Loader2, HardDrive, Copy, Scissors, ClipboardPaste, FileEdit, Archive, X } from "lucide-react"
+import { Folder, File as FileIcon, Upload, FolderPlus, Download, Pencil, Trash2, ChevronRight, Loader2, Copy, Scissors, ClipboardPaste, FileEdit, Archive, X } from "lucide-react"
 import { authFetch, getToken } from "../lib/api"
 import { glass } from "./UIHelpers"
 import { useToast } from "./Toast"
@@ -7,8 +7,8 @@ import { useConfirm } from "./ConfirmDialog"
 import { openMenu } from "./ContextMenu"
 import { FilePreview } from "./FilePreview"
 import { FileEditor } from "./FileEditor"
-import { FAB_EVENT } from "./Fab"
-import { Toolbar, toolBtn } from "./Toolbar"
+import { Tabs } from "./Tabs"
+import { usePageActions } from "../lib/pageChrome"
 
 const PREVIEW_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|mp4|m4v|webm|mkv|mov|ogv|mp3|flac|wav|ogg|opus|m4a|aac|pdf|txt|md|log|json|ya?ml|toml|ini|conf|env|csv|xml|sh|js|ts|py|css|html|srt|nfo)$/i
 const EDIT_EXT = /\.(txt|md|log|json|ya?ml|toml|ini|conf|env|csv|xml|sh|js|ts|py|css|html|srt|nfo|service|timer|cfg|list|sql|rules)$|^(\.env.*|Dockerfile|compose\.ya?ml)$/i
@@ -30,16 +30,8 @@ export function Files({ isAdmin = false }) {
   const toast = useToast()
   const askConfirm = useConfirm()
   const fileInput = useRef(null)
-  // The phone's floating + button asks this page to open the picker / make a folder.
+  // Handlers the floating + calls; filled in below once they exist.
   const fabActions = useRef({})
-  useEffect(() => {
-    const h = (e) => {
-      if (e.detail === "upload") fileInput.current?.click()
-      else if (e.detail === "new-folder") fabActions.current.mkdir?.()
-    }
-    window.addEventListener(FAB_EVENT, h)
-    return () => window.removeEventListener(FAB_EVENT, h)
-  }, [])
 
   const [roots, setRoots] = useState([])
   // Remember the drive and folder across refreshes.
@@ -83,6 +75,13 @@ export function Files({ isAdmin = false }) {
   useEffect(() => { load() }, [load])
   useEffect(() => { setSelected(new Set()) }, [root, cwd])
 
+  usePageActions([
+    { label: uploading ? "Uploading…" : "Upload", icon: Upload, onClick: () => !uploading && fileInput.current?.click() },
+    { label: "New folder", icon: FolderPlus, onClick: () => fabActions.current.mkdir?.() },
+    clipboard && { label: `Paste ${clipboard.paths.length} here`, icon: ClipboardPaste, onClick: () => fabActions.current.paste?.() },
+    trashInfo.items > 0 && { label: "Empty trash", icon: Trash2, onClick: () => fabActions.current.emptyTrash?.() },
+  ].filter(Boolean))
+
   if (!isAdmin) {
     return <p className="p-8 text-sm text-muted-foreground">The file manager requires an Admin account.</p>
   }
@@ -120,7 +119,6 @@ export function Files({ isAdmin = false }) {
     load()
   }
 
-  fabActions.current.mkdir = mkdir
   const rename = async (e) => {
     const newName = await askConfirm({ title: "Rename", confirmLabel: "Rename", input: { defaultValue: e.name } })
     if (!newName || newName === e.name) return
@@ -259,34 +257,16 @@ export function Files({ isAdmin = false }) {
     a.remove()
   }
 
+  Object.assign(fabActions.current, { mkdir, paste, emptyTrash })
+
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
-      <Toolbar
-        left={roots.map((r) => (
-          <button key={r.index} onClick={() => { setRoot(r.index); setCwd("/") }} className={toolBtn(root === r.index ? "active" : "ghost")}>
-            <HardDrive className="h-3.5 w-3.5" /> {r.label}
-          </button>
-        ))}
-      >
-        {clipboard && (
-          <button onClick={paste} className={toolBtn("soft")}>
-            <ClipboardPaste className="h-4 w-4" /> Paste {clipboard.paths.length} here
-          </button>
-        )}
-        {trashInfo.items > 0 && (
-          <button onClick={emptyTrash} className={toolBtn("danger")}>
-            <Trash2 className="h-4 w-4" /> Empty trash ({fmtSize(trashInfo.bytes) || "0 B"})
-          </button>
-        )}
-        <button onClick={mkdir} className={`hidden md:inline-flex ${toolBtn("ghost")}`}>
-          <FolderPlus className="h-4 w-4" /> New folder
-        </button>
-        <button onClick={() => fileInput.current?.click()} disabled={!!uploading} className={`hidden md:inline-flex ${toolBtn("primary")}`}>
-          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-          {uploading ? `Uploading ${progress?.index ?? 1}/${progress?.total ?? 1}` : "Upload"}
-        </button>
-        <input ref={fileInput} type="file" multiple hidden onChange={(e) => { upload([...e.target.files]); e.target.value = "" }} />
-      </Toolbar>
+      <Tabs
+        tabs={roots.map((r) => ({ key: String(r.index), label: r.label }))}
+        value={String(root)}
+        onChange={(k) => { setRoot(Number(k)); setCwd("/") }}
+      />
+      <input ref={fileInput} type="file" multiple hidden onChange={(e) => { upload([...e.target.files]); e.target.value = "" }} />
 
       <div className="flex flex-wrap items-center gap-1 text-sm">
         <button onClick={() => setCwd("/")} className="text-primary hover:underline">{roots[root]?.label || "Root"}</button>

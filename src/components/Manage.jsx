@@ -8,7 +8,8 @@ import { Plus, EyeOff, Eye } from "lucide-react"
 import { authFetch } from "../lib/api"
 import { useConfirm } from "./ConfirmDialog"
 import { Chips } from "./Chips"
-import { Toolbar, Count, SearchBox, toolBtn } from "./Toolbar"
+import { Toolbar, SearchBox } from "./Toolbar"
+import { usePageActions } from "../lib/pageChrome"
 
 export function Manage({
   services: initialServices = [],
@@ -166,26 +167,19 @@ export function Manage({
     return matchesSearch && matchesCat
   })
 
+  usePageActions(isAdmin ? [
+    { label: "Add service", icon: Plus, onClick: openAdd },
+    { label: showHidden ? "Hide hidden services" : "Show hidden services", icon: showHidden ? EyeOff : Eye, onClick: handleToggleShowHidden },
+  ] : [])
+
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
-      <Toolbar title="Manage Services" left={<Count>{filteredServices.length} / {localServices.length}</Count>}>
+      <Toolbar title="Services" count={filteredServices.length} pills={<Chips options={filterOptions} value={selectedCategory} onChange={setSelectedCategory} />}>
         <SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search services…" />
-        <button onClick={openAdd} disabled={!isAdmin} title={!isAdmin ? "Admin access required" : undefined} className={toolBtn("primary")}>
-          <Plus className="h-4 w-4" />
-          <span className="hidden sm:inline">Add New Service</span>
-          <span className="sm:hidden">Add</span>
-        </button>
-        {isAdmin && (
-          <button onClick={handleToggleShowHidden} className={toolBtn(showHidden ? "active" : "ghost")}>
-            {showHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-            <span className="hidden sm:inline">Hidden Services</span>
-          </button>
-        )}
       </Toolbar>
 
       {isAdmin && showHidden && <HiddenPanel services={hiddenServices} loading={loadingHidden} onUnhide={handleUnhide} />}
 
-      <Chips options={filterOptions} value={selectedCategory} onChange={setSelectedCategory} />
 
       <ServiceTable services={filteredServices} total={localServices.length} isAdmin={isAdmin} actionLoadingMap={actionLoadingMap} onAction={handleContainerAction} onToggleFavorite={handleToggleFavorite} onEdit={openEdit} onDelete={handleDeleteClick} />
       <ServiceCards services={filteredServices} total={localServices.length} isAdmin={isAdmin} onAction={handleContainerAction} onToggleFavorite={handleToggleFavorite} onEdit={openEdit} onDelete={handleDeleteClick} />

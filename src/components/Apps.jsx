@@ -4,7 +4,7 @@ import { authFetch, streamFetch } from "../lib/api"
 import { glass, StoreLogo } from "./UIHelpers"
 import { useToast } from "./Toast"
 import { Chips } from "./Chips"
-import { Toolbar, Count, SearchBox } from "./Toolbar"
+import { Toolbar, SearchBox } from "./Toolbar"
 
 const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("")
 const ICON_BASE = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg"
@@ -73,11 +73,10 @@ export function Apps({ isAdmin = false, onInstalled }) {
 
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
-      <Toolbar title="App Store" left={<Count>{shown.length} apps</Count>}>
+      <Toolbar title="App Store" count={shown.length} pills={<Chips options={categories} value={category} onChange={setCategory} />}>
         <SearchBox value={query} onChange={setQuery} placeholder="Search apps…" />
       </Toolbar>
 
-      <Chips options={categories} value={category} onChange={setCategory} />
 
       <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {shown.map((t) => (

@@ -36,6 +36,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock
       - /usr/bin/tailscale:/usr/bin/tailscale:ro
+      # Optional: the whole server as a "System" drive in Files (admins only; deletes go to .trash).
+      # - /:/hostfs
       # This is the ONLY path the app actually writes persistent data to
       # (users, settings, custom services, stacks, generated JWT secret).
       # It matches server/config/constants.js's DATA_DIR — if you change
@@ -65,6 +67,7 @@ services:
       - STACKS_DIR=/opt/stacks
       - SELF_STACK=homelab-dashboard
       # STORAGE_DIR = the big drive or folder you want in the file manager (set it in .env)
+      # Optional: mount the whole server (below, under volumes) to browse system files as a "System" drive in Files.
       - FILE_ROOTS=/opt/appdata=App data,${STORAGE_DIR:-/srv/data}=Storage
       - DISK_PATHS=/opt/stacks=System,${STORAGE_DIR:-/srv/data}=Storage
       # Optional but recommended: without this, a random secret is

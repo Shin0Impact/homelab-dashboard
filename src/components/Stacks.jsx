@@ -9,7 +9,8 @@ import { StackEditor } from "./stacks/StackEditor"
 import { glass } from "./stacks/styles"
 import { TEMPLATE } from "./stacks/template"
 import { Chips } from "./Chips"
-import { Toolbar, Count, SearchBox, toolBtn } from "./Toolbar"
+import { Toolbar, SearchBox } from "./Toolbar"
+import { usePageActions } from "../lib/pageChrome"
 
 const NAME_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/
 
@@ -234,21 +235,14 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
   const stackCats = [...new Set(stacks.map((s) => s.category).filter(Boolean))].sort()
   const filtered = stacks.filter((s) => s.name.toLowerCase().includes(search.toLowerCase()) && (cat === "All" || s.category === cat))
 
+  usePageActions(isAdmin ? [{ label: "New stack", icon: Plus, onClick: openNew }] : [])
+
   return (
     <div className="min-h-full w-full space-y-5 p-4 text-foreground sm:p-6 md:p-8">
-      <Toolbar
-        title="Stacks"
-        left={<><Count>{filtered.length}</Count>{root && <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">{root}</span>}</>}
-      >
+      <Toolbar title="Stacks" count={filtered.length} pills={stackCats.length > 1 ? <Chips options={["All", ...stackCats]} value={cat} onChange={setCat} /> : null}>
         <SearchBox value={search} onChange={setSearch} placeholder="Search stacks…" />
-        <button onClick={openNew} disabled={!isAdmin} title={!isAdmin ? "Admin access required" : undefined} className={`hidden md:inline-flex ${toolBtn("soft")}`}>
-          <Plus className="h-4 w-4" /> New Stack
-        </button>
       </Toolbar>
 
-      {stackCats.length > 1 && (
-        <Chips options={["All", ...stackCats]} value={cat} onChange={setCat} />
-      )}
 
       <div className="grid grid-cols-1 gap-3">
         {filtered.map((s) => (

@@ -1,5 +1,6 @@
 import React from "react"
 import { Search } from "lucide-react"
+import { usePageCount } from "../lib/pageChrome"
 
 // The strip at the top of a page: count and context on the left, search and
 // actions on the right. Every control is the same height so rows line up.
@@ -15,10 +16,6 @@ export const toolBtn = (variant = "ghost") =>
     }[variant]
   }`
 
-export function Count({ children }) {
-  return <span className="inline-flex h-7 items-center rounded-full border border-border bg-secondary/60 px-2.5 text-xs font-medium text-muted-foreground">{children}</span>
-}
-
 export function SearchBox({ value, onChange, placeholder }) {
   return (
     <div className="relative h-9 w-full sm:w-72">
@@ -33,14 +30,18 @@ export function SearchBox({ value, onChange, placeholder }) {
   )
 }
 
-export function Toolbar({ title, left, children }) {
+// One row on a computer: pills on the left, search fixed at the right. On a phone the
+// title and count come first, then search, then the pills.
+export function Toolbar({ title, count, pills, children }) {
+  usePageCount(count)
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex min-h-9 items-center gap-3">
-        {title && <h2 className="text-xl font-bold tracking-tight md:hidden">{title}</h2>}
-        {left}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
+    <div className="flex flex-col gap-3 md:flex-row md:items-center">
+      <h2 className="text-xl font-bold tracking-tight md:hidden">
+        {title}
+        {count != null && <span className="ml-2 text-sm font-normal text-muted-foreground">{count}</span>}
+      </h2>
+      {pills && <div className="min-w-0 md:order-1 md:flex-1">{pills}</div>}
+      <div className="flex items-center gap-2 md:order-2 md:ml-auto">{children}</div>
     </div>
   )
 }
