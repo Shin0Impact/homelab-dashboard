@@ -317,7 +317,7 @@ function AppShell() {
           <Topbar title={meta.title} subtitle={meta.subtitle} onSearch={() => setPaletteOpen(true)} />
         </div>
 
-        <div className="flex-1 overflow-y-auto pb-24 [scrollbar-gutter:stable] md:pb-0">
+        <div data-swipe-surface className="flex-1 overflow-y-auto pb-24 [scrollbar-gutter:stable] md:pb-0">
           {page === "dashboard" && (
             <Dashboard
               services={services}

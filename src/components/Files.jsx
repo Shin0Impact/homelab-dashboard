@@ -33,6 +33,9 @@ const SYSTEM_LINKS = [
   { label: "Logs", path: "/var/log" },
 ]
 
+// Tab order: the whole server first, then app data, then every other drive.
+const rank = (r) => (r.label === "System" ? 0 : /app ?data/i.test(r.label) ? 1 : 2)
+
 const json = (body) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
 
 export function Files({ isAdmin = false }) {
@@ -297,7 +300,7 @@ export function Files({ isAdmin = false }) {
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
       <Tabs
-        tabs={roots.map((r) => ({ key: String(r.index), label: r.label }))}
+        tabs={[...roots].sort((a, b) => rank(a) - rank(b)).map((r) => ({ key: String(r.index), label: r.label }))}
         value={String(root)}
         onChange={(k) => switchRoot(Number(k))}
       />

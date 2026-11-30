@@ -42,11 +42,27 @@ export function Fab({ page, isAdmin, onNavigate }) {
   const chrome = usePageChrome()
   const first = useRef(null)
 
-  useEffect(() => { setOpen(false) }, [page])
-  useEffect(() => { if (hidden) setOpen(false) }, [hidden])
+  // The Android back button / gesture closes the menu instead of leaving the page.
+  const openMenu = () => { window.history.pushState({ fabMenu: true }, ""); setOpen(true) }
+  const close = (then) => {
+    if (window.history.state?.fabMenu) {
+      if (then) {
+        const done = () => { window.removeEventListener("popstate", done); then() }
+        window.addEventListener("popstate", done)
+      }
+      window.history.back()
+    } else { setOpen(false); then?.() }
+  }
+  useEffect(() => {
+    const onPop = () => { if (!window.history.state?.fabMenu) setOpen(false) }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [])
+  useEffect(() => { if (open) close() }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (hidden && open) close() }, [hidden]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return
-    const onKey = (e) => e.key === "Escape" && setOpen(false)
+    const onKey = (e) => e.key === "Escape" && close()
     window.addEventListener("keydown", onKey)
     first.current?.focus()
     return () => window.removeEventListener("keydown", onKey)
@@ -54,7 +70,7 @@ export function Fab({ page, isAdmin, onNavigate }) {
 
   if (!isAdmin) return null
 
-  const run = (fn) => () => { setOpen(false); fn() }
+  const run = (fn) => () => close(fn)
   const there = (label, target) => () => { runOnPage(label); onNavigate(target) }
   const generic = [
     { label: "New stack", icon: Layers, go: there("New stack", "stacks") },
@@ -68,7 +84,7 @@ export function Fab({ page, isAdmin, onNavigate }) {
 
   return (
     <div>
-      {open && <div className="fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} />}
+      {open && <div className="fixed inset-0 z-40 bg-black/50" onClick={() => close()} />}
       {/* Sits under the bottom bar (z-30 vs its z-40) so hiding slides it down behind the bar. */}
       <div
         className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 flex flex-col items-end gap-3 md:bottom-8 md:right-8 ${open ? "z-50" : "z-30"} ${hidden ? "pointer-events-none" : ""}`}
@@ -96,7 +112,7 @@ export function Fab({ page, isAdmin, onNavigate }) {
           )}
         </AnimatePresence>
         <button
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => (open ? close() : openMenu())}
           aria-label={open ? "Close menu" : "Create or add"}
           aria-expanded={open}
           className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95"

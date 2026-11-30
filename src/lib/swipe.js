@@ -15,3 +15,10 @@ export function swipeTabs(dir) {
   tabs.set(next)
   return true
 }
+
+// True when a tab bar could take a swipe in this direction.
+export function canSwipeTabs(dir) {
+  if (!tabs) return false
+  const i = tabs.keys.indexOf(tabs.value)
+  return i >= 0 && tabs.keys[i + dir] !== undefined
+}
