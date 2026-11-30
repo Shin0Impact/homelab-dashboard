@@ -11,7 +11,7 @@ export function applyFavicon() {
   for (const y of [42, 59, 76]) bars += `<rect class="b" x="16" y="${y}" width="68" height="14" rx="4"/><circle class="d" cx="27" cy="${y + 7}" r="5.5"/>`
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 6 84 88"><style>` +
-    `.r{stroke:${dark}}.d{fill:${dark}}.b{fill:#e6e1d8}@media (prefers-color-scheme:light){.r{stroke:${light}}.d{fill:${light}}.b{fill:#2a2622}}` +
+    `.r{stroke:${dark}}.d{fill:${dark}}.b{fill:#e6e1d8}@media (prefers-color-scheme:light){.r{stroke:${light};stroke-width:11}.d{fill:${light}}.b{fill:#1f1c18;stroke:#1f1c18;stroke-width:1.4}}` +
     `</style><path class="r" d="M14 36 L50 12 L86 36" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>${bars}</svg>`
   const href = `data:image/svg+xml,${encodeURIComponent(svg)}`
   let link = document.querySelector('link[rel="icon"][type="image/svg+xml"]')
