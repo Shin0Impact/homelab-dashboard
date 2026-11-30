@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react"
-import { Home, ArrowUp, Folder, File as FileIcon, Upload, FolderPlus, Download, Pencil, Trash2, ChevronRight, Loader2, Copy, Scissors, ClipboardPaste, FileEdit, Archive, X } from "lucide-react"
+import { Home, ArrowUp, FolderInput, Folder, File as FileIcon, Upload, FolderPlus, Download, Pencil, Trash2, ChevronRight, Loader2, Copy, Scissors, ClipboardPaste, FileEdit, Archive, X } from "lucide-react"
 import { authFetch, getToken } from "../lib/api"
 import { glass } from "./UIHelpers"
 import { useToast } from "./Toast"
@@ -8,6 +8,7 @@ import { openMenu } from "./ContextMenu"
 import { FilePreview } from "./FilePreview"
 import { FileEditor } from "./FileEditor"
 import { Tabs } from "./Tabs"
+import { MovePicker } from "./files/MovePicker"
 import { usePageActions } from "../lib/pageChrome"
 
 const PREVIEW_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|mp4|m4v|webm|mkv|mov|ogv|mp3|flac|wav|ogg|opus|m4a|aac|pdf|txt|md|log|json|ya?ml|toml|ini|conf|env|csv|xml|sh|js|ts|py|css|html|srt|nfo)$/i
@@ -43,6 +44,7 @@ export function Files({ isAdmin = false }) {
 
   const [roots, setRoots] = useState([])
   const [sysDirs, setSysDirs] = useState([])
+  const [moving, setMoving] = useState(null) // names being moved with "Move to"
   // Remember the drive and folder across refreshes.
   const saved = (() => { try { return JSON.parse(localStorage.getItem("homelab_files_location")) || {} } catch { return {} } })()
   const [root, setRoot] = useState(Number.isInteger(saved.root) ? saved.root : 0)
@@ -150,6 +152,7 @@ export function Files({ isAdmin = false }) {
     { divider: true },
     { label: "Copy", icon: Copy, onClick: () => putOnClipboard("copy", [e.name]) },
     { label: "Cut", icon: Scissors, onClick: () => putOnClipboard("cut", [e.name]) },
+    { label: "Move to…", icon: FolderInput, onClick: () => setMoving([e.name]) },
     e.dir ? { label: "Download as zip", icon: Archive, onClick: () => downloadZip(e) } : { label: "Download", icon: Download, onClick: () => download(e) },
     { label: "Rename", icon: Pencil, onClick: () => rename(e) },
     { divider: true },
@@ -323,6 +326,7 @@ export function Files({ isAdmin = false }) {
           <span className="mr-auto">{selected.size} selected</span>
           <button onClick={() => putOnClipboard("copy", picked())} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 hover:bg-secondary"><Copy className="h-4 w-4" /> Copy</button>
           <button onClick={() => putOnClipboard("cut", picked())} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 hover:bg-secondary"><Scissors className="h-4 w-4" /> Cut</button>
+          <button onClick={() => setMoving(picked())} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 hover:bg-secondary"><FolderInput className="h-4 w-4" /> Move to…</button>
           <button onClick={() => removeMany(picked())} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-destructive hover:bg-secondary"><Trash2 className="h-4 w-4" /> Delete</button>
           <button onClick={() => setSelected(new Set())} aria-label="Clear selection" className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>
         </div>
@@ -362,6 +366,7 @@ export function Files({ isAdmin = false }) {
                 {canEdit(e) && <button onClick={() => setEditName(e.name)} title="Edit" className="rounded p-1.5 text-muted-foreground hover:text-foreground"><FileEdit className="h-4 w-4" /></button>}
                 <button onClick={() => putOnClipboard("copy", [e.name])} title="Copy" className="rounded p-1.5 text-muted-foreground hover:text-foreground"><Copy className="h-4 w-4" /></button>
                 <button onClick={() => putOnClipboard("cut", [e.name])} title="Cut" className="rounded p-1.5 text-muted-foreground hover:text-foreground"><Scissors className="h-4 w-4" /></button>
+                <button onClick={() => setMoving([e.name])} title="Move to…" className="rounded p-1.5 text-muted-foreground hover:text-foreground"><FolderInput className="h-4 w-4" /></button>
                 {e.dir && <button onClick={() => downloadZip(e)} title="Download as zip" className="rounded p-1.5 text-muted-foreground hover:text-foreground"><Archive className="h-4 w-4" /></button>}
                 {!e.dir && <button onClick={() => download(e)} title="Download" className="rounded p-1.5 text-muted-foreground hover:text-foreground"><Download className="h-4 w-4" /></button>}
                 <button onClick={() => rename(e)} title="Rename" className="rounded p-1.5 text-muted-foreground hover:text-foreground"><Pencil className="h-4 w-4" /></button>
@@ -384,6 +389,15 @@ export function Files({ isAdmin = false }) {
           onIndex={(i) => setPreviewName(previewable[i].name)}
           onClose={() => setPreviewName(null)}
           onDownload={download}
+        />
+      )}
+      {moving && (
+        <MovePicker
+          root={root}
+          start={cwd}
+          paths={moving.map(join)}
+          onClose={() => setMoving(null)}
+          onDone={(n) => { setMoving(null); setSelected(new Set()); toast.success(`${n} item${n > 1 ? "s" : ""} moved`); load() }}
         />
       )}
     </div>
