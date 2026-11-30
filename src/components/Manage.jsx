@@ -169,7 +169,7 @@ export function Manage({
       {/* Integrated Single-Row Controls Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold tracking-tight text-foreground">Manage Services</h2>
+          <h2 className="text-xl font-bold tracking-tight text-foreground md:hidden">Manage Services</h2>
           <span className="rounded-full bg-secondary/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground border border-border">
             {filteredServices.length} / {localServices.length}
           </span>

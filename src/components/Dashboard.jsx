@@ -121,7 +121,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
   )
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 p-4 sm:p-6 md:space-y-8 md:p-8">
+    <div className="w-full space-y-6 p-4 sm:p-6 md:space-y-8 md:p-8">
       <div className="grid gap-3 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(420px,560px)] lg:items-center">
         <div className="space-y-6">
           <HomeGreeting totalContainers={containers.length} onlineCount={onlineCount} tailscale={tailscale} />

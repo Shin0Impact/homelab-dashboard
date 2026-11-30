@@ -3,6 +3,7 @@ import { FileCode, X, Save, Loader2, Rocket, Terminal } from "lucide-react"
 import { Select } from "../Select"
 import { OutputPane } from "../OutputPane"
 import { glass } from "./styles"
+import { Tabs } from "../Tabs"
 
 export function StackEditor({ editor, setEditor, saving, history, runImport, setRunImport, editorOutput, loadVersion, importRun, save }) {
   return (
@@ -29,17 +30,7 @@ export function StackEditor({ editor, setEditor, saving, history, runImport, set
           </button>
         </div>
 
-        <div className="flex gap-1">
-          {["compose", "env"].map((t) => (
-            <button
-              key={t}
-              onClick={() => setEditor({ ...editor, tab: t })}
-              className={`rounded-lg px-3 py-1 text-xs font-medium ${editor.tab === t ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              {t === "compose" ? "compose.yaml" : ".env"}
-            </button>
-          ))}
-        </div>
+        <Tabs small tabs={[{ key: "compose", label: "compose.yaml" }, { key: "env", label: ".env" }]} value={editor.tab} onChange={(t) => setEditor({ ...editor, tab: t })} />
 
         {editor.tab === "compose" && !editor.loading && history.length > 0 && (
           <label className="flex items-center gap-2 text-xs text-muted-foreground">

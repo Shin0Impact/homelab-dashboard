@@ -3,6 +3,7 @@ import { RefreshCw, Smartphone, Monitor, Server, Globe } from "lucide-react"
 import { authFetch } from "../lib/api"
 import { StatusDot } from "./UIHelpers"
 import { LanTab } from "./network/LanTab"
+import { Tabs } from "./Tabs"
 
 const OS_ICON = { android: Smartphone, ios: Smartphone, windows: Monitor, macos: Monitor, linux: Server }
 const ago = (t) => {
@@ -37,7 +38,7 @@ function TailscaleTab() {
   const stale = data.devices.filter((d) => d.stale)
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5 p-4 sm:p-6 md:p-8">
+    <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">{data.tailnet || "Tailscale"}</h2>
@@ -82,17 +83,13 @@ function TailscaleTab() {
   )
 }
 
-const TABS = [["tailscale", "Tailscale"], ["lan", "Local network"]]
+const TABS = [{ key: "tailscale", label: "Tailscale" }, { key: "lan", label: "Local network" }]
 
 export function Network() {
   const [tab, setTab] = useState("tailscale")
   return (
     <div>
-      <div className="mx-auto flex max-w-4xl gap-1 px-4 pt-4 sm:px-6 md:px-8">
-        {TABS.map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tab === id ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{label}</button>
-        ))}
-      </div>
+      <Tabs tabs={TABS} value={tab} onChange={setTab} className="px-4 pt-2 sm:px-6 md:px-8" />
       {tab === "tailscale" ? <TailscaleTab /> : <LanTab />}
     </div>
   )

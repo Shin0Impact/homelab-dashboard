@@ -236,7 +236,7 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
     <div className="min-h-full w-full space-y-6 p-4 text-foreground sm:p-6 md:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold tracking-tight">Stacks</h2>
+          <h2 className="text-xl font-bold tracking-tight md:hidden">Stacks</h2>
           <span className="rounded-full border border-border bg-secondary/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
             {filtered.length}
           </span>

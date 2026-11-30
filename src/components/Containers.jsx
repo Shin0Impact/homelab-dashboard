@@ -58,8 +58,8 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold tracking-tight">Containers</h2>
-          <span className="rounded-full border border-border bg-secondary/80 px-2.5 py-0.5 text-xs text-muted-foreground">{list.length}</span>
+          <h2 className="text-xl font-bold tracking-tight md:hidden">Containers</h2>
+          <span className="rounded-full border border-border bg-secondary/80 px-2.5 py-0.5 text-xs text-muted-foreground">{list.length} containers</span>
         </div>
         <div className={`flex items-center gap-2 rounded-xl px-3 py-2 sm:w-72 ${glass}`}>
           <Search className="h-4 w-4 text-muted-foreground" />

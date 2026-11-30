@@ -53,10 +53,9 @@ export function LanTab() {
   const list = showOffline ? data.devices : online
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5 p-4 sm:p-6 md:p-8">
+    <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold">Local network</h2>
           <p className="text-sm text-muted-foreground">
             {data.error || `${online.length} devices online${data.networks.length ? ` on ${data.networks.map((n) => `${n.iface} (${n.address}/${n.bits})`).join(", ")}` : ""}`}
           </p>

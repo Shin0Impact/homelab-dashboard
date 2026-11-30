@@ -88,4 +88,10 @@ export const WELL_KNOWN_PORTS = {
   lidarr: 8686,
   searxng: 8080,
   beets: 8337,
+  cups: 631,
+  go2rtc: 1984,
+  scrypted: 10443,
+  esphome: 6052,
+  homebridge: 8581,
+  "music-assistant": 8095,
 };

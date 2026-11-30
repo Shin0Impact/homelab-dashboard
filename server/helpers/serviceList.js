@@ -63,7 +63,8 @@ export async function buildAllServices(req) {
     if (custom.url) {
       finalUrl = custom.url;
     } else if (detectedPort && !isInternalBackend) {
-      finalUrl = `http://${clientHost}:${detectedPort}`;
+      const scheme = [443, 8443, 10443].includes(Number(detectedPort)) ? "https" : "http";
+      finalUrl = `${scheme}://${clientHost}:${detectedPort}`;
     }
 
     return {

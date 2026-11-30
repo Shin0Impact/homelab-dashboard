@@ -3,6 +3,7 @@ import { Select } from "../Select"
 import { X, Plus, Trash2, Loader2 } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { useToast } from "../Toast"
+import { Tabs } from "../Tabs"
 
 const input = "w-full rounded-lg border border-border bg-input/40 px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary/30"
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()))
@@ -75,11 +76,7 @@ export function HomeConfig({ initial, onSaved }) {
           <h2 className="text-base font-semibold">Overview</h2>
           <p className="mt-1 text-sm text-muted-foreground">What shows on Home besides your apps: links, uptime checks and live numbers from your apps. The Activity list on Home uses the keys you add under Widgets.</p>
         </div>
-        <div className="flex gap-1">
-          {["bookmarks", "widgets", "monitors", "alerts"].map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={`rounded-lg px-3 py-1 text-xs font-medium capitalize ${tab === t ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{t}</button>
-          ))}
-        </div>
+        <Tabs small tabs={["bookmarks", "widgets", "monitors", "alerts"].map((t) => ({ key: t, label: t.charAt(0).toUpperCase() + t.slice(1) }))} value={tab} onChange={setTab} />
 
         <div className="space-y-3">
           {tab === "bookmarks" && (
