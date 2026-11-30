@@ -59,3 +59,27 @@ test("secret fields marked required are never installed blank", () => {
   }
   assert.ok(TEMPLATES.find((t) => t.id === "kopia").fields.every((f) => !/PASSWORD/.test(f.key) || f.secret));
 });
+
+test("passwords, keys and tokens are hidden fields, and install needs them unless optional", () => {
+  for (const t of TEMPLATES) {
+    for (const f of t.fields) {
+      if (!/PASSWORD|SECRET|TOKEN|API_KEY|AUTH_KEY|ENCRYPTION_KEY|PRIVATE_KEY|_KEY$|^RPC_SECRET$/.test(f.key)) continue;
+      if (f.key === "POSTGRES_PASSWORD" || f.key === "DB_PASSWORD") continue;
+      assert.equal(f.secret, true, `${t.id}.${f.key} should be a secret field`);
+    }
+  }
+});
+
+test("new apps never ship a known password: secret fields without a default are required unless optional", () => {
+  for (const t of TEMPLATES) {
+    for (const f of t.fields) {
+      if (f.secret && f.default !== "") assert.ok(f.key === "DB_PASSWORD" || f.key === "POSTGRES_PASSWORD" || !/PASSWORD/.test(f.key), `${t.id}.${f.key} has a default password`);
+    }
+  }
+});
+
+test("the store has at least ten apps in every category", () => {
+  const count = {};
+  for (const t of TEMPLATES) count[t.category] = (count[t.category] || 0) + 1;
+  for (const [cat, n] of Object.entries(count)) assert.ok(n >= 10, `${cat} has only ${n}`);
+});

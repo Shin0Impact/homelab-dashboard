@@ -94,7 +94,7 @@ export function Apps({ isAdmin = false, onInstalled }) {
         {shown.map((t) => (
           <button key={t.id} onClick={() => open(t)} className={`flex flex-col gap-3 rounded-2xl p-4 text-left transition-colors hover:bg-secondary/20 ${glass}`}>
             <div className="flex items-center gap-3">
-              <StoreLogo src={`${ICON_BASE}/${t.icon}.svg`} />
+              <StoreLogo src={`${ICON_BASE}/${t.icon}.svg`} name={t.name} />
               <div>
                 <p className="font-semibold">{t.name}</p>
                 <p className="text-[11px] text-muted-foreground">{t.category}</p>

@@ -3,8 +3,11 @@ import { CORE } from "./core.js";
 import { MULTI } from "./multi.js";
 import { EXTRAS } from "./extras.js";
 import { SIMPLE } from "./simple.js";
+import { OPS } from "./ops.js";
+import { DATA } from "./data.js";
+import { HOME } from "./home.js";
 
-export const TEMPLATES = [...CORE, ...MULTI, ...EXTRAS, ...SIMPLE];
+export const TEMPLATES = [...CORE, ...MULTI, ...EXTRAS, ...SIMPLE, ...OPS, ...DATA, ...HOME];
 
 export function renderEnv(template, values = {}) {
   return (

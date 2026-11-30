@@ -66,15 +66,24 @@ export function ServiceIcon({ service, className = "h-9 w-9" }) {
 }
 
 // A logo from the icon CDN, with the same contrast plate as ServiceIcon.
-export function StoreLogo({ src, className = "h-9 w-9" }) {
+// When the CDN has no logo for the app, a letter tile stands in.
+export function StoreLogo({ src, name = "", className = "h-9 w-9" }) {
   const plate = useLogoPlate(src);
+  const [missing, setMissing] = useState(false);
+  if (missing) {
+    return (
+      <span className={`${className} flex shrink-0 items-center justify-center rounded-lg bg-primary/15 text-sm font-semibold text-primary`}>
+        {name.charAt(0).toUpperCase()}
+      </span>
+    );
+  }
   return (
     <img
       src={src}
       alt=""
-      className={`${className} rounded-lg object-contain`}
+      className={`${className} shrink-0 rounded-lg object-contain`}
       style={plate}
-      onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+      onError={() => setMissing(true)}
     />
   );
 }
