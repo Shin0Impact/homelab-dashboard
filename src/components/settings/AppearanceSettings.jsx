@@ -2,17 +2,11 @@ import React from "react"
 import { useSelector, useDispatch } from "react-redux"
 import { setTheme, setAccent } from "../../store/settingsSlice"
 import { Moon, Sun, Sparkles } from "lucide-react"
+import { ACCENTS, DEFAULT_ACCENT } from "../../lib/accents"
 
 const glass =
   "border border-border bg-card"
 
-const ACCENTS = [
-  { id: "amber", label: "Amber", color: "oklch(0.8 0.15 75)" },
-  { id: "cyan", label: "Cyan", color: "oklch(0.78 0.12 215)" },
-  { id: "green", label: "Green", color: "oklch(0.8 0.17 145)" },
-  { id: "rose", label: "Rose", color: "oklch(0.74 0.16 12)" },
-  { id: "violet", label: "Violet", color: "oklch(0.74 0.14 295)" },
-]
 
 const THEME_OPTIONS = [
   { id: "default", label: "Default Dark", icon: Moon },
@@ -22,7 +16,7 @@ const THEME_OPTIONS = [
 
 export function AppearanceSettings() {
   const dispatch = useDispatch()
-  const { theme = "default", accent = "amber" } = useSelector((state) => state.settings)
+  const { theme = "default", accent = DEFAULT_ACCENT } = useSelector((state) => state.settings)
 
   return (
     <div className={`rounded-2xl p-6 ${glass}`}>
@@ -61,7 +55,7 @@ export function AppearanceSettings() {
         <div>
           <p className="text-sm font-medium">Accent color</p>
           <p className="mb-2.5 text-xs text-muted-foreground">Used for buttons, links and the active page.</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5">
             {ACCENTS.map((a) => (
               <button
                 key={a.id}

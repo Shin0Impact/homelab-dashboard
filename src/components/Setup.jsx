@@ -1,5 +1,6 @@
 import React, { useState } from "react"
-import { ChevronRight, Lock, Server, User, ShieldCheck } from "lucide-react"
+import { LogoTile } from "./Logo"
+import { ChevronRight, Lock, User, ShieldCheck } from "lucide-react"
 import { apiFetch } from "../lib/api"
 
 const glass =
@@ -53,9 +54,7 @@ export function Setup({ onRegistered }) {
     <div className="flex min-h-svh items-center justify-center bg-background p-4">
       <div className={`w-full max-w-sm rounded-2xl p-8 ${glass}`}>
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary ring-1 ring-primary/25">
-            <Server className="h-7 w-7" />
-          </div>
+          <LogoTile />
           <h1 className="mt-4 text-xl font-semibold">Welcome to Homelab OS</h1>
           <p className="mt-1 text-sm text-muted-foreground text-pretty">
             No admin account exists yet. Create one to get started.

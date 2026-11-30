@@ -46,11 +46,24 @@
   --color-chart-5: oklch(0.72 0.15 15);  /* Media */
 }
 
-html { --accent-l: 0.8; --accent-c: 0.15; --accent-h: 75; }
-html[data-accent="cyan"]   { --accent-c: 0.12; --accent-h: 215; }
-html[data-accent="green"]  { --accent-c: 0.17; --accent-h: 145; }
-html[data-accent="rose"]   { --accent-l: 0.74; --accent-c: 0.16; --accent-h: 12; }
+html { --accent-l: 0.78; --accent-c: 0.10; --accent-h: 178; }
+html[data-accent="cyan"] { --accent-l: 0.78; --accent-c: 0.12; --accent-h: 215; }
+html[data-accent="sky"] { --accent-l: 0.78; --accent-c: 0.12; --accent-h: 240; }
+html[data-accent="blue"] { --accent-l: 0.72; --accent-c: 0.15; --accent-h: 255; }
+html[data-accent="indigo"] { --accent-l: 0.7; --accent-c: 0.15; --accent-h: 275; }
 html[data-accent="violet"] { --accent-l: 0.74; --accent-c: 0.14; --accent-h: 295; }
+html[data-accent="purple"] { --accent-l: 0.72; --accent-c: 0.17; --accent-h: 315; }
+html[data-accent="fuchsia"] { --accent-l: 0.74; --accent-c: 0.2; --accent-h: 335; }
+html[data-accent="pink"] { --accent-l: 0.78; --accent-c: 0.15; --accent-h: 355; }
+html[data-accent="rose"] { --accent-l: 0.74; --accent-c: 0.16; --accent-h: 12; }
+html[data-accent="red"] { --accent-l: 0.7; --accent-c: 0.19; --accent-h: 25; }
+html[data-accent="orange"] { --accent-l: 0.78; --accent-c: 0.16; --accent-h: 50; }
+html[data-accent="amber"] { --accent-l: 0.8; --accent-c: 0.15; --accent-h: 75; }
+html[data-accent="yellow"] { --accent-l: 0.88; --accent-c: 0.16; --accent-h: 95; }
+html[data-accent="lime"] { --accent-l: 0.85; --accent-c: 0.18; --accent-h: 125; }
+html[data-accent="green"] { --accent-l: 0.8; --accent-c: 0.17; --accent-h: 145; }
+html[data-accent="emerald"] { --accent-l: 0.78; --accent-c: 0.15; --accent-h: 160; }
+html[data-accent="slate"] { --accent-l: 0.75; --accent-c: 0.02; --accent-h: 250; }
 
 body {
   background-color: var(--color-background);

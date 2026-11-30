@@ -1,6 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 import { DEFAULT_CATEGORIES } from "../lib/categories";
+import { DEFAULT_ACCENT } from "../lib/accents";
 
 const loadInitialSettings = () => {
   try {
@@ -19,7 +20,7 @@ const loadInitialSettings = () => {
       categories: savedCat ? JSON.parse(savedCat) : DEFAULT_CATEGORIES,
       compact: localStorage.getItem("homelab_compact") === "true",
       theme: initialTheme,
-      accent: savedAccent || "amber",
+      accent: savedAccent || DEFAULT_ACCENT,
       refresh: Number(localStorage.getItem("homelab_refresh")) || 10,
       customServices: savedServices ? JSON.parse(savedServices) : [],
     };
@@ -28,7 +29,7 @@ const loadInitialSettings = () => {
       categories: DEFAULT_CATEGORIES,
       compact: false,
       theme: "default",
-      accent: "amber",
+      accent: DEFAULT_ACCENT,
       refresh: 10,
       customServices: [],
     };
@@ -135,7 +136,7 @@ const settingsSlice = createSlice({
       state.categories = DEFAULT_CATEGORIES;
       state.compact = false;
       state.theme = "default";
-      state.accent = "amber";
+      state.accent = DEFAULT_ACCENT;
       state.refresh = 10;
       state.customServices = [];
       localStorage.removeItem("homelab_categories");

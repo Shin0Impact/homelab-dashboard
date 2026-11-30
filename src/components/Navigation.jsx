@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react"
+import { LogoMark } from "./Logo"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   LayoutDashboard, Sliders, Layers, Activity, Settings as SettingsIcon,
@@ -50,8 +51,9 @@ export function Topbar({ title, subtitle, onSearch }) {
 
 function Wordmark() {
   return (
-    <span className="text-xl font-semibold leading-none">
-      Homelab<span className="text-primary"> OS</span>
+    <span className="flex items-center gap-2 text-xl font-semibold leading-none">
+      <LogoMark className="h-7 w-7 shrink-0" />
+      <span>Homelab<span className="text-primary"> OS</span></span>
     </span>
   )
 }

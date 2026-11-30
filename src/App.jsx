@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react"
+import { DEFAULT_ACCENT } from "./lib/accents"
+import { applyFavicon } from "./lib/favicon"
 import { useDispatch, useSelector } from "react-redux"
 import { updateTelemetryData, setTelemetryError } from "./store/telemetrySlice"
 import { Dashboard } from "./components/Dashboard"
@@ -117,10 +119,11 @@ function AppShell() {
   })
 
   const theme = useSelector((state) => state.settings?.theme || "default")
-  const accent = useSelector((state) => state.settings?.accent || "amber")
+  const accent = useSelector((state) => state.settings?.accent || DEFAULT_ACCENT)
 
   useEffect(() => {
     document.documentElement.dataset.accent = accent
+    applyFavicon()
   }, [accent])
 
   useEffect(() => {
