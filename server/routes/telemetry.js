@@ -100,6 +100,20 @@ async function getCpuPercent() {
   }
 }
 
+// CPU and network rates are "change since the last reading". Several open tabs
+// or devices each reading every second would chop that into tiny, noisy
+// windows, so everyone shares one reading per second.
+let sampled = { t: 0, value: null, pending: null };
+async function sampleLoad() {
+  if (sampled.value && Date.now() - sampled.t < 900) return sampled.value;
+  if (!sampled.pending) {
+    sampled.pending = Promise.all([getCpuPercent(), getNetworkThroughputKBs()])
+      .then(([cpuLoad, net]) => { sampled = { t: Date.now(), value: { cpuLoad, net }, pending: null }; return sampled.value; })
+      .catch((e) => { sampled.pending = null; throw e; });
+  }
+  return sampled.pending;
+}
+
 router.get("/telemetry", authenticateToken, async (req, res) => {
   res.setHeader("Content-Type", "application/json");
 
@@ -114,10 +128,7 @@ router.get("/telemetry", authenticateToken, async (req, res) => {
       { name: "Available RAM", value: freeMemGB, fill: "#22c55e" },
     ];
 
-    const [cpuLoad, net] = await Promise.all([
-      getCpuPercent(),
-      getNetworkThroughputKBs(),
-    ]);
+    const { cpuLoad, net } = await sampleLoad();
 
     res.json({
       timestamp: new Date().toLocaleTimeString([], {
@@ -150,62 +161,23 @@ router.get("/telemetry", authenticateToken, async (req, res) => {
 // Metrics page while it's actually open, and at a slower interval.
 router.get("/telemetry/processes", authenticateToken, async (req, res) => {
   try {
-    let dockerContainers = [];
-    try {
-      dockerContainers = await docker.listContainers({ all: false });
-    } catch (e) {
-      console.error("Docker list error:", e.message);
-    }
-
-    const processList = await Promise.all(
-      dockerContainers.map(async (c) => {
-        const name = c.Names[0] ? c.Names[0].replace("/", "") : "unnamed";
-        let containerCpu = 0;
-        let memUsageMB = 0;
-
-        try {
-          const container = docker.getContainer(c.Id);
-          const stats = await container.stats({ stream: false });
-
-          const cpuDelta =
-            stats.cpu_stats.cpu_usage.total_usage -
-            stats.precpu_stats.cpu_usage.total_usage;
-          const systemDelta =
-            stats.cpu_stats.system_cpu_usage -
-            stats.precpu_stats.system_cpu_usage;
-
-          if (systemDelta > 0 && cpuDelta > 0) {
-            containerCpu = parseFloat(
-              ((cpuDelta / systemDelta) * 100).toFixed(1),
-            );
-          }
-
-          const memBytes = stats.memory_stats.usage || 0;
-          memUsageMB = Math.round(memBytes / (1024 * 1024));
-        } catch (err) {
-          containerCpu = 0;
-          memUsageMB = 0;
-        }
-
-        return {
-          id: c.Id,
-          name,
-          pid: c.Id.substring(0, 8),
-          cpu: containerCpu,
-          mem: `${memUsageMB} MB`,
-          memValue: memUsageMB,
-          status: c.State === "running" ? "running" : "stopped",
-        };
-      }),
-    );
-
-    processList.sort((a, b) => b.cpu - a.cpu || b.memValue - a.memValue);
-
-    res.json({ processes: processList });
+    // Same measurements as everywhere else (cached for a few seconds): memory
+    // leaves out the file cache the kernel lends to a container, and CPU is the
+    // share of the whole server, so the rows add up to the Processor figure.
+    const stats = await getContainerStats();
+    const processes = stats.map((c) => ({
+      id: c.id,
+      name: c.name,
+      pid: c.id.substring(0, 8),
+      cpu: c.cpuOfHost,
+      mem: `${Math.round(c.memBytes / (1024 * 1024))} MB`,
+      memValue: Math.round(c.memBytes / (1024 * 1024)),
+      status: "running",
+    }));
+    processes.sort((a, b) => b.cpu - a.cpu || b.memValue - a.memValue);
+    res.json({ processes });
   } catch (err) {
-    res
-      .status(500)
-      .json({ error: "Failed to collect process telemetry", details: err.message });
+    res.status(500).json({ error: "Failed to collect process telemetry", details: err.message });
   }
 });
 

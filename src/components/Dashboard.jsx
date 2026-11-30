@@ -66,7 +66,8 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
     fetchStorage()
   })
 
-  const onlineCount = services.filter(isOnlineFn).length
+  const containers = services.filter((s) => !s.isCustom) // links to other pages are not containers
+  const onlineCount = containers.filter(isOnlineFn).length
   const match = (s) => s.name?.toLowerCase().includes(query.toLowerCase())
   const isFav = (s) => s.is_favorite || s.favorite
   // Apps are the services that have a web page to open; the rest run in the background.
@@ -123,7 +124,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
     <div className="mx-auto w-full max-w-[1400px] space-y-6 p-4 sm:p-6 md:space-y-8 md:p-8">
       <div className="grid gap-3 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(420px,560px)] lg:items-start">
         <div className="space-y-6">
-          <HomeGreeting totalContainers={services.length} onlineCount={onlineCount} tailscale={tailscale} />
+          <HomeGreeting totalContainers={containers.length} onlineCount={onlineCount} tailscale={tailscale} />
           {isAdmin && onNavigate && (
             <section className="hidden flex-wrap gap-2 md:flex" aria-label="Quick actions">
               <button onClick={() => onNavigate("stacks", "new")} className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4" /> New stack</button>

@@ -12,6 +12,7 @@ test("CPU is a percentage of one core; page cache is not counted as memory", () 
   };
   const s = computeStats(raw, { t: 0, rx: 1000, tx: 1000 }, 2000);
   assert.equal(s.cpu, 40); // 10% of 4 cores' time = 40% of one core
+  assert.equal(s.cpuOfHost, 10); // the same load as a share of the whole machine, for the Metrics table
   assert.equal(s.memBytes, 300_000_000);
   assert.equal(s.rxRate, 1000);
   assert.equal(s.txRate, 0);

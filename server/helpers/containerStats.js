@@ -6,7 +6,8 @@ export function computeStats(raw, prev, now = Date.now()) {
   const sysDelta = (raw.cpu_stats?.system_cpu_usage || 0) - (raw.precpu_stats?.system_cpu_usage || 0);
   const cpus = raw.cpu_stats?.online_cpus || raw.cpu_stats?.cpu_usage?.percpu_usage?.length || 1;
   // 100% = one full core, like `top`, so a busy 4-core container can read 400%.
-  const cpu = sysDelta > 0 && cpuDelta > 0 ? (cpuDelta / sysDelta) * cpus * 100 : 0;
+  const share = sysDelta > 0 && cpuDelta > 0 ? (cpuDelta / sysDelta) * 100 : 0; // of the whole machine
+  const cpu = share * cpus;
 
   const m = raw.memory_stats || {};
   const cache = m.stats?.inactive_file ?? m.stats?.total_inactive_file ?? m.stats?.cache ?? 0; // page cache isn't "used" memory
@@ -20,7 +21,7 @@ export function computeStats(raw, prev, now = Date.now()) {
     rxRate = (rx - prev.rx) / s;
     txRate = (tx - prev.tx) / s;
   }
-  return { cpu: Math.round(cpu * 10) / 10, memBytes, memLimit: m.limit || 0, rxRate, txRate, _totals: { t: now, rx, tx } };
+  return { cpu: Math.round(cpu * 10) / 10, cpuOfHost: Math.round(share * 10) / 10, memBytes, memLimit: m.limit || 0, rxRate, txRate, _totals: { t: now, rx, tx } };
 }
 
 const prevNet = new Map();

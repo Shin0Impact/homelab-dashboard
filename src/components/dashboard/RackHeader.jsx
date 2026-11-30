@@ -12,7 +12,8 @@ function greeting() {
   return "Good evening"
 }
 
-const fmtRate = (kbs) => (kbs >= 1024 ? `${(kbs / 1024).toFixed(1)} MB/s` : `${Math.round(kbs)} KB/s`)
+// The server measures KB/s; speeds are shown in megabits, like the Metrics page.
+const fmtRate = (kbs) => { const m = (kbs * 8) / 1024; return `${m >= 100 ? Math.round(m) : m.toFixed(1)} Mbps` }
 
 function Meter({ pct }) {
   const tone = pct > 85 ? "bg-destructive" : pct > 70 ? "bg-chart-4" : "bg-primary"
@@ -65,14 +66,14 @@ export function QuickResources({ storage }) {
           <Row label="Processor" value={`${cpu}%`} pct={cpu} />
           <Row label="Memory" value={`${used.toFixed(1)} GB`} pct={total ? (used / total) * 100 : 0} />
         </ul>
-        <p className="flex items-baseline justify-between text-sm"><span className="text-muted-foreground">Network</span><span className="num font-medium">{fmtRate(net.down)} down · {fmtRate(net.up)} up</span></p>
+        <p className="flex items-baseline justify-between text-sm"><span className="text-muted-foreground">Network</span><span className="num font-medium">{fmtRate(net.up)} sending · {fmtRate(net.down)} receiving</span></p>
         {drives.length > 0 && <div className="border-t border-border pt-3">{compactDrives}</div>}
       </div>
 
       <ul className="hidden space-y-3 sm:block sm:pr-5">
         <Row label="Processor" value={`${cpu}%`} pct={cpu} />
         <Row label="Memory" value={`${used.toFixed(1)} of ${total || "…"} GB`} pct={total ? (used / total) * 100 : 0} />
-        <Row label="Network" value={`${fmtRate(net.down)} down`} note={`${fmtRate(net.up)} up`} />
+        <Row label="Network" value={`${fmtRate(net.up)} sending`} note={`${fmtRate(net.down)} receiving`} />
       </ul>
       <div className="hidden sm:block sm:pl-5">
         {drives.length <= 2 ? (

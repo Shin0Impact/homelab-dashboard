@@ -11,8 +11,8 @@ function useTile({ service, isOnline, onToggle, onAction, isAdmin }) {
     { header: service.name },
     url && { label: "Open in new tab", icon: ExternalLink, onClick: () => window.open(url, "_blank", "noopener") },
     url && { label: "Copy address", icon: Copy, onClick: () => copyText(url) },
-    isAdmin && { divider: true },
-    isAdmin && { label: isOnline ? "Stop" : "Start", icon: isOnline ? Square : Play, danger: isOnline, onClick: () => onToggle(service) },
+    isAdmin && !service.isCustom && { divider: true },
+    isAdmin && !service.isCustom && { label: isOnline ? "Stop" : "Start", icon: isOnline ? Square : Play, danger: isOnline, onClick: () => onToggle(service) },
     real && isOnline && { label: "Restart", icon: RotateCw, onClick: () => onAction(service, "restart") },
     real && { divider: true },
     real && { label: "Live logs", icon: ScrollText, onClick: () => onAction(service, "logs") },
@@ -65,7 +65,7 @@ export function ServiceTile(props) {
     // The outline is around the logo only; the name sits below it. A red dot means the app
     // has something recent in Activity. Start/stop and the rest are in the right-click / long-press menu.
     return (
-      <div {...ctx} title={attention || undefined} className={`group relative flex flex-col items-center gap-2 ${isOnline ? "" : "opacity-50"}`}>
+      <div {...ctx} title={attention || undefined} className={`group relative flex flex-col items-center gap-2 ${isOnline || service.isCustom ? "" : "opacity-50"}`}>
         <Cover url={url} name={service.name} />
         <span className="relative block aspect-square w-full overflow-hidden rounded-2xl border border-border bg-card transition-colors group-hover:border-primary/50 group-hover:bg-secondary/50">
           <ServiceIcon service={service} className="absolute inset-[14%] h-[72%] w-[72%]" />
@@ -88,13 +88,13 @@ export function ServiceTile(props) {
           </div>
         </div>
         <span className="flex items-center gap-2 text-xs text-muted-foreground md:order-none">
-          <StatusDot online={isOnline} /><span className="hidden md:inline">{isOnline ? "Running" : "Stopped"}</span>
+          {service.isCustom ? <span className="hidden md:inline">Link</span> : <><StatusDot online={isOnline} /><span className="hidden md:inline">{isOnline ? "Running" : "Stopped"}</span></>}
         </span>
         <span className="num hidden text-xs text-muted-foreground md:block">{service.port || "—"}</span>
         <span className="hidden min-w-0 truncate text-xs text-muted-foreground md:block" title={service.image}>{service.image || "—"}</span>
         <span className="hidden justify-end gap-0.5 md:flex">
           <Restart {...{ service, isOnline, isLoading, onAction, isAdmin }} className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />
-          {isAdmin && <Toggle {...{ service, isOnline, isLoading, onToggle }} className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />}
+          {isAdmin && !service.isCustom && <Toggle {...{ service, isOnline, isLoading, onToggle }} className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />}
         </span>
       </div>
     )
@@ -110,9 +110,9 @@ export function ServiceTile(props) {
         <p className="truncate text-[15px] font-medium leading-tight">{service.name}</p>
         <p className="truncate text-xs text-muted-foreground">{url ? sub : "no web port"}</p>
       </div>
-      <StatusDot online={isOnline} />
+      {!service.isCustom && <StatusDot online={isOnline} />}
       <Restart {...{ service, isOnline, isLoading, onAction, isAdmin }} className="hidden md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />
-      {isAdmin && <Toggle {...{ service, isOnline, isLoading, onToggle }} className="hidden md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />}
+      {isAdmin && !service.isCustom && <Toggle {...{ service, isOnline, isLoading, onToggle }} className="hidden md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" />}
     </div>
   )
 }
