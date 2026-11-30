@@ -13,7 +13,7 @@ export function Tabs({ tabs, value, onChange, small = false, className = "" }) {
             type="button"
             aria-selected={value === t.key}
             onClick={() => onChange?.(t.key)}
-            className={`shrink-0 border-b-2 font-medium ${small ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm"} ${value === t.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            className={`shrink-0 border-b-2 font-medium ${small ? "h-8 px-3 text-xs" : "h-9 px-4 text-sm"} ${value === t.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
           >
             {t.label}
           </button>

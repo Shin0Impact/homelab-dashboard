@@ -88,7 +88,7 @@ const TABS = [{ key: "tailscale", label: "Tailscale" }, { key: "lan", label: "Lo
 export function Network() {
   const [tab, setTab] = useState("tailscale")
   return (
-    <div className="w-full space-y-6 p-4 sm:p-6 md:p-8">
+    <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
       {tab === "tailscale" ? <TailscaleTab /> : <LanTab />}
     </div>

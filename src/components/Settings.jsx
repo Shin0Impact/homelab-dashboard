@@ -46,7 +46,7 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
   }, [categories, refresh, token, isAdmin])
 
   return (
-    <div className="w-full space-y-6 p-4 sm:p-6 md:p-8">
+    <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">
       {isAdmin && <Tabs tabs={TABS} value={tab} onChange={onTab} />}
 
       {tab === "general" ? (
