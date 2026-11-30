@@ -7,6 +7,7 @@ import { useConfirm } from "./ConfirmDialog"
 import { openMenu } from "./ContextMenu"
 import { FilePreview } from "./FilePreview"
 import { FileEditor } from "./FileEditor"
+import { FAB_EVENT } from "./Fab"
 
 const PREVIEW_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|mp4|m4v|webm|mkv|mov|ogv|mp3|flac|wav|ogg|opus|m4a|aac|pdf|txt|md|log|json|ya?ml|toml|ini|conf|env|csv|xml|sh|js|ts|py|css|html|srt|nfo)$/i
 const EDIT_EXT = /\.(txt|md|log|json|ya?ml|toml|ini|conf|env|csv|xml|sh|js|ts|py|css|html|srt|nfo|service|timer|cfg|list|sql|rules)$|^(\.env.*|Dockerfile|compose\.ya?ml)$/i
@@ -28,6 +29,16 @@ export function Files({ isAdmin = false }) {
   const toast = useToast()
   const askConfirm = useConfirm()
   const fileInput = useRef(null)
+  // The phone's floating + button asks this page to open the picker / make a folder.
+  const fabActions = useRef({})
+  useEffect(() => {
+    const h = (e) => {
+      if (e.detail === "upload") fileInput.current?.click()
+      else if (e.detail === "new-folder") fabActions.current.mkdir?.()
+    }
+    window.addEventListener(FAB_EVENT, h)
+    return () => window.removeEventListener(FAB_EVENT, h)
+  }, [])
 
   const [roots, setRoots] = useState([])
   // Remember the drive and folder across refreshes.
@@ -108,6 +119,7 @@ export function Files({ isAdmin = false }) {
     load()
   }
 
+  fabActions.current.mkdir = mkdir
   const rename = async (e) => {
     const newName = await askConfirm({ title: "Rename", confirmLabel: "Rename", input: { defaultValue: e.name } })
     if (!newName || newName === e.name) return
@@ -271,10 +283,10 @@ export function Files({ isAdmin = false }) {
               <Trash2 className="h-4 w-4" /> Empty trash ({fmtSize(trashInfo.bytes) || "0 B"})
             </button>
           )}
-          <button onClick={mkdir} className="flex items-center gap-1.5 rounded-xl border border-border bg-secondary/40 px-3 py-1.5 text-xs font-semibold hover:bg-secondary/70">
+          <button onClick={mkdir} className="hidden items-center gap-1.5 md:flex rounded-xl border border-border bg-secondary/40 px-3 py-1.5 text-xs font-semibold hover:bg-secondary/70">
             <FolderPlus className="h-4 w-4" /> New folder
           </button>
-          <button onClick={() => fileInput.current?.click()} disabled={!!uploading} className="flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
+          <button onClick={() => fileInput.current?.click()} disabled={!!uploading} className="hidden items-center gap-1.5 md:flex rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
             {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
             {uploading ? `Uploading ${progress?.index ?? 1}/${progress?.total ?? 1}` : "Upload"}
           </button>

@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useCallback } from "react"
+import { Fab } from "./components/Fab"
 import { useHomeNetwork } from "./lib/homeNetwork"
 import { DEFAULT_ACCENT } from "./lib/accents"
 import { applyFavicon } from "./lib/favicon"
+import { fetchSharedSettings, pickFromServer } from "./lib/sharedSettings"
+import { setSettings } from "./store/settingsSlice"
 import { useDispatch, useSelector } from "react-redux"
 import { updateTelemetryData, setTelemetryError } from "./store/telemetrySlice"
 import { Dashboard } from "./components/Dashboard"
@@ -118,6 +121,21 @@ function AppShell() {
     const saved = localStorage.getItem("homelab_favorite_ids")
     return saved ? JSON.parse(saved) : []
   })
+
+  // Look and categories are shared by every device: read them from the server on
+  // load and whenever this tab comes back to the front, so a change made on one
+  // device shows up on the others without opening Settings.
+  useEffect(() => {
+    let alive = true
+    const pull = async () => {
+      const data = pickFromServer(await fetchSharedSettings())
+      if (alive && data) dispatch(setSettings(data))
+    }
+    pull()
+    const onVisible = () => { if (document.visibilityState === "visible") pull() }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => { alive = false; document.removeEventListener("visibilitychange", onVisible) }
+  }, [dispatch, authed])
 
   const theme = useSelector((state) => state.settings?.theme || "default")
   useHomeNetwork()
@@ -286,7 +304,7 @@ function AppShell() {
           <Topbar title={meta.title} subtitle={meta.subtitle} onSearch={() => setPaletteOpen(true)} />
         </div>
 
-        <div className="flex-1 overflow-y-auto pb-20 md:pb-0">
+        <div className="flex-1 overflow-y-auto pb-24 md:pb-0">
           {page === "dashboard" && (
             <Dashboard
               services={services}
@@ -324,6 +342,7 @@ function AppShell() {
         </div>
       </main>
       </div>
+      <Fab page={page} isAdmin={isAdmin} onNavigate={goTo} />
       <ContextMenuLayer atHome={page === "dashboard"} page={meta.title} onHome={() => goTo("dashboard")} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} services={services} isAdmin={isAdmin} onNavigate={goTo} />
     </div>

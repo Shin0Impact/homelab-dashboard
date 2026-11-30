@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from "react-redux"
 import { setTheme, setAccent } from "../../store/settingsSlice"
 import { Moon, Sun, Sparkles } from "lucide-react"
 import { ACCENTS, DEFAULT_ACCENT } from "../../lib/accents"
+import { saveAppearance } from "../../lib/sharedSettings"
 
 const glass =
   "border border-border bg-card"
@@ -14,14 +15,14 @@ const THEME_OPTIONS = [
   { id: "light", label: "Light Mode", icon: Sun },
 ]
 
-export function AppearanceSettings() {
+export function AppearanceSettings({ isAdmin = false }) {
   const dispatch = useDispatch()
   const { theme = "default", accent = DEFAULT_ACCENT } = useSelector((state) => state.settings)
 
   return (
     <div className={`rounded-2xl p-6 ${glass}`}>
       <h2 className="text-base font-semibold">Appearance</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Customize dashboard theme.</p>
+      <p className="mt-1 text-sm text-muted-foreground">{isAdmin ? "Applies to every device the next time it loads or comes back to the screen." : "Only changes this device. An admin sets the look for everyone else."}</p>
 
       <div className="mt-5 space-y-5">
         {/* Theme Selection */}
@@ -36,7 +37,7 @@ export function AppearanceSettings() {
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => dispatch(setTheme(t.id))}
+                  onClick={() => { dispatch(setTheme(t.id)); saveAppearance({ theme: t.id }, isAdmin) }}
                   className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 text-xs font-medium transition-all ${
                     isActive
                       ? "border-primary bg-primary/15 text-primary ring-1 ring-primary/25"
@@ -60,7 +61,7 @@ export function AppearanceSettings() {
               <button
                 key={a.id}
                 type="button"
-                onClick={() => dispatch(setAccent(a.id))}
+                onClick={() => { dispatch(setAccent(a.id)); saveAppearance({ accent: a.id }, isAdmin) }}
                 aria-label={a.label}
                 aria-pressed={accent === a.id}
                 title={a.label}

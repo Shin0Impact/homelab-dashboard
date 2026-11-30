@@ -25,6 +25,7 @@ router.put("/", authenticateToken, requireAdmin, (req, res) => {
   if (typeof b.compact === "boolean") patch.compact = b.compact;
   if (typeof b.amoled === "boolean") patch.amoled = b.amoled;
   if (["default", "amoled", "light"].includes(b.theme)) patch.theme = b.theme;
+  if (typeof b.accent === "string" && /^[a-z0-9-]{1,24}$/.test(b.accent)) patch.accent = b.accent;
   if (Number.isFinite(b.refresh) && b.refresh >= 1 && b.refresh <= 3600) {
     patch.refresh = Math.round(b.refresh);
   }

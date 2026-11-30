@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react"
-import { Search, Plus, Store, Upload, RefreshCw } from "lucide-react"
+import { Search, Plus, Store, Upload, RefreshCw, LayoutGrid, List, StretchHorizontal } from "lucide-react"
 import { useDynamicPolling } from "./UIHelpers"
 import { HomeGreeting, QuickResources, ServiceActivity } from "./dashboard/RackHeader"
 import { ServiceTile } from "./dashboard/ServiceTile"
@@ -7,10 +7,22 @@ import { HomeSections } from "./dashboard/HomeSections"
 import { authFetch } from "../lib/api"
 import { getLaunchUrl } from "../lib/utils"
 
+const VIEWS = [
+  { key: "cards", label: "Cards", icon: StretchHorizontal },
+  { key: "grid", label: "Square grid", icon: LayoutGrid },
+  { key: "list", label: "Detailed list", icon: List },
+]
+const VIEW_KEY = "homelab_apps_view"
+const readView = () => {
+  try { const v = localStorage.getItem(VIEW_KEY); return VIEWS.some((x) => x.key === v) ? v : "cards" } catch { return "cards" }
+}
+
 const isOnlineFn = (s) => s.online || s.status === "online" || s.state === "running"
 
 export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigate }) {
   const [query, setQuery] = useState("")
+  const [view, setView] = useState(readView)
+  const chooseView = (v) => { setView(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* private mode */ } }
   const [loadingMap, setLoadingMap] = useState({})
   const [tailscale, setTailscale] = useState({ connected: false, devicesCount: 0, loading: true })
   const [storage, setStorage] = useState({ drives: [], loading: true })
@@ -66,16 +78,25 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
     }
   }
 
-  const tile = (s) => <ServiceTile key={s.id} service={s} isOnline={isOnlineFn(s)} isLoading={!!loadingMap[s.id]} onToggle={toggle} isAdmin={isAdmin} />
-  const grid = "grid grid-cols-1 gap-2.5 min-[520px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+  const tile = (s) => <ServiceTile key={s.id} variant={view} service={s} isOnline={isOnlineFn(s)} isLoading={!!loadingMap[s.id]} onToggle={toggle} isAdmin={isAdmin} />
+  const grid = {
+    cards: "grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-3 2xl:grid-cols-4",
+    grid: "grid grid-cols-3 gap-2 min-[480px]:grid-cols-4 sm:gap-2.5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8",
+    list: "overflow-hidden divide-y divide-border rounded-xl border border-border bg-card",
+  }[view]
+  const listHead = view === "list" && (
+    <div className="hidden grid-cols-[minmax(0,2fr)_6rem_5rem_minmax(0,2fr)_2.5rem] gap-3 border-b border-border px-4 pb-2 text-xs text-muted-foreground md:grid">
+      <span>Name</span><span>Status</span><span>Port</span><span>Image</span><span />
+    </div>
+  )
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-8 p-4 sm:p-6 md:p-8">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(420px,560px)] lg:items-start">
+    <div className="mx-auto w-full max-w-[1400px] space-y-6 p-4 sm:p-6 md:space-y-8 md:p-8">
+      <div className="grid gap-3 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(420px,560px)] lg:items-start">
         <div className="space-y-6">
           <HomeGreeting totalContainers={services.length} onlineCount={onlineCount} tailscale={tailscale} />
           {isAdmin && onNavigate && (
-            <section className="flex flex-wrap gap-2" aria-label="Quick actions">
+            <section className="hidden flex-wrap gap-2 md:flex" aria-label="Quick actions">
               <button onClick={() => onNavigate("stacks", "new")} className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4" /> New stack</button>
               <button onClick={() => onNavigate("apps")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><Store className="h-4 w-4" /> Install an app</button>
               <button onClick={() => onNavigate("files")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><Upload className="h-4 w-4" /> Upload files</button>
@@ -87,9 +108,17 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
       </div>
 
       <section className="space-y-5" aria-label="Apps">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Apps <span className="ml-1 text-sm font-normal text-muted-foreground">{apps.length} with a web page</span></h2>
-          <label className="flex w-full max-w-xs items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <h2 className="text-lg font-semibold">Apps <span className="ml-1 text-sm font-normal text-muted-foreground">{apps.length}</span></h2>
+          <div role="group" aria-label="Apps layout" className="flex rounded-full border border-border bg-card p-0.5">
+            {VIEWS.map((v) => (
+              <button key={v.key} onClick={() => chooseView(v.key)} aria-pressed={view === v.key} aria-label={v.label} title={v.label}
+                className={`flex h-8 w-9 items-center justify-center rounded-full ${view === v.key ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                <v.icon className="h-4 w-4" />
+              </button>
+            ))}
+          </div>
+          <label className="flex w-full items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm sm:order-last sm:max-w-xs md:order-none">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter apps" aria-label="Filter apps" className="w-full bg-transparent outline-none placeholder:text-muted-foreground" />
           </label>
@@ -104,13 +133,13 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
             {pinned.length > 0 && (
               <div className="space-y-2">
                 <h3 className="text-sm font-medium text-muted-foreground">Pinned</h3>
-                <div className={grid}>{pinned.map(tile)}</div>
+                {listHead}<div className={grid}>{pinned.map(tile)}</div>
               </div>
             )}
             {others.length > 0 && (
               <div className="space-y-2">
                 {pinned.length > 0 && <h3 className="text-sm font-medium text-muted-foreground">Everything else</h3>}
-                <div className={grid}>{others.map(tile)}</div>
+                {pinned.length === 0 && listHead}<div className={grid}>{others.map(tile)}</div>
               </div>
             )}
           </>
@@ -119,7 +148,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
         {background.length > 0 && (
           <details className="rounded-xl border border-border bg-card/50 px-4 py-3">
             <summary className="cursor-pointer text-sm text-muted-foreground">Running in the background ({background.length}), no web page</summary>
-            <div className={`${grid} mt-3`}>{background.map(tile)}</div>
+            <div className="mt-3">{listHead}<div className={grid}>{background.map(tile)}</div></div>
           </details>
         )}
       </section>

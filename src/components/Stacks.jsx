@@ -292,7 +292,7 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
             onClick={openNew}
             disabled={!isAdmin}
             title={!isAdmin ? "Admin access required" : undefined}
-            className="flex shrink-0 items-center gap-2 rounded-xl border border-primary/30 bg-primary/15 px-3.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-40"
+            className="hidden shrink-0 items-center gap-2 rounded-xl border border-primary/30 bg-primary/15 px-3.5 md:flex py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-4 w-4" /> New Stack
           </button>

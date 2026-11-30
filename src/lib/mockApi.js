@@ -219,8 +219,8 @@ const routes = [
       percentage: 45,
       driveCount: 2,
       drives: [
-        { name: "/mnt/storage", used: 1.2, total: 2.0 },
-        { name: "/mnt/backup", used: 0.6, total: 2.0 },
+        { mount: "System", percentage: 38, usedFormatted: "190 GB", totalFormatted: "500 GB" },
+        { mount: "Storage", percentage: 60, usedFormatted: "1.2 TB", totalFormatted: "2.0 TB" },
       ],
     }),
   },

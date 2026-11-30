@@ -45,31 +45,46 @@ export function QuickResources({ storage }) {
   const net = netHistory.at(-1) || { down: 0, up: 0 }
   const drives = storage?.drives || []
 
+  const compactDrives = (
+    <ul className="space-y-2.5">
+      {drives.map((d) => (
+        <li key={d.mount} title={`${d.usedFormatted} of ${d.totalFormatted}`} className="grid grid-cols-[minmax(0,1fr)_5rem_3rem] items-center gap-3 text-sm">
+          <span className="truncate text-muted-foreground">{d.mount}</span>
+          <Meter pct={d.percentage} />
+          <span className="num text-right font-medium">{d.percentage}%</span>
+        </li>
+      ))}
+    </ul>
+  )
+
   return (
-    <section className="grid gap-5 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-border" aria-label="Server resources">
-      <ul className="space-y-3 sm:pr-5">
+    <section className="rounded-xl border border-border bg-card p-3.5 sm:grid sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-border sm:p-4" aria-label="Server resources">
+      {/* Phone: two short gauges side by side, one line for the network, one line per drive. */}
+      <div className="space-y-3 sm:hidden">
+        <ul className="grid grid-cols-2 gap-4">
+          <Row label="Processor" value={`${cpu}%`} pct={cpu} />
+          <Row label="Memory" value={`${used.toFixed(1)} GB`} pct={total ? (used / total) * 100 : 0} />
+        </ul>
+        <p className="flex items-baseline justify-between text-sm"><span className="text-muted-foreground">Network</span><span className="num font-medium">{fmtRate(net.down)} down · {fmtRate(net.up)} up</span></p>
+        {drives.length > 0 && <div className="border-t border-border pt-3">{compactDrives}</div>}
+      </div>
+
+      <ul className="hidden space-y-3 sm:block sm:pr-5">
         <Row label="Processor" value={`${cpu}%`} pct={cpu} />
         <Row label="Memory" value={`${used.toFixed(1)} of ${total || "…"} GB`} pct={total ? (used / total) * 100 : 0} />
         <Row label="Network" value={`${fmtRate(net.down)} down`} note={`${fmtRate(net.up)} up`} />
       </ul>
-      {drives.length <= 2 ? (
-        <ul className="space-y-3 sm:pl-5">
-          {drives.map((d) => (
-            <Row key={d.mount} label={d.mount} value={`${d.percentage}% full`} pct={d.percentage} note={`${d.usedFormatted} of ${d.totalFormatted}`} />
-          ))}
-        </ul>
-      ) : (
-        // Many drives: one line each, scrolls instead of making the card taller.
-        <ul className="max-h-44 space-y-2.5 overflow-y-auto sm:pl-5">
-          {drives.map((d) => (
-            <li key={d.mount} title={`${d.usedFormatted} of ${d.totalFormatted}`} className="grid grid-cols-[minmax(0,1fr)_5rem_3rem] items-center gap-3 text-sm">
-              <span className="truncate text-muted-foreground">{d.mount}</span>
-              <Meter pct={d.percentage} />
-              <span className="num text-right font-medium">{d.percentage}%</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="hidden sm:block sm:pl-5">
+        {drives.length <= 2 ? (
+          <ul className="space-y-3">
+            {drives.map((d) => (
+              <Row key={d.mount} label={d.mount} value={`${d.percentage}% full`} pct={d.percentage} note={`${d.usedFormatted} of ${d.totalFormatted}`} />
+            ))}
+          </ul>
+        ) : (
+          <div className="max-h-44 overflow-y-auto">{compactDrives}</div>
+        )}
+      </div>
     </section>
   )
 }
@@ -102,7 +117,7 @@ export function ServiceActivity() {
         {rows.map(([key, d]) => (
           <li key={key} className="flex items-center gap-3 px-4 py-2.5">
             <StatusDot online={d.status === "online"} />
-            <span className="w-40 shrink-0 truncate font-medium">{d.label}</span>
+            <span className="w-28 shrink-0 truncate font-medium sm:w-40">{d.label}</span>
             <span className="min-w-0 flex-1 truncate text-muted-foreground" title={d.detail}>{d.detail}</span>
           </li>
         ))}

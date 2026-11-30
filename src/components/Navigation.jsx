@@ -49,12 +49,12 @@ export function Topbar({ title, subtitle, onSearch }) {
   )
 }
 
-function Wordmark() {
+function Wordmark({ onHome }) {
   return (
-    <span className="flex items-center gap-2 text-xl font-semibold leading-none">
+    <button onClick={onHome} aria-label="Homelab OS, go to Home" className="flex items-center gap-2 rounded-md text-xl font-semibold leading-none">
       <LogoMark className="h-7 w-7 shrink-0" />
       <span>Homelab<span className="text-primary"> OS</span></span>
-    </span>
+    </button>
   )
 }
 
@@ -86,7 +86,7 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
     <>
       {/* Phone: slim top bar */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background px-4 py-3 md:hidden">
-        <Wordmark />
+        <Wordmark onHome={() => onNavigate("dashboard")} />
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           {onSearch && <button onClick={onSearch} aria-label="Search" className="p-1"><Search className="h-5 w-5" /></button>}
           <span className="flex items-center gap-2"><Led online /> {conn}</span>
@@ -147,7 +147,7 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
 
       {/* Desktop sidebar */}
       <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-sidebar md:flex">
-        <div className="px-4 pb-5 pt-5"><Wordmark /></div>
+        <div className="px-4 pb-5 pt-5"><Wordmark onHome={() => onNavigate("dashboard")} /></div>
         <nav className="flex-1 space-y-0.5" aria-label="Main">
           {NAV.map((item, i) => (
             <React.Fragment key={item.key}>

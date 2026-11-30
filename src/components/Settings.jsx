@@ -1,6 +1,5 @@
-import React, { useEffect } from "react"
-import { useSelector, useDispatch } from "react-redux"
-import { setSettings } from "../store/settingsSlice"
+import React, { useRef, useEffect } from "react"
+import { useSelector } from "react-redux"
 import { CategoriesSettings } from "./settings/CategoriesSettings"
 import { AppearanceSettings } from "./settings/AppearanceSettings"
 import { UserSettings } from "./settings/UserSettings"
@@ -15,43 +14,24 @@ const TABS = [{ key: "general", label: "General" }, ...MAINTENANCE_TABS]
 export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
   // Viewers only get General; the other tabs are admin tools.
   const tab = isAdmin && TABS.some((t) => t.key === requested) ? requested : "general"
-  const dispatch = useDispatch()
-  const { categories, theme, refresh } = useSelector((state) => state.settings)
+  const { categories, refresh } = useSelector((state) => state.settings)
   const token = getToken()
 
+  // The server copy is loaded once at app start (see App.jsx). Here we only push
+  // changes made on this page; the first run is skipped so opening Settings on a
+  // device with stale values can never overwrite what other devices already use.
+  const first = useRef(true)
   useEffect(() => {
-    async function loadBackendSettings() {
-      if (!token) return
-      try {
-        const res = await authFetch("/api/settings")
-        if (res.ok) {
-          const data = await res.json()
-          dispatch(setSettings(data))
-        }
-      } catch (err) {
-        console.error("Failed to load server settings", err)
-      }
-    }
-    loadBackendSettings()
-  }, [dispatch, token])
-
-  useEffect(() => {
-    if (!token) return
-    // These are shared, app-wide settings, so only an Admin can actually
-    // persist them server-side — skip the request entirely for a Viewer
-    // rather than firing a PUT that's just going to come back 403.
-    if (!isAdmin) return
-
-    // Sync refresh value to localStorage for components relying on window events
+    if (first.current) { first.current = false; return }
+    if (!token || !isAdmin) return
     localStorage.setItem("homelab_refresh", String(refresh))
     window.dispatchEvent(new Event("homelab_settings_updated"))
-
     authFetch("/api/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ categories, theme, refresh }),
+      body: JSON.stringify({ categories, refresh }),
     }).catch((e) => console.error("Failed to sync settings to server", e))
-  }, [categories, theme, refresh, token, isAdmin])
+  }, [categories, refresh, token, isAdmin])
 
   return (
     <div className="max-w-5xl space-y-6 p-4 sm:p-8">
@@ -76,7 +56,7 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
       {tab === "general" ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <CategoriesSettings isAdmin={isAdmin} />
-          <AppearanceSettings />
+          <AppearanceSettings isAdmin={isAdmin} />
           <HomeNetworkSettings />
           <UserSettings token={token} isAdmin={isAdmin} />
           <BackupSettings isAdmin={isAdmin} />

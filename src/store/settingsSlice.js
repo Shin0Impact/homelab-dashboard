@@ -41,7 +41,7 @@ const settingsSlice = createSlice({
   initialState: loadInitialSettings(),
   reducers: {
     setSettings: (state, action) => {
-      const { categories, compact, theme, amoled, refresh, customServices } =
+      const { categories, compact, theme, accent, amoled, refresh, customServices } =
         action.payload;
       if (categories) {
         state.categories = categories;
@@ -57,6 +57,10 @@ const settingsSlice = createSlice({
       } else if (amoled !== undefined) {
         state.theme = amoled ? "amoled" : "default";
         localStorage.setItem("homelab_theme", state.theme);
+      }
+      if (typeof accent === "string" && accent) {
+        state.accent = accent;
+        localStorage.setItem("homelab_accent", accent);
       }
       if (refresh !== undefined) {
         state.refresh = refresh;
