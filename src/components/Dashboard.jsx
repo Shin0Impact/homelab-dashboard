@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, lazy, Suspense } from "react"
 import { Search, Plus, Store, Upload, RefreshCw, LayoutGrid, List, StretchHorizontal } from "lucide-react"
 import { useDynamicPolling } from "./UIHelpers"
 import { HomeGreeting, QuickResources, ServiceActivity } from "./dashboard/RackHeader"
@@ -6,6 +6,10 @@ import { ServiceTile } from "./dashboard/ServiceTile"
 import { HomeSections } from "./dashboard/HomeSections"
 import { authFetch } from "../lib/api"
 import { getLaunchUrl } from "../lib/utils"
+import { LogModal } from "./LogModal"
+import { useToast } from "./Toast"
+
+const TerminalModal = lazy(() => import("./TerminalModal").then((m) => ({ default: m.TerminalModal })))
 
 const VIEWS = [
   { key: "cards", label: "Cards", icon: StretchHorizontal },
@@ -21,7 +25,10 @@ const isOnlineFn = (s) => s.online || s.status === "online" || s.state === "runn
 
 export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigate }) {
   const [query, setQuery] = useState("")
+  const toast = useToast()
   const [view, setView] = useState(readView)
+  const [logs, setLogs] = useState(null)
+  const [shell, setShell] = useState(null)
   const chooseView = (v) => { setView(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* private mode */ } }
   const [loadingMap, setLoadingMap] = useState({})
   const [tailscale, setTailscale] = useState({ connected: false, devicesCount: 0, loading: true })
@@ -78,7 +85,25 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
     }
   }
 
-  const tile = (s) => <ServiceTile key={s.id} variant={view} service={s} isOnline={isOnlineFn(s)} isLoading={!!loadingMap[s.id]} onToggle={toggle} isAdmin={isAdmin} />
+  const onAction = async (service, kind) => {
+    if (kind === "logs") return setLogs(service)
+    if (kind === "shell") return setShell(service)
+    if (kind === "containers") return onNavigate?.("containers")
+    if (kind !== "restart") return
+    setLoadingMap((m) => ({ ...m, [service.id]: true }))
+    try {
+      const res = await authFetch(`/api/containers/${encodeURIComponent(service.id)}/restart`, { method: "POST" })
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Restart failed")
+      toast.success(`${service.name} restarted`)
+      if (onRefresh) await onRefresh()
+    } catch (err) {
+      toast.error(`${service.name}: ${err.message}`)
+    } finally {
+      setLoadingMap((m) => ({ ...m, [service.id]: false }))
+    }
+  }
+
+  const tile = (s) => <ServiceTile key={s.id} variant={view} service={s} isOnline={isOnlineFn(s)} isLoading={!!loadingMap[s.id]} onToggle={toggle} onAction={onAction} isAdmin={isAdmin} />
   const grid = {
     cards: "grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-3 2xl:grid-cols-4",
     grid: "grid grid-cols-3 gap-2 min-[480px]:grid-cols-4 sm:gap-2.5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8",
@@ -156,6 +181,12 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
       <HomeSections isAdmin={isAdmin} onNavigate={onNavigate} />
 
       <ServiceActivity />
+      {logs && <LogModal container={logs} onClose={() => setLogs(null)} />}
+      {shell && (
+        <Suspense fallback={null}>
+          <TerminalModal container={shell} onClose={() => setShell(null)} />
+        </Suspense>
+      )}
     </div>
   )
 }

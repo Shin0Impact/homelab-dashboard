@@ -1,17 +1,24 @@
 import React from "react"
-import { Play, Square, Loader2, ExternalLink, Copy } from "lucide-react"
+import { Play, Square, Loader2, ExternalLink, Copy, RotateCw, ScrollText, SquareTerminal, Box } from "lucide-react"
 import { useContextMenu, copyText } from "../ContextMenu"
 import { ServiceIcon, StatusDot } from "../UIHelpers"
 import { getLaunchUrl } from "../../lib/utils"
 
-function useTile({ service, isOnline, onToggle, isAdmin }) {
+function useTile({ service, isOnline, onToggle, onAction, isAdmin }) {
   const url = getLaunchUrl(service)
+  const real = isAdmin && onAction && !service.isCustom // custom links are not containers
   const ctx = useContextMenu(() => [
     { header: service.name },
     url && { label: "Open in new tab", icon: ExternalLink, onClick: () => window.open(url, "_blank", "noopener") },
     url && { label: "Copy address", icon: Copy, onClick: () => copyText(url) },
-    isAdmin && url && { divider: true },
+    isAdmin && { divider: true },
     isAdmin && { label: isOnline ? "Stop" : "Start", icon: isOnline ? Square : Play, danger: isOnline, onClick: () => onToggle(service) },
+    real && isOnline && { label: "Restart", icon: RotateCw, onClick: () => onAction(service, "restart") },
+    real && { divider: true },
+    real && { label: "Live logs", icon: ScrollText, onClick: () => onAction(service, "logs") },
+    real && isOnline && { label: "Terminal", icon: SquareTerminal, onClick: () => onAction(service, "shell") },
+    real && { label: "Show in Containers", icon: Box, onClick: () => onAction(service, "containers") },
+    real && service.image && { label: "Copy image", icon: Copy, onClick: () => copyText(service.image) },
   ])
   const sub = service.port ? `port ${service.port}` : service.image?.split("/").pop() || ""
   return { url, ctx, sub }

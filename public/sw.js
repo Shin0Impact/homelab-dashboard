@@ -3,6 +3,9 @@
 self.addEventListener("install", () => self.skipWaiting())
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()))
 
+// Some browsers only offer to install an app whose worker handles fetches. This one passes everything through.
+self.addEventListener("fetch", () => {})
+
 self.addEventListener("push", (event) => {
   let data = { title: "Homelab OS", body: "" }
   try { data = { ...data, ...event.data.json() } } catch { /* plain text push */ }

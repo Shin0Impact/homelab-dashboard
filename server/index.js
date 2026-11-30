@@ -18,6 +18,7 @@ import { startUptimeMonitor } from "./helpers/uptime.js";
 import appRoutes from "./routes/apps.js";
 import fileRoutes from "./routes/files.js";
 import diskRoutes from "./routes/disks.js";
+import sshRoutes, { attachSsh } from "./routes/ssh.js";
 import activityRoutes from "./routes/activity.js";
 import updateRoutes from "./routes/updates.js";
 import backupRoutes from "./routes/backups.js";
@@ -66,6 +67,7 @@ app.use("/api", appRoutes);
 app.use("/api", homepageRoutes);
 app.use("/api", fileRoutes);
 app.use("/api", diskRoutes);
+app.use("/api", sshRoutes);
 app.use("/api", activityRoutes);
 app.use("/api", updateRoutes);
 app.use("/api", backupRoutes);
@@ -100,5 +102,6 @@ const server = app.listen(PORT, "0.0.0.0", () =>
   console.log(`Server listening on http://0.0.0.0:${PORT}`),
 );
 attachTerminal(server);
+attachSsh(server);
 startUptimeMonitor();
 startScheduler();

@@ -5,6 +5,7 @@ import { AppearanceSettings } from "./settings/AppearanceSettings"
 import { UserSettings } from "./settings/UserSettings"
 import { BackupSettings } from "./settings/BackupSettings"
 import { NotificationSettings } from "./settings/NotificationSettings"
+import { InstallSettings } from "./settings/InstallSettings"
 import { HomeNetworkSettings } from "./settings/HomeNetworkSettings"
 import { OverviewSettings } from "./settings/OverviewSettings"
 import { Maintenance, MAINTENANCE_TABS } from "./Maintenance"
@@ -61,6 +62,7 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
           <HomeNetworkSettings />
           <UserSettings token={token} isAdmin={isAdmin} />
           <BackupSettings isAdmin={isAdmin} />
+          <InstallSettings />
           <div className="lg:col-span-2"><NotificationSettings isAdmin={isAdmin} /></div>
         </div>
       ) : (
