@@ -51,3 +51,11 @@ test("store categories come from the shared list and stack names infer sensibly"
   assert.equal(inferStackCategory("mystery", ["redis:7"]), "Infra");
   assert.equal(categoryFor("adguard-home adguard/adguardhome"), "Network");
 });
+
+test("secret fields marked required are never installed blank", () => {
+  for (const t of TEMPLATES) for (const f of t.fields) {
+    if (f.required) assert.equal(f.default, "", `${t.id}.${f.key} must start empty`);
+    if (f.generate) assert.ok(f.secret && f.required, `${t.id}.${f.key}`);
+  }
+  assert.ok(TEMPLATES.find((t) => t.id === "kopia").fields.every((f) => !/PASSWORD/.test(f.key) || f.secret));
+});

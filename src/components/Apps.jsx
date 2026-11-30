@@ -4,12 +4,14 @@ import { authFetch, streamFetch } from "../lib/api"
 import { glass } from "./UIHelpers"
 import { useToast } from "./Toast"
 
+const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("")
 const ICON_BASE = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg"
 
 export function Apps({ isAdmin = false, onInstalled }) {
   const toast = useToast()
   const [templates, setTemplates] = useState([])
   const [query, setQuery] = useState("")
+  const [revealed, setRevealed] = useState({})
   const [category, setCategory] = useState("All")
   const [selected, setSelected] = useState(null)
   const [values, setValues] = useState({})
@@ -21,6 +23,7 @@ export function Apps({ isAdmin = false, onInstalled }) {
     authFetch("/api/apps/templates").then((r) => r.json()).then((d) => Array.isArray(d) && setTemplates(d)).catch(() => {})
   }, [])
 
+  const missing = selected ? selected.fields.filter((f) => f.required && !String(values[f.key] ?? "").trim()).map((f) => f.label) : []
   const categories = ["All", ...new Set(templates.map((t) => t.category))]
   const shown = templates.filter(
     (t) => (category === "All" || t.category === category) && `${t.name} ${t.description}`.toLowerCase().includes(query.toLowerCase())
@@ -28,6 +31,7 @@ export function Apps({ isAdmin = false, onInstalled }) {
 
   const open = (t) => {
     setSelected(t)
+    setRevealed({})
     setName(t.id)
     setOutput("")
     const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -118,8 +122,12 @@ export function Apps({ isAdmin = false, onInstalled }) {
             </label>
             {selected.fields.map((f) => (
               <label key={f.key} className="block text-xs font-medium text-muted-foreground">
-                {f.label}
-                <input value={values[f.key] ?? ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} className="mt-1 w-full rounded-lg border border-border bg-input/40 px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                {f.label}{f.required && <span className="text-destructive"> *</span>}
+                <span className="mt-1 flex gap-2">
+                  <input type={f.secret && !revealed[f.key] ? "password" : "text"} autoComplete="new-password" value={values[f.key] ?? ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} className="w-full min-w-0 rounded-lg border border-border bg-input/40 px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                  {f.secret && <button type="button" onClick={() => setRevealed({ ...revealed, [f.key]: !revealed[f.key] })} className="shrink-0 rounded-lg border border-border px-2.5 text-[11px] text-muted-foreground hover:text-foreground">{revealed[f.key] ? "Hide" : "Show"}</button>}
+                  {f.generate && <button type="button" onClick={() => { setValues({ ...values, [f.key]: randomHex() }); setRevealed({ ...revealed, [f.key]: true }) }} className="shrink-0 rounded-lg border border-primary/30 bg-primary/10 px-2.5 text-[11px] font-medium text-primary">Generate</button>}
+                </span>
                 {f.help && <span className="mt-0.5 block text-[11px] font-normal">{f.help}</span>}
               </label>
             ))}
@@ -128,7 +136,7 @@ export function Apps({ isAdmin = false, onInstalled }) {
 
             <div className="flex justify-end gap-2 border-t border-border pt-3">
               <button onClick={() => setSelected(null)} disabled={installing} className="rounded-xl border border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">Close</button>
-              <button onClick={install} disabled={!isAdmin || installing || !name} title={!isAdmin ? "Admin access required" : undefined} className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+              <button onClick={install} disabled={!isAdmin || installing || !name || !!missing.length} title={!isAdmin ? "Admin access required" : missing.length ? `Fill in: ${missing.join(", ")}` : undefined} className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
                 {installing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Install
               </button>
             </div>

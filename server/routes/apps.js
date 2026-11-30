@@ -28,6 +28,8 @@ router.post("/apps/render", authenticateToken, requireAdmin, (req, res) => {
     }
     clean[f.key] = v;
   }
+  const missing = t.fields.filter((f) => f.required && !clean[f.key]).map((f) => f.label);
+  if (missing.length) return res.status(400).json({ message: `Fill in: ${missing.join(", ")}` });
   res.json({ name: t.id, compose: t.compose, env: renderEnv(t, clean) });
 });
 

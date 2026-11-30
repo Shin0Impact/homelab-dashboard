@@ -99,7 +99,7 @@ const HEAVY = [
     fields: [
       port(2283),
       { key: "UPLOAD_DIR", label: "Photo library folder", default: "/srv/data/immich", help: "Original photos and videos are stored here" },
-      { key: "DB_PASSWORD", label: "Database password", default: "postgres", help: "Letters and numbers only. Keep the old one if you restore a database backup" },
+      { key: "DB_PASSWORD", label: "Database password", default: "postgres", secret: true, help: "Letters and numbers only. Keep the old one if you restore a database backup" },
       { key: "IMMICH_VERSION", label: "Immich version", default: "v3", help: "A major version such as v3, or release for the newest" },
       ...common,
     ],
@@ -192,8 +192,8 @@ const HEAVY = [
       { key: "REPO_DIR", label: "Backup repository folder", default: "/srv/data/backups/kopia", help: "Backups are stored here" },
       { key: "SOURCE_DIR", label: "Folder to back up", default: "/opt/appdata", help: "Mounted read-only" },
       { key: "UI_USER", label: "Web login name", default: "admin" },
-      { key: "UI_PASSWORD", label: "Web login password", default: "", help: "Choose one. Required" },
-      { key: "REPO_PASSWORD", label: "Repository password", default: "", help: "Encrypts the backups. Write it down: without it they cannot be restored" },
+      { key: "UI_PASSWORD", label: "Web login password", default: "", secret: true, required: true, help: "Choose one. Required" },
+      { key: "REPO_PASSWORD", label: "Repository password", default: "", secret: true, required: true, help: "Encrypts the backups. Write it down: without it they cannot be restored" },
       ...common,
     ],
     compose: `services:
@@ -227,7 +227,7 @@ const HEAVY = [
     description: "Combines many Stremio addons into one, with your own sorting and filters.",
     fields: [
       port(3000),
-      { key: "SECRET_KEY", label: "Secret key", default: "", help: "64 hex characters. Make one with: openssl rand -hex 32" },
+      { key: "SECRET_KEY", label: "Secret key", default: "", secret: true, required: true, generate: true, help: "64 hex characters. Make one with: openssl rand -hex 32" },
       { key: "BASE_URL", label: "Address you open it at", default: "http://localhost:3000", help: "Include the port; use your Tailscale name if you reach it that way" },
       ...common,
     ],
@@ -311,7 +311,7 @@ const MORE = [
     fields: [
       port(5005),
       { key: "LIDARR_URL", label: "Lidarr address", default: "http://host.docker.internal:8686", help: "Reachable from this container; the default works when Lidarr is on this server" },
-      { key: "LIDARR_API_KEY", label: "Lidarr API key", default: "", help: "Lidarr > Settings > General" },
+      { key: "LIDARR_API_KEY", label: "Lidarr API key", default: "", secret: true, required: true, help: "Lidarr > Settings > General" },
       { key: "MUSIC_DIR", label: "Music folder", default: "/srv/data/music", help: "The same folder Lidarr and Navidrome use" },
       ...common,
     ],
@@ -343,9 +343,9 @@ const MORE = [
     fields: [
       port(5030),
       { key: "WEB_USER", label: "Web login name", default: "admin" },
-      { key: "WEB_PASSWORD", label: "Web login password", default: "", help: "Choose one. Required" },
-      { key: "SLSK_USER", label: "Soulseek account name", default: "", help: "Any free name; it is created on first connect" },
-      { key: "SLSK_PASSWORD", label: "Soulseek account password", default: "" },
+      { key: "WEB_PASSWORD", label: "Web login password", default: "", secret: true, required: true, help: "Choose one. Required" },
+      { key: "SLSK_USER", label: "Soulseek account name", default: "", required: true, help: "Any free name; it is created on first connect" },
+      { key: "SLSK_PASSWORD", label: "Soulseek account password", default: "", secret: true, required: true },
       { key: "DOWNLOADS_DIR", label: "Downloads folder", default: "/srv/data/downloads/slskd", help: "Mounted into the app" },
       ...lsio, ...common,
     ],
@@ -375,7 +375,7 @@ const MORE = [
     description: "Private search engine that mixes results from many sites and tracks nothing.",
     fields: [
       port(8080),
-      { key: "SECRET", label: "Secret key", default: "", help: "Any long random text. Make one with: openssl rand -hex 32" },
+      { key: "SECRET", label: "Secret key", default: "", secret: true, required: true, generate: true, help: "Any long random text. Make one with: openssl rand -hex 32" },
       { key: "BASE_URL", label: "Address you open it at", default: "http://localhost:8080/", help: "Include the port and a trailing slash" },
       ...common,
     ],
@@ -399,7 +399,7 @@ const MORE = [
     description: "Customisable start page with app tiles and live widgets.",
     fields: [
       port(7575),
-      { key: "ENCRYPTION_KEY", label: "Encryption key", default: "", help: "64 hex characters. Make one with: openssl rand -hex 32" },
+      { key: "ENCRYPTION_KEY", label: "Encryption key", default: "", secret: true, required: true, generate: true, help: "64 hex characters. Make one with: openssl rand -hex 32" },
       ...common,
     ],
     compose: `services:
