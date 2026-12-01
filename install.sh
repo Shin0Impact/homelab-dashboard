@@ -6,10 +6,15 @@
 #
 # Installs Docker if it is missing, lays out /opt/stacks and /opt/appdata, writes
 # the compose file, starts the app and prints the address. Re-running it updates
-# the app and leaves your compose file alone.
+# the app and leaves your compose file alone, unless you ask it to redo it:
 #
-# Options (environment): BRANCH (default revamp), PORT (default 3333), DRY_RUN=1
-# prints the compose file it would write and changes nothing.
+#   curl -fsSL <url> | sudo RECONFIGURE=1 bash
+#
+# That detects your disks and drives again, writes a fresh compose file (keeping
+# the old one as compose.yaml.bak and your JWT secret and GitHub token) and restarts.
+#
+# Options (environment): BRANCH (default revamp), PORT (default 3333), RECONFIGURE=1,
+# DRY_RUN=1 prints the compose file it would write and changes nothing.
 #
 set -euo pipefail
 
@@ -21,6 +26,7 @@ STACK_DIR="/opt/stacks/homelab-dashboard"
 DATA_DIR="/opt/appdata/homelab-dashboard/data"
 OWNER="${SUDO_USER:-root}"
 DRY_RUN="${DRY_RUN:-0}"
+RECONFIGURE="${RECONFIGURE:-0}"
 
 say()  { printf '%s\n' "$*"; }
 good() { printf '\033[0;32m%s\033[0m\n' "$*"; }
@@ -32,7 +38,7 @@ compose_file() {
   local mode="$1" ts="" dev="" caps="" roots="/opt/appdata=App data" vols="" m n d
   local tz jwt
   tz="$(cat /etc/timezone 2>/dev/null || timedatectl show -p Timezone --value 2>/dev/null || echo UTC)"
-  jwt="$(openssl rand -hex 32 2>/dev/null || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  jwt="${KEEP_JWT:-$(openssl rand -hex 32 2>/dev/null || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
   # Disk health: pass every physical disk through and allow raw SMART commands.
   while read -r n; do
     dev="${dev}      - /dev/${n}:/dev/${n}"$'\n'
@@ -83,7 +89,7 @@ ${caps}${dev}    environment:
       # Keeps sign-ins valid even if the data folder is ever lost.
       - JWT_SECRET=${jwt}
       # Optional: a GitHub token (no scopes needed) lifts the update-check limit.
-      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - GITHUB_TOKEN=${KEEP_TOKEN:-${GITHUB_TOKEN:-}}
       # Optional: sign in to SSH with a key kept on the server. Leave this off to
       # create one inside the app (SSH page), or mount a key and set SSH_KEY_FILE.
       # - SSH_KEY_FILE=/run/secrets/homelab_ssh_key
@@ -134,7 +140,20 @@ chown "$OWNER" /opt/stacks /opt/appdata "$STACK_DIR" 2>/dev/null || true
 
 # --- Compose file and start ---------------------------------------------
 cd "$STACK_DIR"
-if [ -f compose.yaml ]; then
+if [ -f compose.yaml ] && [ "$RECONFIGURE" = "1" ]; then
+  say "Rewriting the compose file with everything this server has."
+  cp compose.yaml compose.yaml.bak
+  KEEP_JWT="$(sed -n 's/^ *- JWT_SECRET=//p' compose.yaml | head -1)"
+  KEEP_TOKEN="$(sed -n 's/^ *- GITHUB_TOKEN=//p' compose.yaml | head -1)"
+  if grep -q '^ *- SSH_KEY_FILE=' compose.yaml; then
+    dim "Your old file sets SSH_KEY_FILE: copy those lines from compose.yaml.bak if you still want them."
+  fi
+  if grep -q '^\s*build:' compose.yaml; then MODE=build; else MODE=image; fi
+  export KEEP_JWT KEEP_TOKEN
+  compose_file "$MODE" > compose.yaml
+  chown "$OWNER" compose.yaml 2>/dev/null || true
+  if [ "$MODE" = build ]; then docker compose build --no-cache; else docker compose pull; fi
+elif [ -f compose.yaml ]; then
   say "Existing install found: updating it."
   if grep -q '^\s*build:' compose.yaml; then
     docker compose build --no-cache
