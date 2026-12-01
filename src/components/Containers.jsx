@@ -7,8 +7,17 @@ import { LogModal } from "./LogModal"
 import { useToast } from "./Toast"
 import { openMenu, copyText } from "./ContextMenu"
 import { Toolbar, SearchBox } from "./Toolbar"
+import { Tabs } from "./Tabs"
+import { ImagesTab, VolumesTab, NetworksTab } from "./DockerResources"
 
 const TerminalModal = lazy(() => import("./TerminalModal").then((m) => ({ default: m.TerminalModal })))
+
+const DOCKER_TABS = [
+  { key: "containers", label: "Containers" },
+  { key: "images", label: "Images" },
+  { key: "volumes", label: "Volumes" },
+  { key: "networks", label: "Networks" },
+]
 
 const isOnline = (s) => s.online || s.status === "online" || s.state === "running"
 
@@ -18,6 +27,7 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
   const [busy, setBusy] = useState({})
   const [logs, setLogs] = useState(null)
   const [shell, setShell] = useState(null)
+  const [tab, setTab] = useState("containers")
 
   const list = services
     .filter((s) => !s.isCustom)
@@ -57,11 +67,16 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
 
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
-      <Toolbar title="Containers" count={list.length}>
-        <SearchBox value={query} onChange={setQuery} placeholder="Search containers…" />
+      <Toolbar title="Containers" count={tab === "containers" ? list.length : undefined}>
+        {tab === "containers" && <SearchBox value={query} onChange={setQuery} placeholder="Search containers…" />}
       </Toolbar>
+      {isAdmin && <Tabs tabs={DOCKER_TABS} value={tab} onChange={setTab} peek />}
 
-      <div className={`divide-y divide-border overflow-hidden rounded-2xl ${glass}`}>
+      {tab === "images" && <ImagesTab />}
+      {tab === "volumes" && <VolumesTab />}
+      {tab === "networks" && <NetworksTab />}
+
+      {tab === "containers" && <div className={`divide-y divide-border overflow-hidden rounded-2xl ${glass}`}>
         {list.map((s) => {
           const online = isOnline(s)
           const url = getLaunchUrl(s)
@@ -98,7 +113,7 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
           )
         })}
         {list.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">No containers found.</p>}
-      </div>
+      </div>}
 
       {logs && <LogModal container={logs} onClose={() => setLogs(null)} />}
       {shell && (
