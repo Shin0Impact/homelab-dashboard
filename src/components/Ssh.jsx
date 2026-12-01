@@ -40,6 +40,24 @@ function Session({ target, onExit }) {
   const [state, setState] = useState("connecting")
   const [message, setMessage] = useState("")
   const [ctrl, setCtrl] = useState(false)
+  const exitRef = useRef(onExit)
+  exitRef.current = onExit
+
+  // The phone's back button closes the terminal and returns to the server list.
+  useEffect(() => {
+    window.history.pushState({ sshTerminal: true }, "")
+    let popped = false
+    const onPop = () => { popped = true; exitRef.current() }
+    window.addEventListener("popstate", onPop)
+    return () => {
+      window.removeEventListener("popstate", onPop)
+      if (!popped && window.history.state?.sshTerminal) window.history.back()
+    }
+  }, [])
+
+  // Tapping an extra key must not take focus from the terminal, or the keyboard closes.
+  const keepFocus = (e) => e.preventDefault()
+  const refocus = () => hostRef.current?.querySelector("textarea")?.focus()
 
   useEffect(() => {
     let ws
@@ -133,10 +151,10 @@ function Session({ target, onExit }) {
         </p>
       )}
       <div ref={hostRef} className={`overflow-hidden rounded-xl bg-[#09090b] p-2 ${area ? "min-h-0 flex-1" : "h-[60dvh] min-h-[320px] md:h-[68vh]"}`} />
-      <div className="flex shrink-0 gap-1.5 overflow-x-auto pb-1 md:hidden" aria-label="Extra keys">
-        <button onClick={() => { ctrlRef.current = !ctrlRef.current; setCtrl(ctrlRef.current) }} aria-pressed={ctrl} className={`shrink-0 rounded-lg border px-3 py-1.5 font-mono text-xs ${ctrl ? "border-primary bg-primary/15 text-primary" : "border-border"}`}>Ctrl</button>
+      <div onMouseDown={keepFocus} className="flex shrink-0 gap-1.5 overflow-x-auto pb-1 md:hidden" aria-label="Extra keys">
+        <button onClick={() => { ctrlRef.current = !ctrlRef.current; setCtrl(ctrlRef.current); refocus() }} aria-pressed={ctrl} className={`shrink-0 rounded-lg border px-3 py-1.5 font-mono text-xs ${ctrl ? "border-primary bg-primary/15 text-primary" : "border-border"}`}>Ctrl</button>
         {KEYS.map(([label, seq]) => (
-          <button key={label} onClick={() => sendRef.current(seq)} className="shrink-0 rounded-lg border border-border px-3 py-1.5 font-mono text-xs">{label}</button>
+          <button key={label} onClick={() => { sendRef.current(seq); refocus() }} className="shrink-0 rounded-lg border border-border px-3 py-1.5 font-mono text-xs">{label}</button>
         ))}
       </div>
     </div>
