@@ -33,6 +33,25 @@ export function buildScript({ mode, project, file, service, logFile }) {
   ].join("\n");
 }
 
+// Applies an edited compose file to the dashboard itself. The previous file was kept
+// as <file>.prev (and .env.prev); if the new one fails to start, they are put back.
+export function applyScript({ project, file, service, logFile }) {
+  const base = `docker compose -p ${q(project)} -f ${q(file)}`;
+  const dir = path.dirname(file);
+  const up = `${base} up -d --force-recreate ${q(service)}`;
+  return [
+    "sleep 3",
+    `exec >> ${q(logFile)} 2>&1`,
+    `echo "== $(date -u +%FT%TZ) apply compose changes"`,
+    `if ${up}; then echo "== done"; else`,
+    `  echo "== FAILED, putting the previous compose file back"`,
+    `  cp ${q(file + ".prev")} ${q(file)}`,
+    `  [ -f ${q(path.join(dir, ".env.prev"))} ] && cp ${q(path.join(dir, ".env.prev"))} ${q(path.join(dir, ".env"))}`,
+    `  ${up} && echo "== previous version running again"`,
+    "fi",
+  ].join("\n");
+}
+
 // The compose label can be missing or point somewhere this container can't see
 // (e.g. the stack was started by another tool). Fall back to the Dockge layout.
 export function locateComposeFile(labelFile, stacksDir, stack, exists = fs.existsSync) {
@@ -149,6 +168,27 @@ export async function startSelfUpdate() {
   });
   await helper.start();
   return { mode };
+}
+
+export async function startSelfApply() {
+  const self = await findSelf();
+  if (!self) throw new Error("Could not find this app's own container");
+  if (!self.file || !fs.existsSync(self.file)) throw new Error("The compose file isn't visible inside the container");
+  const logFile = path.join(self.workdir, ".self-update.log");
+  const script = applyScript({ project: self.project, file: self.file, service: self.service, logFile });
+  const helper = await docker.createContainer({
+    Image: self.imageId,
+    name: `${self.project}-apply-${Date.now()}`,
+    Entrypoint: ["sh", "-c"],
+    Cmd: [script],
+    User: "0",
+    HostConfig: {
+      AutoRemove: true,
+      Binds: ["/var/run/docker.sock:/var/run/docker.sock", `${self.workdir}:${self.workdir}`],
+    },
+    Labels: { "homelab.role": "self-updater" },
+  });
+  await helper.start();
 }
 
 export function readSelfLog(workdir) {

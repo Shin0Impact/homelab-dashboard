@@ -204,7 +204,8 @@ export function Stacks({ onRefresh, isAdmin = true, intent, clearIntent }) {
           if (!deploy || !r.text.includes("[")) throw new Error(msg)
           throw new Error("Deploy failed and was rolled back, see output")
         }
-        toast.success(deploy ? `Stack "${editor.name}" deployed` : `Saved ${editor.name}`)
+        const isSelf = stacks.find((x) => x.name === editor.name)?.isSelf
+        toast.success(deploy ? (isSelf ? "Restarting the dashboard, reload in a few seconds" : `Stack "${editor.name}" deployed`) : `Saved ${editor.name}`)
         if (!deploy) setEditor(null)
       }
       afterChange()

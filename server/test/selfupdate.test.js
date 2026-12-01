@@ -44,3 +44,11 @@ test("commit checks are cached, and a rate limit explains itself", async () => {
   const limited = async () => reply(403, {}, { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 600) });
   await assert.rejects(() => latestCommit(repo, limited), /limiting requests/);
 });
+
+test("applyScript restores the previous compose file when the new one fails", async () => {
+  const { applyScript } = await import("../helpers/selfUpdate.js");
+  const s = applyScript({ project: "homelab-dashboard", file: "/opt/stacks/homelab-dashboard/compose.yaml", service: "homelab-dashboard", logFile: "/opt/stacks/homelab-dashboard/.self-update.log" });
+  assert.match(s, /up -d --force-recreate 'homelab-dashboard'/);
+  assert.match(s, /cp '\/opt\/stacks\/homelab-dashboard\/compose.yaml.prev' '\/opt\/stacks\/homelab-dashboard\/compose.yaml'/);
+  assert.ok(!/build|pull/.test(s), "applying a compose edit must not rebuild or pull");
+});

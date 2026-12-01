@@ -2,6 +2,7 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import { spawn } from "child_process";
+import { startSelfApply } from "../helpers/selfUpdate.js";
 import { STACKS_DIR, SELF_STACK } from "../config/constants.js";
 import { docker, inferStackCategory } from "../helpers/dockerUtils.js";
 import { execFileAsync } from "../helpers/sysInfo.js";
@@ -92,9 +93,6 @@ router.put("/:name", authenticateToken, requireAdmin, async (req, res) => {
   const { compose, env, deploy = false } = req.body || {};
   const bad = validateContent(compose, env);
   if (bad) return res.status(400).json({ message: bad });
-  if (deploy && name === SELF_STACK) {
-    return res.status(400).json({ message: "Save only: redeploy the dashboard itself from the host (docker compose up -d)." });
-  }
   if (busy.has(name)) return res.status(409).json({ message: "Another action is running on this stack" });
 
   const lint = await lintCompose(dir, compose, env);
@@ -108,11 +106,26 @@ router.put("/:name", authenticateToken, requireAdmin, async (req, res) => {
 
   // Keep the previous version in <stack>/.history (newest 20).
   snapshotCompose(dir, file, "save");
+  const self = deploy && name === SELF_STACK;
+  if (self) {
+    writeAtomic(file + ".prev", oldCompose);
+    if (hadEnv) writeAtomic(path.join(dir, ".env.prev"), oldEnv, 0o600);
+  }
   writeAtomic(file, compose);
   // An empty .env is not worth creating; it only left a root-owned file behind.
   if (env !== undefined && (env.trim() || hadEnv)) writeAtomic(envFile, env, 0o600);
 
   if (!deploy) return res.json({ saved: true });
+
+  if (self) {
+    try {
+      await startSelfApply();
+    } catch (err) {
+      writeAtomic(file, oldCompose);
+      return res.status(500).json({ message: `Could not restart the dashboard: ${err.message}. The file was put back.` });
+    }
+    return res.type("text/plain").send("[restarting] The dashboard restarts in a few seconds. If the new file fails to start, the old one is put back.\n");
+  }
 
   busy.add(name);
   res.setHeader("Content-Type", "text/plain; charset=utf-8");
