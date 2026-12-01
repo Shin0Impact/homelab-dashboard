@@ -43,7 +43,7 @@ export function DiskHealth({ isAdmin }) {
               <span className="min-w-0 flex-1 truncate font-medium">{d.model} <span className="font-normal text-muted-foreground">{d.device}</span></span>
               <span className={TONE[d.status]}>{LABEL[d.status]}</span>
               {d.tempC !== null && d.tempC !== undefined && <span className="num text-muted-foreground">{d.tempC}°C</span>}
-              {d.powerOnHours != null && <span className="num text-muted-foreground">{Math.round(d.powerOnHours / 24).toLocaleString()} days on</span>}
+              {d.powerOnHours != null && <span className="num text-muted-foreground">Powered on {Math.round(d.powerOnHours / 24).toLocaleString()} days</span>}
               {d.warnings?.length > 0 && <p className="basis-full pl-5 text-xs text-muted-foreground">{d.warnings.join(". ")}.</p>}
             </li>
           ))}

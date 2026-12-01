@@ -81,7 +81,7 @@ export function SchedulesTab() {
         <section className="space-y-3 rounded-xl border border-border bg-card p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-sm text-muted-foreground">What should it do?
-              <Select className={`${field} w-full`} value={form.action} onChange={(e) => set({ action: e.target.value, target: "" })}>
+              <Select className={`${field} w-full`} value={form.action} onChange={(e) => set({ action: e.target.value, target: "", ...(e.target.value === "disk-check" ? { kind: "weekly", days: [0], time: "09:00" } : {}) })}>
                 {Object.entries(data.actions).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}
               </Select>
             </label>

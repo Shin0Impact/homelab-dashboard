@@ -9,6 +9,7 @@ import { sendAlert } from "./notify.js";
 import { readHomepage } from "./homepage.js";
 import { record } from "./audit.js";
 import { snapshotCompose } from "./snapshots.js";
+import { checkDisks } from "./smart.js";
 
 // Scheduled tasks. Only a fixed set of actions can be scheduled; nothing here
 // runs arbitrary shell commands.
@@ -20,6 +21,7 @@ export const ACTIONS = {
   stack: { label: "Update a stack", needs: "stack" },
   "update-all": { label: "Update all stacks", needs: null },
   "update-check": { label: "Check for updates and tell me", needs: null },
+  "disk-check": { label: "Check disk health and tell me", needs: null },
 };
 
 export const readJobs = () => { try { return JSON.parse(fs.readFileSync(FILE, "utf-8")); } catch { return []; } };
@@ -125,6 +127,7 @@ async function execute(job) {
       if (names.length) await sendAlert("Updates available", `${names.length} stack(s) have updates: ${names.join(", ")}`, readHomepage().alerts);
       return names.length ? `${names.length} update(s) available` : "Everything is up to date";
     }
+    case "disk-check": return checkDisks();
     default: throw new Error("Unknown action");
   }
 }

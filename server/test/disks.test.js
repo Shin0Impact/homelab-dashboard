@@ -78,3 +78,20 @@ test("swap shows its usage and an extended-partition stub is hidden", () => {
   assert.equal(parts[1].fsType, "swap");
   assert.equal(parts[1].usage.percent, 10);
 });
+
+import { diffDisks } from "../helpers/smart.js";
+
+test("weekly disk check reports only what got worse", () => {
+  const disk = { device: "/dev/sdb", serialTail: "0039", model: "SSD 1TB", status: "warning", reallocated: 10, pending: 10, uncorrectable: 17 };
+  const key = "/dev/sdb:0039";
+  // First ever check: report what is already wrong.
+  assert.equal(diffDisks(null, [disk]).length, 3);
+  // Same numbers as last time: nothing to say.
+  assert.deepEqual(diffDisks({ [key]: { reallocated: 10, pending: 10, uncorrectable: 17 } }, [disk]), []);
+  // One counter went up.
+  const worse = diffDisks({ [key]: { reallocated: 10, pending: 10, uncorrectable: 12 } }, [disk]);
+  assert.equal(worse.length, 1);
+  assert.match(worse[0], /from 12 to 17/);
+  // A failing drive is always reported.
+  assert.equal(diffDisks({ [key]: { reallocated: 10, pending: 10, uncorrectable: 17 } }, [{ ...disk, status: "failing" }]).length, 1);
+});
