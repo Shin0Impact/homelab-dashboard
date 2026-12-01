@@ -117,7 +117,12 @@ export async function checkDisks() {
   const prev = readBaseline();
   const lines = diffDisks(prev, health.disks);
   const next = Object.fromEntries(health.disks.map((d) => [diskKey(d), { reallocated: d.reallocated, pending: d.pending, uncorrectable: d.uncorrectable }]));
+  if (lines.length) {
+    const sent = await sendAlert("Disk health", lines.join("\n"), readHomepage().alerts);
+    if (!sent.length) throw new Error(`${lines.length} warning(s) but no alert channel is set up: ${lines[0]}`);
+    if (!sent.some((r) => r.ok)) throw new Error(`Could not send the alert (${sent.map((r) => `${r.channel}: ${r.error}`).join(", ")}): ${lines[0]}`);
+  }
+  // Saved only after the alert went out, so a failed send is tried again next time.
   fs.writeFileSync(BASELINE, JSON.stringify(next), { mode: 0o600 });
-  if (lines.length) await sendAlert("Disk health", lines.join("\n"), readHomepage().alerts);
   return lines.length ? `${lines.length} warning(s): ${lines[0]}` : `${health.disks.length} disk(s) checked, no change`;
 }
