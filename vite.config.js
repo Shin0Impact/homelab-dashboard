@@ -14,4 +14,5 @@ const repoName = process.env.VITE_REPO_NAME || "homelab-dashboard";
 export default defineConfig({
   base: isDemoBuild ? `/${repoName}/` : "/",
   plugins: [react(), tailwindcss()],
+  define: { __BUILD__: JSON.stringify(new Date().toISOString()) },
 });

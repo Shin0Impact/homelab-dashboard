@@ -22,6 +22,8 @@ function Row({ keys, value, onChange, render }) {
   const touching = useRef(false)
   const timer = useRef(0)
 
+  useEffect(() => { window.__swipeLog?.(`TabPanels row mounted: ${keys.join(",")} active=${value}`) }, [])
+
   // Neighbouring tabs are drawn once the browser is idle, and stay drawn.
   useEffect(() => {
     const id = idle(() => setWarm(true))
@@ -42,6 +44,7 @@ function Row({ keys, value, onChange, render }) {
     const el = ref.current
     if (!el || !el.clientWidth || touching.current) return
     const k = keys[Math.round(el.scrollLeft / el.clientWidth)]
+    window.__swipeLog?.(`tabs settled on ${k || "?"} (was ${value}) x=${Math.round(el.scrollLeft)}/${el.clientWidth}`)
     if (k && k !== value) { fromScroll.current = true; onChange(k) }
   }
   const settle = () => {

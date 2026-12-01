@@ -23,6 +23,7 @@ import { CommandPalette } from "./components/CommandPalette"
 import { Sidebar, Topbar, SWIPE_PAGES } from "./components/Navigation"
 import { PageCarousel } from "./components/PageCarousel"
 import { usePhone } from "./lib/usePhone"
+import { SwipeDebug } from "./components/SwipeDebug"
 import { Settings } from "./components/Settings"
 import { ToastProvider } from "./components/Toast"
 import { ContextMenuLayer } from "./components/ContextMenu"
@@ -371,6 +372,7 @@ function AppShell() {
         </div>
       </main>
       </div>
+      <SwipeDebug />
       <Fab page={page} isAdmin={isAdmin} onNavigate={goTo} />
       <ContextMenuLayer atHome={page === "dashboard"} page={meta.title} onHome={() => goTo("dashboard")} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} services={services} isAdmin={isAdmin} onNavigate={goTo} />

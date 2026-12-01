@@ -23,6 +23,8 @@ export function PageCarousel({ page, pages, render, onNavigate }) {
     return () => stopIdle(id)
   }, [])
 
+  useEffect(() => { window.__swipeLog?.(`PageCarousel active page=${page}`) }, [page])
+
   // The row is rebuilt around the new page: put it back in view without animating.
   useLayoutEffect(() => {
     const el = ref.current
@@ -34,6 +36,7 @@ export function PageCarousel({ page, pages, render, onNavigate }) {
     const el = ref.current
     if (!el || !el.clientWidth || touching.current) return
     const next = list[Math.round(el.scrollLeft / el.clientWidth)]
+    window.__swipeLog?.(`carousel settled on ${next || "?"} (was ${page}) x=${Math.round(el.scrollLeft)}/${el.clientWidth}`)
     if (next && next !== page) onNavigate(next)
   }
   const settle = () => {
