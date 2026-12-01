@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, lazy, Suspense } from "react"
+import React, { useState, useEffect, useCallback, lazy, Suspense, startTransition } from "react"
 import { Fab } from "./components/Fab"
 import { PreviewContext } from "./lib/preview"
 import { SwipeNav } from "./components/SwipeNav"
@@ -361,7 +361,7 @@ function AppShell() {
         </div>
 
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div data-swipe-surface className="flex-1 overflow-y-auto pb-24 [scrollbar-gutter:stable] md:pb-0">
+        <div data-swipe-surface className="flex-1 touch-pan-y touch-pinch-zoom overflow-y-auto pb-24 [scrollbar-gutter:stable] md:pb-0">
           {renderPage(page)}
         </div>
         {peek && (
@@ -375,7 +375,7 @@ function AppShell() {
       </main>
       </div>
       <Fab page={page} isAdmin={isAdmin} onNavigate={goTo} />
-      <SwipeNav page={page} pages={SWIPE_PAGES} onNavigate={goTo} onPeek={setPeek} />
+      <SwipeNav page={page} pages={SWIPE_PAGES} onNavigate={goTo} onPeek={(p) => startTransition(() => setPeek(p))} />
       <ContextMenuLayer atHome={page === "dashboard"} page={meta.title} onHome={() => goTo("dashboard")} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} services={services} isAdmin={isAdmin} onNavigate={goTo} />
     </div>

@@ -29,7 +29,7 @@ export function SwipeNav({ page, pages, onNavigate, onPeek }) {
       el.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.22, 1, 0.36, 1)` : "none"
       el.style.transform = x ? `translate3d(${x}px, 0, 0)` : ""
     }
-    const reset = (el) => { el.style.transition = ""; el.style.transform = "" }
+    const reset = (el) => { el.style.transition = ""; el.style.transform = ""; el.style.willChange = "" }
     const peekEl = () => document.querySelector("[data-swipe-peek]")
     let peeking = null // "<dir>" while a preview is mounted
     // Mount the page or tab that sits beside this one so it slides in with the finger.
@@ -48,9 +48,24 @@ export function SwipeNav({ page, pages, onNavigate, onPeek }) {
       if (later) setTimeout(() => now.current.onPeek?.(null), later)
       else now.current.onPeek?.(null)
     }
+    // Touch events can arrive faster than the screen refreshes: keep only the latest
+    // position and move the pages once per frame.
+    let frame = null
+    let raf = 0
+    const paint = () => {
+      raf = 0
+      if (!frame) return
+      const { el, dir, dx, can } = frame
+      frame = null
+      el.style.willChange = "transform"
+      set(el, can ? dx : dx * 0.25, 0)
+      if (can) placePeek(dir, dx, 0)
+    }
+    const flush = () => { if (raf) cancelAnimationFrame(raf); raf = 0; frame = null }
     const placePeek = (dir, x, ms) => {
       const p = peekEl()
       if (!p) return
+      p.style.willChange = "transform"
       p.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.22, 1, 0.36, 1)` : "none"
       p.style.transform = `translate3d(${x + dir * window.innerWidth}px, 0, 0)`
     }
@@ -78,11 +93,14 @@ export function SwipeNav({ page, pages, onNavigate, onPeek }) {
       }
       const dir = dx < 0 ? 1 : -1
       const can = target(dir)
-      set(el, can ? dx : dx * 0.25, 0)
-      if (can) { peekFor(dir); placePeek(dir, dx, 0) } else if (peeking) endPeek()
+      if (can) peekFor(dir)
+      else if (peeking) endPeek()
+      frame = { el, dir, dx, can }
+      if (!raf) raf = requestAnimationFrame(paint)
     }
     const up = (e) => {
       if (!start) return
+      flush()
       const s = start
       const wasDrag = drag
       start = null
@@ -133,7 +151,7 @@ export function SwipeNav({ page, pages, onNavigate, onPeek }) {
       set(el, 0, 220)
       setTimeout(() => { ghost.remove(); reset(el) }, 240)
     }
-    const cancel = () => { start = null; if (drag) { const el = surface(); if (el) { set(el, 0, 200); setTimeout(() => { reset(el); endPeek() }, 220) } } drag = false }
+    const cancel = () => { flush(); start = null; if (drag) { const el = surface(); if (el) { set(el, 0, 200); setTimeout(() => { reset(el); endPeek() }, 220) } } drag = false }
 
     document.addEventListener("touchstart", down, { passive: true })
     document.addEventListener("touchmove", move, { passive: true })
