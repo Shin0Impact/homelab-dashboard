@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from "react"
 import { Fab } from "./components/Fab"
+import { PreviewContext } from "./lib/preview"
 import { SwipeNav } from "./components/SwipeNav"
 import { useHomeNetwork } from "./lib/homeNetwork"
 import { DEFAULT_ACCENT } from "./lib/accents"
@@ -60,6 +61,7 @@ function AppShell() {
   }
   const [page, setPage] = useState(() => fromHash().page)
   const [intent, setIntent] = useState(() => fromHash().intent) // one-shot hint for the page we are opening, e.g. "new"
+  const [peek, setPeek] = useState(null) // page (and tab) previewed beside the current one while swiping
   const [paletteOpen, setPaletteOpen] = useState(false)
   const goTo = useCallback((p, i = null) => {
     if (p === "maintenance") { p = "settings"; i = i || "updates" } // Maintenance is a set of tabs in Settings
@@ -304,6 +306,47 @@ function AppShell() {
     )
   }
 
+  const renderPage = (p, o = {}) => (
+    <>
+          {p === "dashboard" && (
+            <Dashboard
+              services={services}
+              categories={categories}
+              onRefresh={fetchContainers}
+              isAdmin={isAdmin}
+              onNavigate={goTo}
+            />
+          )}
+          {p === "manage" && (
+            <Manage
+              services={services}
+              categories={categories}
+              onAdd={handleAddService}
+              onUpdate={handleUpdateService}
+              onDelete={handleDeleteService}
+              onRefresh={fetchContainers}
+              isAdmin={isAdmin}
+            />
+          )}
+          {p === "stacks" && (
+            <Stacks
+              onRefresh={fetchContainers}
+              isAdmin={isAdmin}
+              intent={o.preview ? null : intent}
+              clearIntent={() => !o.preview && setIntent(null)}
+            />
+          )}
+          {p === "containers" && <Containers services={services} onRefresh={fetchContainers} isAdmin={isAdmin} />}
+          {p === "apps" && <Apps isAdmin={isAdmin} onInstalled={fetchContainers} />}
+          {p === "files" && <Files isAdmin={isAdmin} />}
+                    {p === "network" && <Network />}
+          {p === "ssh" && <Suspense fallback={null}><Ssh isAdmin={isAdmin} /></Suspense>}
+          {p === "storage" && <Storage isAdmin={isAdmin} />}
+          {p === "metrics" && <Metrics isAdmin={isAdmin} />}
+          {p === "settings" && <Settings isAdmin={isAdmin} tab={o.preview ? o.tab : intent} onTab={(t) => !o.preview && goTo("settings", t)} />}
+    </>
+  )
+
   const meta = PAGE_META[page] || PAGE_META.dashboard
 
   return (
@@ -317,48 +360,22 @@ function AppShell() {
           <Topbar title={meta.title} subtitle={meta.subtitle} onSearch={() => setPaletteOpen(true)} />
         </div>
 
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
         <div data-swipe-surface className="flex-1 overflow-y-auto pb-24 [scrollbar-gutter:stable] md:pb-0">
-          {page === "dashboard" && (
-            <Dashboard
-              services={services}
-              categories={categories}
-              onRefresh={fetchContainers}
-              isAdmin={isAdmin}
-              onNavigate={goTo}
-            />
-          )}
-          {page === "manage" && (
-            <Manage
-              services={services}
-              categories={categories}
-              onAdd={handleAddService}
-              onUpdate={handleUpdateService}
-              onDelete={handleDeleteService}
-              onRefresh={fetchContainers}
-              isAdmin={isAdmin}
-            />
-          )}
-          {page === "stacks" && (
-            <Stacks
-              onRefresh={fetchContainers}
-              isAdmin={isAdmin}
-              intent={intent}
-              clearIntent={() => setIntent(null)}
-            />
-          )}
-          {page === "containers" && <Containers services={services} onRefresh={fetchContainers} isAdmin={isAdmin} />}
-          {page === "apps" && <Apps isAdmin={isAdmin} onInstalled={fetchContainers} />}
-          {page === "files" && <Files isAdmin={isAdmin} />}
-                    {page === "network" && <Network />}
-          {page === "ssh" && <Suspense fallback={null}><Ssh isAdmin={isAdmin} /></Suspense>}
-          {page === "storage" && <Storage isAdmin={isAdmin} />}
-          {page === "metrics" && <Metrics isAdmin={isAdmin} />}
-          {page === "settings" && <Settings isAdmin={isAdmin} tab={intent} onTab={(t) => goTo("settings", t)} />}
+          {renderPage(page)}
+        </div>
+        {peek && (
+          <div data-swipe-peek aria-hidden inert className="pointer-events-none absolute inset-0 overflow-hidden bg-background" style={{ transform: "translate3d(100vw, 0, 0)" }}>
+            <div className="h-full overflow-hidden pb-24">
+              <PreviewContext.Provider value={{ tab: peek.tab || null }}>{renderPage(peek.page, { preview: true, tab: peek.tab })}</PreviewContext.Provider>
+            </div>
+          </div>
+        )}
         </div>
       </main>
       </div>
       <Fab page={page} isAdmin={isAdmin} onNavigate={goTo} />
-      <SwipeNav page={page} pages={SWIPE_PAGES} onNavigate={goTo} />
+      <SwipeNav page={page} pages={SWIPE_PAGES} onNavigate={goTo} onPeek={setPeek} />
       <ContextMenuLayer atHome={page === "dashboard"} page={meta.title} onHome={() => goTo("dashboard")} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} services={services} isAdmin={isAdmin} onNavigate={goTo} />
     </div>

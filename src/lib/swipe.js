@@ -16,6 +16,13 @@ export function swipeTabs(dir) {
   return true
 }
 
+// The registered tab bar, if it can be previewed while dragging.
+export function peekableTabs(dir) {
+  if (!tabs || !tabs.peek) return null
+  const i = tabs.keys.indexOf(tabs.value)
+  return i >= 0 && tabs.keys[i + dir] !== undefined ? tabs.keys[i + dir] : null
+}
+
 // True when a tab bar could take a swipe in this direction.
 export function canSwipeTabs(dir) {
   if (!tabs) return false

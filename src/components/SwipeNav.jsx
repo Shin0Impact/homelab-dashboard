@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react"
-import { canSwipeTabs, swipeTabs } from "../lib/swipe"
+import { canSwipeTabs, peekableTabs, swipeTabs } from "../lib/swipe"
 
 // Phone only: drag sideways and the page follows your finger. Let go past a short
 // distance and it slides to the next bottom bar page (or the next tab, on pages
 // with tabs). With nowhere to go it resists and springs back.
-export function SwipeNav({ page, pages, onNavigate }) {
+export function SwipeNav({ page, pages, onNavigate, onPeek }) {
   const now = useRef({})
-  now.current = { page, pages, onNavigate }
+  now.current = { page, pages, onNavigate, onPeek }
 
   useEffect(() => {
     let start = null
@@ -30,6 +30,30 @@ export function SwipeNav({ page, pages, onNavigate }) {
       el.style.transform = x ? `translate3d(${x}px, 0, 0)` : ""
     }
     const reset = (el) => { el.style.transition = ""; el.style.transform = "" }
+    const peekEl = () => document.querySelector("[data-swipe-peek]")
+    let peeking = null // "<dir>" while a preview is mounted
+    // Mount the page or tab that sits beside this one so it slides in with the finger.
+    const peekFor = (dir) => {
+      if (peeking === dir) return
+      peeking = dir
+      const { page: cur, pages: order, onPeek: peek } = now.current
+      const tab = peekableTabs(dir)
+      if (tab) return peek?.({ page: cur, tab })
+      if (canSwipeTabs(dir)) return peek?.(null)
+      const next = order.includes(cur) ? order[order.indexOf(cur) + dir] : null
+      peek?.(next ? { page: next } : null)
+    }
+    const endPeek = (later = 0) => {
+      peeking = null
+      if (later) setTimeout(() => now.current.onPeek?.(null), later)
+      else now.current.onPeek?.(null)
+    }
+    const placePeek = (dir, x, ms) => {
+      const p = peekEl()
+      if (!p) return
+      p.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.22, 1, 0.36, 1)` : "none"
+      p.style.transform = `translate3d(${x + dir * window.innerWidth}px, 0, 0)`
+    }
 
     const down = (e) => {
       start = null
@@ -53,7 +77,9 @@ export function SwipeNav({ page, pages, onNavigate }) {
         drag = true
       }
       const dir = dx < 0 ? 1 : -1
-      set(el, target(dir) ? dx : dx * 0.25, 0)
+      const can = target(dir)
+      set(el, can ? dx : dx * 0.25, 0)
+      if (can) { peekFor(dir); placePeek(dir, dx, 0) } else if (peeking) endPeek()
     }
     const up = (e) => {
       if (!start) return
@@ -68,23 +94,46 @@ export function SwipeNav({ page, pages, onNavigate }) {
       const dir = dx < 0 ? 1 : -1
       const far = Math.abs(dx) > Math.min(110, window.innerWidth * 0.3) || (Math.abs(dx) > 50 && Date.now() - s.at < 250)
       const ok = far && Math.abs(dx) >= Math.abs(dy) * 2 && Date.now() - s.at < 1500 && !window.getSelection?.().toString() && target(dir)
-      if (!ok) { if (el && wasDrag) { set(el, 0, 220); setTimeout(() => reset(el), 240) } return }
+      if (!ok) {
+        if (el && wasDrag) { set(el, 0, 220); if (peeking) placePeek(peeking, 0, 220); setTimeout(() => { reset(el); endPeek() }, 240) }
+        return
+      }
       const go = () => {
         if (target(dir) === "tab") swipeTabs(dir)
         else { const { page: cur, pages: order, onNavigate: nav } = now.current; nav(order[order.indexOf(cur) + dir]) }
       }
-      if (!el || reduced()) { go(); return }
-      // Slide the old page out, swap, and slide the new one in from the other side.
-      set(el, -dir * window.innerWidth, 140)
-      setTimeout(() => {
-        go()
-        set(el, dir * window.innerWidth * 0.4, 0)
-        void el.offsetWidth
-        set(el, 0, 220)
-        setTimeout(() => reset(el), 240)
-      }, 140)
+      if (!el || reduced()) { go(); endPeek(); return }
+      const W = window.innerWidth
+      if (peekEl() && peeking === dir) {
+        // The next page is already beside this one: finish the slide, then hand over.
+        set(el, -dir * W, 200)
+        const p = peekEl()
+        p.style.transition = "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)"
+        p.style.transform = "translate3d(0, 0, 0)"
+        setTimeout(() => {
+          go()
+          reset(el)
+          // Leave the preview up while the real page mounts so nothing flashes.
+          endPeek(280)
+        }, 210)
+        return
+      }
+      // No preview for this one (a page with state we must not duplicate): swap at once,
+      // slide a copy of the old content out and the new content in together.
+      const clip = el.parentElement
+      const ghost = el.cloneNode(true)
+      ghost.removeAttribute("data-swipe-surface")
+      ghost.style.cssText = `position:absolute;inset:0;pointer-events:none;transform:${el.style.transform || "none"};transition:none`
+      clip.insertBefore(ghost, el)
+      go()
+      set(el, dir * W, 0)
+      void el.offsetWidth
+      ghost.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)"
+      ghost.style.transform = `translate3d(${-dir * W}px, 0, 0)`
+      set(el, 0, 220)
+      setTimeout(() => { ghost.remove(); reset(el) }, 240)
     }
-    const cancel = () => { start = null; if (drag) { const el = surface(); if (el) { set(el, 0, 200); setTimeout(() => reset(el), 220) } } drag = false }
+    const cancel = () => { start = null; if (drag) { const el = surface(); if (el) { set(el, 0, 200); setTimeout(() => { reset(el); endPeek() }, 220) } } drag = false }
 
     document.addEventListener("touchstart", down, { passive: true })
     document.addEventListener("touchmove", move, { passive: true })

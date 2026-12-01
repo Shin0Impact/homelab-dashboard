@@ -1,3 +1,4 @@
+import { usePreview } from "./preview"
 import { useEffect, useRef, useSyncExternalStore } from "react"
 
 // What the current page hands to the shell: a count shown beside the title in the
@@ -23,7 +24,9 @@ function runPending() {
 export const usePageChrome = () => useSyncExternalStore(subscribe, () => state)
 
 export function usePageCount(n) {
+  const preview = usePreview()
   useEffect(() => {
+    if (preview) return
     set({ count: n ?? null })
     return () => set({ count: null })
   }, [n])
@@ -31,10 +34,12 @@ export function usePageCount(n) {
 
 // actions: [{ label, icon, onClick }]. Re-registered when the labels change.
 export function usePageActions(actions) {
+  const preview = usePreview()
   const ref = useRef(actions)
   ref.current = actions
   const key = actions.map((a) => a.label).join("|")
   useEffect(() => {
+    if (preview) return
     set({ actions: ref.current.map((a, i) => ({ label: a.label, icon: a.icon, go: () => ref.current[i]?.onClick?.() })) })
     runPending()
     return () => set({ actions: [] })

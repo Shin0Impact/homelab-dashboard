@@ -92,7 +92,7 @@ export function Network() {
   const tabs = lanOn ? TABS : TABS.slice(0, 1)
   return (
     <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">
-      {lanOn && <Tabs tabs={tabs} value={tab} onChange={setTab} />}
+      {lanOn && <Tabs tabs={tabs} value={tab} onChange={setTab} peek />}
       {tab === "tailscale" || !lanOn ? <TailscaleTab /> : <LanTab />}
     </div>
   )

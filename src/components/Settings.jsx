@@ -39,7 +39,7 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
 
   return (
     <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">
-      {isAdmin && <Tabs tabs={TABS} value={tab} onChange={onTab} />}
+      {isAdmin && <Tabs tabs={TABS} value={tab} onChange={onTab} peek />}
 
       {tab === "general" ? (
         <div className="space-y-5">
