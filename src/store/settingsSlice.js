@@ -23,6 +23,7 @@ const loadInitialSettings = () => {
       accent: savedAccent || DEFAULT_ACCENT,
       refresh: Number(localStorage.getItem("homelab_refresh")) || 10,
       customServices: savedServices ? JSON.parse(savedServices) : [],
+      features: { hostfs: true, ssh: true, lan: true },
     };
   } catch {
     return {
@@ -32,6 +33,7 @@ const loadInitialSettings = () => {
       accent: DEFAULT_ACCENT,
       refresh: 10,
       customServices: [],
+      features: { hostfs: true, ssh: true, lan: true },
     };
   }
 };
@@ -41,8 +43,9 @@ const settingsSlice = createSlice({
   initialState: loadInitialSettings(),
   reducers: {
     setSettings: (state, action) => {
-      const { categories, compact, theme, accent, amoled, refresh, customServices } =
+      const { categories, compact, theme, accent, amoled, refresh, customServices, features } =
         action.payload;
+      if (features && typeof features === "object") state.features = { ...state.features, ...features };
       if (categories) {
         state.categories = categories;
         localStorage.setItem("homelab_categories", JSON.stringify(categories));

@@ -29,7 +29,19 @@ fail() { printf '\033[0;31mError: %s\033[0m\n' "$*" >&2; exit 1; }
 
 # The compose file. MODE is "image" (download) or "build" (from GitHub).
 compose_file() {
-  local mode="$1" ts=""
+  local mode="$1" ts="" dev="" caps="" roots="/opt/appdata=App data" vols="" m n d
+  # Disk health: pass every physical disk through and allow raw SMART commands.
+  while read -r n; do
+    dev="${dev}      - /dev/${n}:/dev/${n}"$'\n'
+  done < <(lsblk -dn -o NAME,TYPE 2>/dev/null | awk '$2=="disk"{print $1}' | grep -Ev '^(loop|ram|zd|sr)')
+  [ -n "$dev" ] && dev=$'    devices:\n'"$dev" && caps=$'      - SYS_RAWIO\n      - SYS_ADMIN\n'
+  # Extra drives mounted under /mnt or /media show up as tabs in Files.
+  while read -r m; do
+    [ -n "$m" ] || continue
+    d="$(basename "$m")"
+    roots="${roots},${m}=${d}"
+    vols="${vols}      - ${m}:${m}"$'\n'
+  done < <(findmnt -rno TARGET 2>/dev/null | grep -E '^/(mnt|media)/[^/]+$')
   if [ -S /var/run/tailscale/tailscaled.sock ] && [ -x /usr/bin/tailscale ]; then
     ts=$'      - /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock\n      - /usr/bin/tailscale:/usr/bin/tailscale:ro\n'
   fi
@@ -59,21 +71,22 @@ compose_file() {
       - DAC_OVERRIDE
       - SETUID
       - SETGID
-    environment:
+${caps}${dev}    environment:
       - NODE_ENV=production
       - PORT=${PORT}
       - STACKS_DIR=/opt/stacks
       - SELF_STACK=homelab-dashboard
       # More drives for the file manager: add them here as path=Label, comma separated.
-      - FILE_ROOTS=/opt/appdata=App data
+      - FILE_ROOTS=${roots}
       - DISK_PATHS=/opt/stacks=System
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
 ${ts}      - /opt/stacks:/opt/stacks
       - /opt/appdata:/opt/appdata
       - ${DATA_DIR}:/app/server/data
-      # To browse the whole server from the Files page (admins only), uncomment:
-      # - /:/hostfs
+${vols}      # The whole server, for the System tab in Files (admins only).
+      # Turn it off any time in Settings, Features.
+      - /:/hostfs
 EOF
 }
 

@@ -1,8 +1,10 @@
 import express from "express";
 import { authenticateToken, requireAdmin } from "./auth.js";
+import { featureGate } from "../helpers/storage.js";
 import { scanLan, setDeviceName, forgetDevice } from "../helpers/lanScan.js";
 
 const router = express.Router();
+router.use("/network/lan", featureGate("lan"));
 
 router.get("/network/lan", authenticateToken, requireAdmin, async (req, res) => {
   try {

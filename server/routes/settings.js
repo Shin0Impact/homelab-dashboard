@@ -1,13 +1,13 @@
 import express from "express";
 import { authenticateToken, requireAdmin } from "./auth.js";
-import { getSettings, saveSettings } from "../helpers/storage.js";
+import { getSettings, saveSettings, getFeatures } from "../helpers/storage.js";
 
 const router = express.Router();
 
 // No auth here: the login screen needs the theme and categories before anyone
 // has logged in, and nothing in them is sensitive.
 router.get("/", (req, res) => {
-  res.json(getSettings());
+  res.json({ ...getSettings(), features: getFeatures() });
 });
 
 // These settings are shared by every user, so only admins can change them.
@@ -26,9 +26,14 @@ router.put("/", authenticateToken, requireAdmin, (req, res) => {
   if (Number.isFinite(b.refresh) && b.refresh >= 1 && b.refresh <= 3600) {
     patch.refresh = Math.round(b.refresh);
   }
+  if (b.features && typeof b.features === "object") {
+    const next = { ...getFeatures() };
+    for (const k of Object.keys(next)) if (typeof b.features[k] === "boolean") next[k] = b.features[k];
+    patch.features = next;
+  }
   const updatedSettings = { ...currentSettings, ...patch };
   saveSettings(updatedSettings);
-  res.json({ success: true, settings: updatedSettings });
+  res.json({ success: true, settings: { ...updatedSettings, features: getFeatures() } });
 });
 
 export default router;

@@ -7,6 +7,7 @@ import { BackupSettings } from "./settings/BackupSettings"
 import { NotificationSettings } from "./settings/NotificationSettings"
 import { InstallSettings } from "./settings/InstallSettings"
 import { HomeNetworkSettings } from "./settings/HomeNetworkSettings"
+import { FeatureSettings } from "./settings/FeatureSettings"
 import { OverviewSettings } from "./settings/OverviewSettings"
 import { Maintenance, MAINTENANCE_TABS } from "./Maintenance"
 import { authFetch, getToken } from "../lib/api"
@@ -46,6 +47,7 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
             <AppearanceSettings isAdmin={isAdmin} />
             <CategoriesSettings isAdmin={isAdmin} />
             <HomeNetworkSettings />
+            <FeatureSettings isAdmin={isAdmin} />
             <InstallSettings />
             <NotificationSettings isAdmin={isAdmin} />
           </div>

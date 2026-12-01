@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react"
+import { useSelector } from "react-redux"
 import { LogoMark } from "./Logo"
 import { motion, AnimatePresence } from "framer-motion"
 import {
@@ -22,6 +23,12 @@ export const NAV = [
   { key: "settings", label: "Settings", icon: SettingsIcon, group: "System" },
 ]
 // Shown in the phone's bottom bar; the rest live under "More".
+// The pages this server has switched on (SSH can be turned off in Settings).
+export function useNav() {
+  const ssh = useSelector((s) => s.settings.features?.ssh !== false)
+  return NAV.filter((n) => n.key !== "ssh" || ssh)
+}
+
 const PRIMARY = ["dashboard", "stacks", "apps", "files"]
 export const SWIPE_PAGES = PRIMARY
 
@@ -65,6 +72,7 @@ function Wordmark({ onHome }) {
 }
 
 export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
+  const nav = useNav()
   const [moreOpen, setMoreOpen] = useState(false)
   // The Android back button / gesture closes the More sheet instead of leaving the page.
   const openMore = () => { window.history.pushState({ moreMenu: true }, ""); setMoreOpen(true) }
@@ -117,7 +125,7 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
 
       {/* Phone: bottom tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Main">
-        {NAV.filter((n) => PRIMARY.includes(n.key)).map((item) => {
+        {nav.filter((n) => PRIMARY.includes(n.key)).map((item) => {
           const Icon = item.icon
           const active = current === item.key
           return (
@@ -155,7 +163,7 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
                 <button onClick={() => closeMore()} aria-label="Close" className="p-1 text-muted-foreground"><X className="h-5 w-5" /></button>
               </div>
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2">
-                {NAV.filter((n) => !PRIMARY.includes(n.key)).map((item) => (
+                {nav.filter((n) => !PRIMARY.includes(n.key)).map((item) => (
                   <NavButton key={item.key} item={item} big onSelect={(k) => closeMore(() => onNavigate(k))} />
                 ))}
                 <button onClick={() => closeMore(onLogout)} className="mt-auto flex w-full items-center gap-3 border-t border-border px-5 py-4 text-left text-lg text-muted-foreground">
@@ -171,9 +179,9 @@ export function Sidebar({ user, current, onNavigate, onLogout, onSearch }) {
       <aside className="hidden h-svh w-56 shrink-0 flex-col self-start border-r border-border bg-sidebar md:sticky md:top-0 md:flex">
         <div className="px-4 pb-5 pt-5"><Wordmark onHome={() => onNavigate("dashboard")} /></div>
         <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto" aria-label="Main">
-          {NAV.map((item, i) => (
+          {nav.map((item, i) => (
             <React.Fragment key={item.key}>
-              {item.group && item.group !== NAV[i - 1]?.group && <p className="px-5 pb-1 pt-4 text-xs text-muted-foreground">{item.group}</p>}
+              {item.group && item.group !== nav[i - 1]?.group && <p className="px-5 pb-1 pt-4 text-xs text-muted-foreground">{item.group}</p>}
               <NavButton item={item} onSelect={onNavigate} />
             </React.Fragment>
           ))}

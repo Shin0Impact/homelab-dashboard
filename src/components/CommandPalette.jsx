@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { Search, CornerDownLeft } from "lucide-react"
-import { NAV } from "./Navigation"
+import { useNav } from "./Navigation"
 import { getLaunchUrl } from "../lib/utils"
 import { authFetch } from "../lib/api"
 import { useToast } from "./Toast"
@@ -8,6 +8,7 @@ import { useToast } from "./Toast"
 // Ctrl+K: jump to a page, open a service, or run a common action.
 export function CommandPalette({ open, onClose, services, isAdmin, onNavigate }) {
   const toast = useToast()
+  const nav = useNav()
   const [query, setQuery] = useState("")
   const [index, setIndex] = useState(0)
   const inputRef = useRef(null)
@@ -24,7 +25,7 @@ export function CommandPalette({ open, onClose, services, isAdmin, onNavigate })
       list.push({ id: "a-upd", group: "Actions", label: "Check for updates", run: () => onNavigate("maintenance") })
       list.push({ id: "a-bak", group: "Actions", label: "Back up now", run: () => onNavigate("maintenance", "backups") })
     }
-    for (const n of NAV) list.push({ id: `p-${n.key}`, group: "Go to", label: n.label, run: () => onNavigate(n.key) })
+    for (const n of nav) list.push({ id: `p-${n.key}`, group: "Go to", label: n.label, run: () => onNavigate(n.key) })
     for (const s of services.filter((x) => !x.isCustom || x.url)) {
       const url = getLaunchUrl(s)
       if (url) list.push({ id: `o-${s.id}`, group: "Services", label: `Open ${s.name}`, run: () => window.open(url, "_blank", "noreferrer") })

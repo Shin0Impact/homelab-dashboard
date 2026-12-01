@@ -2,9 +2,11 @@ import express from "express";
 import { WebSocketServer } from "ws";
 import { authenticateToken, requireAdmin } from "./auth.js";
 import { mintTicket, redeemTicket } from "../helpers/tickets.js";
+import { featureGate, getFeatures } from "../helpers/storage.js";
 import { listHosts, saveHosts, openSession, forgetHostKey, validateTarget, serverKey, serverKeyStatus, generateServerKey, removeServerKey, installServerKey } from "../helpers/sshSession.js";
 
 const router = express.Router();
+router.use("/ssh", featureGate("ssh"));
 
 router.get("/ssh/hosts", authenticateToken, requireAdmin, (req, res) => res.json(listHosts()));
 
@@ -70,6 +72,7 @@ export function attachSsh(httpServer) {
 
   function bridge(ws, { user }) {
     const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
+    if (!getFeatures().ssh) { send({ type: "status", state: "error", message: "The SSH terminal is turned off in Settings." }); return ws.close(); }
     if (active >= MAX_SESSIONS) { send({ type: "status", state: "error", message: "Too many open SSH sessions. Close one first." }); return ws.close(); }
     active++;
     let session = null;

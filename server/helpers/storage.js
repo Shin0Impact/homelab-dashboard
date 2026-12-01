@@ -5,6 +5,7 @@ import {
   SETTINGS_FILE,
   STACKS_DIR,
   DEFAULT_SETTINGS,
+  DEFAULT_FEATURES,
 } from "../config/constants.js";
 
 // Writes go to a temp file then rename over the target, so a crash or full
@@ -78,6 +79,15 @@ export function getSettings() {
     return DEFAULT_SETTINGS;
   }
 }
+
+export function getFeatures() {
+  const f = getSettings().features;
+  return { ...DEFAULT_FEATURES, ...(f && typeof f === "object" ? f : {}) };
+}
+
+// Express middleware: refuses the request when an admin has turned the feature off.
+export const featureGate = (key) => (req, res, next) =>
+  getFeatures()[key] ? next() : res.status(403).json({ message: "This feature is turned off in Settings." });
 
 export function saveSettings(settingsData) {
   atomicWrite(SETTINGS_FILE, JSON.stringify(settingsData, null, 2));

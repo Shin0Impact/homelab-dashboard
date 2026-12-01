@@ -70,6 +70,9 @@ export const DEFAULT_SETTINGS = {
   refresh: 10,
 };
 
+// Features an admin can switch off in Settings. All on by default.
+export const DEFAULT_FEATURES = { hostfs: true, ssh: true, lan: true };
+
 export const WELL_KNOWN_PORTS = {
   "home-assistant": 8123,
   homeassistant: 8123,

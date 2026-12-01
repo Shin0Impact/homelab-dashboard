@@ -5,6 +5,7 @@ import { pipeline } from "stream/promises";
 import { ZipArchive } from "archiver";
 import { authenticateToken, requireAdmin } from "./auth.js";
 import { mintTicket, redeemTicket } from "../helpers/tickets.js";
+import { getFeatures } from "../helpers/storage.js";
 
 const router = express.Router();
 
@@ -21,11 +22,12 @@ const ROOTS = (process.env.FILE_ROOTS || "/opt/appdata=App data")
 // Mount the host's / at /hostfs in compose and the whole server shows up as a
 // "System" root. Admins only, like every other root. Deleting still goes to .trash.
 const HOSTFS = process.env.HOSTFS_PATH || "/hostfs";
-if (fs.existsSync(HOSTFS) && !ROOTS.some((r) => r.path === path.resolve(HOSTFS))) ROOTS.push({ path: path.resolve(HOSTFS), label: "System" });
+if (fs.existsSync(HOSTFS) && !ROOTS.some((r) => r.path === path.resolve(HOSTFS))) ROOTS.push({ path: path.resolve(HOSTFS), label: "System", system: true });
 
 function resolveSafe(rootIdx, rel = "/", { mustExist = true } = {}) {
   const root = ROOTS[Number(rootIdx)];
   if (!root) throw httpError(400, "Unknown root");
+  if (root.system && !getFeatures().hostfs) throw httpError(403, "The System drive is turned off in Settings");
   if (typeof rel !== "string" || rel.includes("\0")) throw httpError(400, "Bad path");
   const full = path.resolve(root.path, "." + path.sep + rel);
   const rootReal = fs.realpathSync(root.path);
@@ -62,7 +64,8 @@ router.use("/files", (req, res, next) => {
 });
 
 router.get("/files/roots", (req, res) => {
-  res.json(ROOTS.map((r, i) => ({ index: i, label: r.label, path: r.path })));
+  const on = getFeatures().hostfs;
+  res.json(ROOTS.map((r, i) => ({ index: i, label: r.label, path: r.path, system: !!r.system })).filter((r) => on || !r.system));
 });
 
 router.get("/files/list", wrap(async (req, res) => {

@@ -1,3 +1,4 @@
+import { useSelector } from "react-redux"
 import React, { useEffect, useState, useCallback } from "react"
 import { RefreshCw, Smartphone, Monitor, Server, Globe } from "lucide-react"
 import { authFetch } from "../lib/api"
@@ -87,10 +88,12 @@ const TABS = [{ key: "tailscale", label: "Tailscale" }, { key: "lan", label: "Lo
 
 export function Network() {
   const [tab, setTab] = useState("tailscale")
+  const lanOn = useSelector((s) => s.settings.features?.lan !== false)
+  const tabs = lanOn ? TABS : TABS.slice(0, 1)
   return (
     <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">
-      <Tabs tabs={TABS} value={tab} onChange={setTab} />
-      {tab === "tailscale" ? <TailscaleTab /> : <LanTab />}
+      {lanOn && <Tabs tabs={tabs} value={tab} onChange={setTab} />}
+      {tab === "tailscale" || !lanOn ? <TailscaleTab /> : <LanTab />}
     </div>
   )
 }
