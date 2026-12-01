@@ -30,6 +30,9 @@ fail() { printf '\033[0;31mError: %s\033[0m\n' "$*" >&2; exit 1; }
 # The compose file. MODE is "image" (download) or "build" (from GitHub).
 compose_file() {
   local mode="$1" ts="" dev="" caps="" roots="/opt/appdata=App data" vols="" m n d
+  local tz jwt
+  tz="$(cat /etc/timezone 2>/dev/null || timedatectl show -p Timezone --value 2>/dev/null || echo UTC)"
+  jwt="$(openssl rand -hex 32 2>/dev/null || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
   # Disk health: pass every physical disk through and allow raw SMART commands.
   while read -r n; do
     dev="${dev}      - /dev/${n}:/dev/${n}"$'\n'
@@ -76,6 +79,15 @@ ${caps}${dev}    environment:
       - PORT=${PORT}
       - STACKS_DIR=/opt/stacks
       - SELF_STACK=homelab-dashboard
+      - TZ=${tz}
+      # Keeps sign-ins valid even if the data folder is ever lost.
+      - JWT_SECRET=${jwt}
+      # Optional: a GitHub token (no scopes needed) lifts the update-check limit.
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      # Optional: sign in to SSH with a key kept on the server. Leave this off to
+      # create one inside the app (SSH page), or mount a key and set SSH_KEY_FILE.
+      # - SSH_KEY_FILE=/run/secrets/homelab_ssh_key
+      # - SSH_KEY_PASSPHRASE=
       # More drives for the file manager: add them here as path=Label, comma separated.
       - FILE_ROOTS=${roots}
       - DISK_PATHS=/opt/stacks=System

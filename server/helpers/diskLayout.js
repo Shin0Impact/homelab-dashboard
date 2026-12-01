@@ -85,7 +85,23 @@ export function parseBranches(source) {
     .filter((b) => b.startsWith("/"));
 }
 
-export function buildLayout({ blocks, mounts, usage = usageOf }) {
+// /proc/swaps is not namespaced, so it lists the host's swap partitions even in a container.
+export function parseSwaps(text) {
+  const out = new Map();
+  for (const line of String(text).split("\n").slice(1)) {
+    const [file, , size, used] = line.trim().split(/\s+/);
+    if (!file?.startsWith("/dev/") || !(Number(size) > 0)) continue;
+    const total = Number(size) * 1024;
+    const usedBytes = Number(used) * 1024;
+    out.set(path.basename(file), { totalBytes: total, usedBytes, freeBytes: total - usedBytes, percent: Math.round((usedBytes / total) * 100) });
+  }
+  return out;
+}
+
+// An extended-partition container (a 1 KB stub that only holds logical partitions) is not a place data lives.
+const isContainerStub = (b) => b.sizeBytes <= 4 * 1024 * 1024;
+
+export function buildLayout({ blocks, mounts, usage = usageOf, swaps = new Map() }) {
   // Several bind mounts can point at the same partition; keep them all, shortest path first.
   const byDev = new Map();
   for (const m of mounts) {
@@ -96,6 +112,8 @@ export function buildLayout({ blocks, mounts, usage = usageOf }) {
   const describe = (b) => {
     const list = (byDev.get(b.majmin) || []).slice().sort((a, c) => a.mountpoint.length - c.mountpoint.length);
     const first = list[0];
+    const swap = swaps.get(b.name);
+    if (swap && !first) return { name: b.name, sizeBytes: b.sizeBytes, fsType: "swap", mounts: [], usage: swap };
     return {
       name: b.name,
       sizeBytes: b.sizeBytes,
@@ -117,7 +135,8 @@ export function buildLayout({ blocks, mounts, usage = usageOf }) {
     .map((pl) => pl.path);
 
   const drives = blocks.map((d) => {
-    const parts = d.partitions.length ? d.partitions.map(describe) : [describe(d)]; // whole-disk filesystem
+    const real = d.partitions.filter((p) => !isContainerStub(p) || (byDev.get(p.majmin) || []).length);
+    const parts = d.partitions.length ? real.map(describe) : [describe(d)]; // whole-disk filesystem
     for (const p of parts) p.pools = poolOf(p.mounts);
     return { name: d.name, model: d.model, kind: d.kind, sizeBytes: d.sizeBytes, removable: d.removable, partitions: parts };
   });
@@ -131,7 +150,7 @@ const smartFor = (name, smart) => smart.disks?.find((s) => {
 
 export async function getStorageOverview({ force = false } = {}) {
   const mounts = parseMountinfo(read("/proc/self/mountinfo") || "");
-  const layout = buildLayout({ blocks: listBlockDevices(), mounts });
+  const layout = buildLayout({ blocks: listBlockDevices(), mounts, swaps: parseSwaps(read("/proc/swaps") || "") });
   const smart = await getDiskHealth(force);
   for (const d of layout.drives) d.smart = smartFor(d.name, smart) || null;
   return { ...layout, smartAvailable: smart.available, smartReason: smart.available ? null : smart.reason };

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseMountinfo, parseBranches, buildLayout } from "../helpers/diskLayout.js";
+import { parseMountinfo, parseBranches, parseSwaps, buildLayout } from "../helpers/diskLayout.js";
 import { poolCommands, driveCommands } from "../../src/lib/poolCommands.js";
 
 const MOUNTINFO = [
@@ -63,4 +63,18 @@ test("drive commands pick the right partition name and refuse odd input", () => 
   assert.ok(driveCommands({ device: "/dev/sdb; id", label: "x", mountPath: "/mnt/x" }).error);
   assert.ok(driveCommands({ device: "/dev/sdb", label: "x", mountPath: "/mnt/x y" }).error);
   assert.match(driveCommands({ device: "/dev/sdb", label: "x", mountPath: "/mnt/x" }).warning, /erases everything/);
+});
+
+test("swap shows its usage and an extended-partition stub is hidden", () => {
+  const blocks = [{ name: "sdb", model: "x", kind: "SSD", sizeBytes: 1e12, removable: false, partitions: [
+    { name: "sdb1", majmin: "8:17", sizeBytes: 9e11 },
+    { name: "sdb2", majmin: "8:18", sizeBytes: 1024 },
+    { name: "sdb5", majmin: "8:21", sizeBytes: 8e9 },
+  ] }];
+  const swaps = parseSwaps("Filename\tType\tSize\tUsed\tPriority\n/dev/sdb5 partition 7812092 781209 -2\n");
+  const out = buildLayout({ blocks, mounts: [], usage: () => null, swaps });
+  const parts = out.drives[0].partitions;
+  assert.deepEqual(parts.map((p) => p.name), ["sdb1", "sdb5"]);
+  assert.equal(parts[1].fsType, "swap");
+  assert.equal(parts[1].usage.percent, 10);
 });
