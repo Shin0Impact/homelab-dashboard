@@ -11,7 +11,7 @@
 #   curl -fsSL <url> | sudo RECONFIGURE=1 bash
 #
 # That detects your disks and drives again, writes a fresh compose file (keeping
-# the old one as compose.yaml.bak and your JWT secret and GitHub token) and restarts.
+# the old one as compose.yaml.bak and your GitHub token and JWT secret, if set) and restarts.
 #
 # Options (environment): BRANCH (default revamp), PORT (default 3333), RECONFIGURE=1,
 # DRY_RUN=1 prints the compose file it would write and changes nothing.
@@ -36,14 +36,16 @@ fail() { printf '\033[0;31mError: %s\033[0m\n' "$*" >&2; exit 1; }
 # The compose file. MODE is "image" (download) or "build" (from GitHub).
 compose_file() {
   local mode="$1" ts="" dev="" caps="" roots="/opt/appdata=App data" vols="" m n d
-  local tz jwt
+  local tz jwt=""
+  [ -n "${KEEP_JWT:-}" ] && jwt=$'      - JWT_SECRET='"${KEEP_JWT}"$'\n'
   tz="$(cat /etc/timezone 2>/dev/null || timedatectl show -p Timezone --value 2>/dev/null || echo UTC)"
-  jwt="${KEEP_JWT:-$(openssl rand -hex 32 2>/dev/null || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
   # Disk health: pass every physical disk through and allow raw SMART commands.
   while read -r n; do
     dev="${dev}      - /dev/${n}:/dev/${n}"$'\n'
   done < <(lsblk -dn -o NAME,TYPE 2>/dev/null | awk '$2=="disk"{print $1}' | grep -Ev '^(loop|ram|zd|sr)')
-  [ -n "$dev" ] && dev=$'    devices:\n'"$dev" && caps=$'      - SYS_RAWIO\n      - SYS_ADMIN\n'
+  [ -n "$dev" ] && dev=$'    devices:\n'"$dev" && caps=$'      - SYS_RAWIO\n'
+  # NVMe SMART needs the broader SYS_ADMIN capability; SATA disks do not.
+  case "$dev" in *nvme*) caps="${caps}"$'      - SYS_ADMIN\n' ;; esac
   # Extra drives mounted under /mnt or /media show up as tabs in Files.
   while read -r m; do
     [ -n "$m" ] || continue
@@ -86,8 +88,7 @@ ${caps}${dev}    environment:
       - STACKS_DIR=/opt/stacks
       - SELF_STACK=homelab-dashboard
       - TZ=${tz}
-      # Keeps sign-ins valid even if the data folder is ever lost.
-      - JWT_SECRET=${jwt}
+${jwt}\
       # Optional: a GitHub token (no scopes needed) lifts the update-check limit.
       - GITHUB_TOKEN=${KEEP_TOKEN:-${GITHUB_TOKEN:-}}
       # Optional: sign in to SSH with a key kept on the server. Leave this off to

@@ -9,6 +9,18 @@ import { getFeatures } from "../helpers/storage.js";
 
 const router = express.Router();
 
+// The System drive can be browsed by default. Changing it is a separate switch in
+// Settings, off until an admin turns it on.
+const READ_ONLY_POSTS = new Set(["/files/download-ticket", "/files/zip-ticket", "/files/media-ticket"]);
+router.use("/files", (req, res, next) => {
+  if (req.method === "GET" || READ_ONLY_POSTS.has(req.path === "/" ? "" : "/files" + req.path)) return next();
+  const idx = Number((req.body && req.body.root) ?? req.query.root);
+  if (ROOTS[idx]?.system && !getFeatures().hostfsWrite) {
+    return res.status(403).json({ message: "The System drive is read-only. Turn on changes in Settings, Features." });
+  }
+  next();
+});
+
 // FILE_ROOTS="/opt/appdata=App data". Only these trees
 // are reachable; every path is resolved and checked against its root.
 const ROOTS = (process.env.FILE_ROOTS || "/opt/appdata=App data")

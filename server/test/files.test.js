@@ -74,3 +74,20 @@ test("trash can be inspected and emptied, and only the trash is touched", async 
   assert.equal((await post("/files/empty-trash", { root: 0 })).status, 200);
   assert.equal((await post("/files/empty-trash", { root: 9 })).status, 400);
 });
+
+test("System drive is read-only until the Settings switch is on", async () => {
+  const sys = await boot({ HOSTFS_PATH: path.join(tmp, "root") });
+  try {
+    const roots = await (await sys.call("/files/roots")).json();
+    const i = roots.findIndex((r) => r.system);
+    assert.ok(i >= 0);
+    assert.equal((await sys.call(`/files/list?root=${i}&path=/`)).status, 200);
+    assert.equal((await sys.post("/files/mkdir", { root: i, path: "/", name: "nope" })).status, 403);
+    assert.equal((await sys.put("/settings", { features: { hostfsWrite: true } })).status, 200);
+    assert.equal((await sys.post("/files/mkdir", { root: i, path: "/", name: "ok" })).status, 201);
+    assert.equal((await sys.put("/settings", { features: { hostfs: false } })).status, 200);
+    assert.equal((await sys.call(`/files/list?root=${i}&path=/`)).status, 403);
+  } finally {
+    sys.stop();
+  }
+});
