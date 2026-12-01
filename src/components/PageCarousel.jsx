@@ -24,7 +24,7 @@ export function PageCarousel({ page, pages, render, onNavigate }) {
             data-swipe-surface={current ? "" : undefined}
             inert={!current}
             aria-hidden={!current}
-            className="h-full w-full shrink-0 basis-full snap-center snap-always overflow-y-auto pb-24 [scrollbar-gutter:stable]"
+            className="h-full w-full shrink-0 basis-full snap-center overflow-y-auto pb-24 [scrollbar-gutter:stable]"
           >
             <PreviewContext.Provider value={current ? null : { tab: null }}>
               {mounted.has(p) ? render(p, { preview: !current }) : null}

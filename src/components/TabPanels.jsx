@@ -25,7 +25,7 @@ function Row({ keys, value, onChange, render }) {
       {keys.map((k) => {
         const current = k === value
         return (
-          <div key={k} inert={!current} aria-hidden={!current} className={`w-full shrink-0 basis-full snap-center snap-always ${current ? "" : "max-h-[70vh] overflow-hidden"}`}>
+          <div key={k} inert={!current} aria-hidden={!current} className={`w-full shrink-0 basis-full snap-center ${current ? "" : "max-h-[70vh] overflow-hidden"}`}>
             <PreviewContext.Provider value={current ? null : { tab: k }}>
               {mounted.has(k) ? render(k) : null}
             </PreviewContext.Provider>
