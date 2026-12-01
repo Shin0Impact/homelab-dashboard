@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { useSelector } from "react-redux"
-import { Terminal as TermIcon, Plus, Trash2, Server, Unplug, Pencil, Check, Copy, X } from "lucide-react"
+import { Terminal as TermIcon, Plus, Trash2, Server, Unplug, Pencil, Check, Copy } from "lucide-react"
 import { Terminal } from "@xterm/xterm"
 import { FitAddon } from "@xterm/addon-fit"
 import "@xterm/xterm/css/xterm.css"
@@ -14,21 +14,6 @@ const KEYS = [
   ["Esc", "\x1b"], ["Tab", "\t"], ["↑", "\x1b[A"], ["↓", "\x1b[B"], ["←", "\x1b[D"], ["→", "\x1b[C"], ["|", "|"], ["~", "~"], ["/", "/"], ["-", "-"],
 ]
 const BLANK = { name: "", host: "127.0.0.1", port: "22", username: "", authType: "password", password: "", privateKey: "", passphrase: "", save: true }
-
-// Everything in the terminal as plain text, scrollback included. Wrapped lines are joined.
-function bufferText(term) {
-  const buf = term.buffer.active
-  const out = []
-  for (let i = 0; i < buf.length; i++) {
-    const line = buf.getLine(i)
-    if (!line) continue
-    const text = line.translateToString(true)
-    if (line.isWrapped && out.length) out[out.length - 1] += text
-    else out.push(text)
-  }
-  while (out.length && !out[out.length - 1].trim()) out.pop()
-  return out.join("\n")
-}
 
 async function copyToClipboard(text) {
   try {
@@ -45,6 +30,71 @@ async function copyToClipboard(text) {
     ta.remove()
     return ok
   }
+}
+
+// xterm.js has no touch selection. Hold a finger on a word to select it, drag to extend.
+// The grid position of a touch comes from the size of the screen area divided by the cell count.
+function enableTouchSelect(term) {
+  const el = term.element
+  const screen = el.querySelector(".xterm-screen")
+  let timer = null
+  let start = null
+  let range = null
+  let active = false
+  const at = (t) => {
+    const r = screen.getBoundingClientRect()
+    const col = Math.min(Math.max(Math.floor((t.clientX - r.left) / (r.width / term.cols)), 0), term.cols - 1)
+    const row = Math.min(Math.max(Math.floor((t.clientY - r.top) / (r.height / term.rows)), 0), term.rows - 1)
+    return { col, row: row + term.buffer.active.viewportY }
+  }
+  const index = (p) => p.row * term.cols + p.col
+  const show = (from, to) => term.select(from % term.cols, Math.floor(from / term.cols), to - from + 1)
+  const wordAt = (p) => {
+    const text = term.buffer.active.getLine(p.row)?.translateToString(false) || ""
+    if (!text[p.col] || /\s/.test(text[p.col])) return [index(p), index(p)]
+    let a = p.col
+    let b = p.col
+    while (a > 0 && /\S/.test(text[a - 1])) a--
+    while (b < text.length - 1 && /\S/.test(text[b + 1])) b++
+    const base = p.row * term.cols
+    return [base + a, base + b]
+  }
+  const onStart = (e) => {
+    if (e.touches.length !== 1) return
+    start = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      active = true
+      range = wordAt(at(e.touches[0]))
+      show(range[0], range[1])
+      navigator.vibrate?.(15)
+    }, 450)
+  }
+  const onMove = (e) => {
+    const t = e.touches[0]
+    if (!active) {
+      if (start && Math.hypot(t.clientX - start.x, t.clientY - start.y) > 10) clearTimeout(timer)
+      return
+    }
+    e.preventDefault()
+    const i = index(at(t))
+    show(Math.min(range[0], i), Math.max(range[1], i))
+  }
+  const onEnd = (e) => {
+    clearTimeout(timer)
+    if (active) {
+      active = false
+      e.preventDefault()
+    } else if (term.hasSelection() && start) {
+      term.clearSelection()
+    }
+    start = null
+  }
+  el.addEventListener("touchstart", onStart, { passive: true })
+  el.addEventListener("touchmove", onMove, { passive: false })
+  el.addEventListener("touchend", onEnd, { passive: false })
+  el.addEventListener("touchcancel", onEnd, { passive: false })
+  el.addEventListener("contextmenu", (e) => e.preventDefault())
 }
 
 // On a phone the on-screen keyboard covers the bottom of the page. This follows the
@@ -67,10 +117,9 @@ function useVisibleArea() {
 function Session({ target, onExit }) {
   const area = useVisibleArea()
   const toast = useToast()
-  const hostRef = useRef(null)
   const termRef = useRef(null)
-  const copyRef = useRef(null)
-  const [copyText, setCopyText] = useState(null)
+  const [hasSel, setHasSel] = useState(false)
+  const hostRef = useRef(null)
   const sendRef = useRef(() => {})
   const ctrlRef = useRef(false)
   const [state, setState] = useState("connecting")
@@ -101,13 +150,15 @@ function Session({ target, onExit }) {
     const term = new Terminal({
       cursorBlink: true, fontSize: 13,
       fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-      theme: { background: "#09090b" },
+      theme: { background: "#09090b", selectionBackground: "rgba(99, 102, 241, 0.55)" },
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.open(hostRef.current)
     fit.fit()
     termRef.current = term
+    enableTouchSelect(term)
+    term.onSelectionChange(() => setHasSel(term.hasSelection()))
 
     ;(async () => {
       try {
@@ -159,20 +210,15 @@ function Session({ target, onExit }) {
     }
   }, [target])
 
-  const openCopy = async () => {
+  const copySelection = async () => {
     const term = termRef.current
-    if (!term) return
-    if (term.hasSelection()) {
-      const ok = await copyToClipboard(term.getSelection())
-      if (ok) toast.success("Copied the selection")
-      else toast.error("Could not copy")
-      return
-    }
-    setCopyText(bufferText(term))
+    if (!term?.hasSelection()) return
+    const ok = await copyToClipboard(term.getSelection())
+    if (ok) {
+      toast.success("Copied")
+      term.clearSelection()
+    } else toast.error("Could not copy")
   }
-  useEffect(() => {
-    if (copyText !== null && copyRef.current) copyRef.current.scrollTop = copyRef.current.scrollHeight
-  }, [copyText])
 
   const live = state === "ready"
   return (
@@ -186,10 +232,12 @@ function Session({ target, onExit }) {
         <span className={`text-xs ${live ? "text-chart-2" : state === "connecting" ? "text-muted-foreground" : "text-destructive"}`}>
           {live ? "Connected" : state === "connecting" ? "Connecting…" : state === "closed" ? "Disconnected" : "Not connected"}
         </span>
-        <button onClick={openCopy} className="ml-auto flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
-          <Copy className="h-3.5 w-3.5" /> Copy text
-        </button>
-        <button onClick={onExit} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
+        {hasSel && (
+          <button onMouseDown={keepFocus} onClick={copySelection} className="ml-auto flex items-center gap-1.5 rounded-lg border border-primary bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary">
+            <Copy className="h-3.5 w-3.5" /> Copy selection
+          </button>
+        )}
+        <button onClick={onExit} className={`${hasSel ? "" : "ml-auto "}flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground`}>
           <Unplug className="h-3.5 w-3.5" /> {live || state === "connecting" ? "Disconnect" : "Back"}
         </button>
       </div>
@@ -205,18 +253,6 @@ function Session({ target, onExit }) {
             </button>
           )}
         </p>
-      )}
-      {copyText !== null && (
-        <div className="fixed inset-0 z-[70] flex flex-col gap-2 bg-background p-3">
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-medium">Select the text you want, then copy</p>
-            <button onClick={async () => { if (await copyToClipboard(copyText)) toast.success("Copied everything"); else toast.error("Could not copy") }} className="ml-auto flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium">
-              <Copy className="h-3.5 w-3.5" /> Copy all
-            </button>
-            <button onClick={() => setCopyText(null)} aria-label="Close" className="rounded-lg border border-border p-1.5"><X className="h-4 w-4" /></button>
-          </div>
-          <pre ref={copyRef} className="min-h-0 flex-1 select-text overflow-auto whitespace-pre-wrap break-all rounded-xl bg-[#09090b] p-3 font-mono text-xs [-webkit-user-select:text]">{copyText || "(nothing on the screen yet)"}</pre>
-        </div>
       )}
       <div ref={hostRef} className={`overflow-hidden rounded-xl bg-[#09090b] p-2 ${area ? "min-h-0 flex-1" : "h-[60dvh] min-h-[320px] md:h-[68vh]"}`} />
       <div onMouseDown={keepFocus} className="flex shrink-0 gap-1.5 overflow-x-auto pb-1 md:hidden" aria-label="Extra keys">
