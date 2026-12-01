@@ -1,8 +1,10 @@
 import { useSelector } from "react-redux"
 import React, { useEffect, useState, useCallback } from "react"
-import { RefreshCw, Smartphone, Monitor, Server, Globe } from "lucide-react"
+import { RefreshCw, Smartphone, Monitor, Server, Globe, Copy } from "lucide-react"
 import { authFetch } from "../lib/api"
 import { StatusDot } from "./UIHelpers"
+import { copyText } from "./ContextMenu"
+import { useToast } from "./Toast"
 import { LanTab } from "./network/LanTab"
 import { Tabs } from "./Tabs"
 import { TabPanels } from "./TabPanels"
@@ -14,6 +16,54 @@ const ago = (t) => {
   if (m < 60) return `${Math.max(1, m)} min ago`
   if (m < 2880) return `${Math.round(m / 60)} h ago`
   return `${Math.round(m / 1440)} days ago`
+}
+
+const INSTALL = "curl -fsSL https://tailscale.com/install.sh | sh"
+const REINSTALL = "curl -fsSL https://raw.githubusercontent.com/Shin0Impact/homelab-dashboard/revamp/install.sh | sudo RECONFIGURE=1 bash"
+
+function Cmd({ text }) {
+  const toast = useToast()
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2">
+      <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs">{text}</code>
+      <button onClick={() => copyText(text).then(() => toast.success("Copied"))} aria-label="Copy command" className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:text-foreground"><Copy className="h-3.5 w-3.5" /></button>
+    </div>
+  )
+}
+
+// Shown when the dashboard cannot see Tailscale: not installed, not mounted, or not signed in.
+function TailscaleSetup({ state, onCheck, busy }) {
+  const installed = state !== "Unavailable"
+  return (
+    <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <div>
+        <h3 className="font-semibold">{installed ? "Sign this server in to Tailscale" : "Reach this server from anywhere"}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Tailscale gives your devices a private network, so you can open the dashboard from your phone away from home without opening any port on your router.
+        </p>
+      </div>
+      <ol className="space-y-3 text-sm">
+        {!installed && (
+          <li className="space-y-1.5">
+            <p>1. On the server, install Tailscale.</p>
+            <Cmd text={INSTALL} />
+          </li>
+        )}
+        <li className="space-y-1.5">
+          <p>{installed ? "1" : "2"}. Sign in. It prints a link to open in your browser.</p>
+          <Cmd text="sudo tailscale up" />
+        </li>
+        <li className="space-y-1.5">
+          <p>{installed ? "2" : "3"}. {installed ? "If this page still says unavailable, run" : "Run"} the installer again so the dashboard can read Tailscale.</p>
+          <Cmd text={REINSTALL} />
+        </li>
+        <li>{installed ? "3" : "4"}. Install Tailscale on your phone and PC and sign in with the same account.</li>
+      </ol>
+      <button onClick={onCheck} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-secondary disabled:opacity-50">
+        <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /> Check again
+      </button>
+    </section>
+  )
 }
 
 function TailscaleTab() {
@@ -36,6 +86,7 @@ function TailscaleTab() {
   }, [load])
 
   if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>
+  if (!data.connected && data.devices.length === 0) return <TailscaleSetup state={data.state} onCheck={load} busy={busy} />
   const online = data.devices.filter((d) => d.online).length
   const stale = data.devices.filter((d) => d.stale)
 
