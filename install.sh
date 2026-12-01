@@ -47,9 +47,10 @@ compose_file() {
   [ -n "${KEEP_JWT:-}" ] && jwt=$'      - JWT_SECRET='"${KEEP_JWT}"$'\n'
   tz="$(cat /etc/timezone 2>/dev/null || timedatectl show -p Timezone --value 2>/dev/null || echo UTC)"
   # Disk health: pass every physical disk through and allow raw SMART commands.
+  # NVMe drives are passed as the controller (nvme0), which is what smartctl needs.
   while read -r n; do
     dev="${dev}      - /dev/${n}:/dev/${n}"$'\n'
-  done < <(lsblk -dn -o NAME,TYPE 2>/dev/null | awk '$2=="disk"{print $1}' | grep -Ev '^(loop|ram|zd|sr)')
+  done < <(lsblk -dn -o NAME,TYPE 2>/dev/null | awk '$2=="disk"{print $1}' | grep -Ev '^(loop|ram|zd|sr)' | sed -E 's/^(nvme[0-9]+)n[0-9]+$/\1/' | sort -u)
   [ -n "$dev" ] && dev=$'    devices:\n'"$dev" && caps=$'      - SYS_RAWIO\n'
   # NVMe SMART needs the broader SYS_ADMIN capability; SATA disks do not.
   case "$dev" in *nvme*) caps="${caps}"$'      - SYS_ADMIN\n' ;; esac

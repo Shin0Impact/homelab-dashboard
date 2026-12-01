@@ -8,7 +8,11 @@ const router = express.Router();
 // No auth here: the login screen needs the theme and categories before anyone
 // has logged in, and nothing in them is sensitive.
 router.get("/", (req, res) => {
-  res.json({ ...getSettings(), features: { ...getFeatures(), hostfsMount: hostfsMount() } });
+  res.json({ ...getSettings(), features: getFeatures() });
+});
+
+router.get("/system", authenticateToken, requireAdmin, (req, res) => {
+  res.json({ hostfsMount: hostfsMount() });
 });
 
 router.get("/github-token", authenticateToken, requireAdmin, (req, res) => {

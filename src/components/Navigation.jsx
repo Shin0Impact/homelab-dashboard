@@ -26,7 +26,7 @@ export const NAV = [
 // The pages this server has switched on (SSH is opt-in in Settings).
 export function useNav() {
   const ssh = useSelector((s) => s.settings.features?.ssh === true)
-  return NAV.filter((n) => n.key !== "ssh" || ssh)
+  return useMemo(() => NAV.filter((n) => n.key !== "ssh" || ssh), [ssh])
 }
 
 const PRIMARY = ["dashboard", "stacks", "apps", "files"]

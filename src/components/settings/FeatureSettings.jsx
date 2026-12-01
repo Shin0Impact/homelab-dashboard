@@ -4,6 +4,7 @@ import { SlidersHorizontal } from "lucide-react"
 import { Section } from "./Section"
 import { authFetch } from "../../lib/api"
 import { setSettings } from "../../store/settingsSlice"
+import { useSystemInfo } from "../../lib/useSystemInfo"
 
 const FEATURES = [
   { key: "hostfs", label: "System drive in Files", hint: "Lets admins browse the whole server from the Files page." },
@@ -15,6 +16,7 @@ const FEATURES = [
 export function FeatureSettings({ isAdmin }) {
   const dispatch = useDispatch()
   const features = useSelector((s) => s.settings.features) || {}
+  const { hostfsMount } = useSystemInfo(isAdmin)
 
   const toggle = async (key) => {
     const next = { ...features, [key]: features[key] !== true }
@@ -35,7 +37,7 @@ export function FeatureSettings({ isAdmin }) {
       <ul className="space-y-3">
         {FEATURES.map((f) => {
           const on = features[f.key] === true
-          const mount = features.hostfsMount
+          const mount = hostfsMount
           const hint = f.key === "hostfsWrite" && mount === "ro" ? "The server drive is mounted read-only. Reinstall with HOSTFS_WRITE=1 to allow changes." : (f.key === "hostfs" || f.key === "hostfsWrite") && mount === null ? "The compose file does not share the server drive." : f.hint
           const blocked = (f.key === "hostfs" && mount === null) || (f.key === "hostfsWrite" && mount !== "rw")
           return (

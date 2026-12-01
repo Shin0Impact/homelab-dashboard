@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
+import { useSelector } from "react-redux"
 import { Terminal as TermIcon, Plus, Trash2, Server, Unplug, Pencil, Check } from "lucide-react"
 import { Terminal } from "@xterm/xterm"
 import { FitAddon } from "@xterm/addon-fit"
@@ -144,6 +145,7 @@ function Session({ target, onExit }) {
 
 export default function Ssh({ isAdmin }) {
   const toast = useToast()
+  const sshOn = useSelector((st) => st.settings.features?.ssh === true)
   const [hosts, setHosts] = useState([])
   const [form, setForm] = useState(BLANK)
   const [keyConfig, setKeyConfig] = useState({ serverKey: false, source: null, publicKey: "" })
@@ -176,6 +178,7 @@ export default function Ssh({ isAdmin }) {
   }
 
   if (!isAdmin) return <p className="p-8 text-sm text-muted-foreground">Only admins can open a terminal on the server.</p>
+  if (!sshOn) return <p className="p-8 text-sm text-muted-foreground">The SSH terminal is turned off. An admin can turn it on in Settings, Features.</p>
   if (DEMO_MODE) return <p className="p-8 text-sm text-muted-foreground">SSH is not available in the demo. On a real install, this page opens a terminal on your server.</p>
 
   const close = () => { setMode(null); setEditIndex(-1); setForm(BLANK) }

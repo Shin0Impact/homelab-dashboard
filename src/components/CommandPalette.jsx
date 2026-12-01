@@ -40,7 +40,7 @@ export function CommandPalette({ open, onClose, services, isAdmin, onNavigate })
       }
     }
     return list
-  }, [services, isAdmin, onNavigate, toast])
+  }, [services, isAdmin, onNavigate, toast, nav])
 
   const results = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean)

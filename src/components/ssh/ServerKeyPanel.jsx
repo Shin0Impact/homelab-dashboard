@@ -5,6 +5,7 @@ import { authFetch } from "../../lib/api"
 import { copyText } from "../../lib/clipboard"
 import { glass } from "../UIHelpers"
 import { toolBtn } from "../Toolbar"
+import { useSystemInfo } from "../../lib/useSystemInfo"
 
 const json = (body) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
 const field = "mt-1 block w-full rounded-xl border border-border bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary/40"
@@ -17,7 +18,8 @@ export function ServerKeyPanel({ config, onChange, toast }) {
   const [done, setDone] = useState(false)
   const [local, setLocal] = useState("")
   const features = useSelector((st) => st.settings.features) || {}
-  const canLocal = features.hostfs === true && features.hostfsWrite === true && features.hostfsMount === "rw"
+  const { hostfsMount } = useSystemInfo(true)
+  const canLocal = features.hostfs === true && features.hostfsWrite === true && hostfsMount === "rw"
 
   const call = async (fn, ok) => {
     setBusy(true)

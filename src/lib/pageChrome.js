@@ -29,7 +29,7 @@ export function usePageCount(n) {
     if (preview) return
     set({ count: n ?? null })
     return () => set({ count: null })
-  }, [n])
+  }, [n, preview])
 }
 
 // actions: [{ label, icon, onClick }]. Re-registered when the labels change.
@@ -43,5 +43,5 @@ export function usePageActions(actions) {
     set({ actions: ref.current.map((a, i) => ({ label: a.label, icon: a.icon, go: () => ref.current[i]?.onClick?.() })) })
     runPending()
     return () => set({ actions: [] })
-  }, [key])
+  }, [key, preview])
 }
