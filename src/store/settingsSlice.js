@@ -23,7 +23,7 @@ const loadInitialSettings = () => {
       accent: savedAccent || DEFAULT_ACCENT,
       refresh: Number(localStorage.getItem("homelab_refresh")) || 10,
       customServices: savedServices ? JSON.parse(savedServices) : [],
-      features: { hostfs: true, hostfsWrite: false, ssh: true, lan: true },
+      features: { hostfs: false, hostfsWrite: false, ssh: false, lan: false },
     };
   } catch {
     return {
@@ -33,7 +33,7 @@ const loadInitialSettings = () => {
       accent: DEFAULT_ACCENT,
       refresh: 10,
       customServices: [],
-      features: { hostfs: true, hostfsWrite: false, ssh: true, lan: true },
+      features: { hostfs: false, hostfsWrite: false, ssh: false, lan: false },
     };
   }
 };

@@ -7,6 +7,7 @@ import { BackupSettings } from "./settings/BackupSettings"
 import { NotificationSettings } from "./settings/NotificationSettings"
 import { InstallSettings } from "./settings/InstallSettings"
 import { HomeNetworkSettings } from "./settings/HomeNetworkSettings"
+import { GithubTokenSettings } from "./settings/GithubTokenSettings"
 import { FeatureSettings } from "./settings/FeatureSettings"
 import { OverviewSettings } from "./settings/OverviewSettings"
 import { Maintenance, MAINTENANCE_TABS } from "./Maintenance"
@@ -49,6 +50,7 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
             <HomeNetworkSettings />
             <FeatureSettings isAdmin={isAdmin} />
             <InstallSettings />
+            <GithubTokenSettings isAdmin={isAdmin} />
             <NotificationSettings isAdmin={isAdmin} />
           </div>
           <UserSettings token={token} isAdmin={isAdmin} />

@@ -23,9 +23,9 @@ export const NAV = [
   { key: "settings", label: "Settings", icon: SettingsIcon, group: "System" },
 ]
 // Shown in the phone's bottom bar; the rest live under "More".
-// The pages this server has switched on (SSH can be turned off in Settings).
+// The pages this server has switched on (SSH is opt-in in Settings).
 export function useNav() {
-  const ssh = useSelector((s) => s.settings.features?.ssh !== false)
+  const ssh = useSelector((s) => s.settings.features?.ssh === true)
   return NAV.filter((n) => n.key !== "ssh" || ssh)
 }
 

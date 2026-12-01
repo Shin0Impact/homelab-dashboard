@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { docker } from "./dockerUtils.js";
 import { SELF_STACK, STACKS_DIR } from "../config/constants.js";
+import { getGithubToken } from "./storage.js";
 import { checkImage } from "./registry.js";
 
 // Lets the dashboard update itself. A container can't recreate itself, so it
@@ -63,7 +64,7 @@ const readFileSafe = (p) => { try { return fs.readFileSync(p, "utf-8"); } catch 
 
 // GitHub allows 60 anonymous requests an hour per address. Ask at most every 30
 // minutes, send the saved ETag so an unchanged answer (304) costs nothing, and
-// use GITHUB_TOKEN when set (5000 an hour). When limited, keep the last answer.
+// use a saved token when there is one (5000 an hour). When limited, keep the last answer.
 const COMMIT_TTL_MS = 30 * 60 * 1000;
 const commitCache = new Map();
 
@@ -75,7 +76,7 @@ export async function latestCommit(repo, fetchImpl) {
   const hit = commitCache.get(key);
   if (hit && Date.now() - hit.at < COMMIT_TTL_MS) return hit.body;
   const headers = { Accept: "application/vnd.github+json", "User-Agent": "homelab-os" };
-  const token = (process.env.GITHUB_TOKEN || "").trim();
+  const token = (getGithubToken() || process.env.GITHUB_TOKEN || "").trim();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (hit?.etag) headers["If-None-Match"] = hit.etag;
   const res = await fetchImpl(`https://api.github.com/repos/${repo.owner}/${repo.repo}/commits/${encodeURIComponent(branch)}`, { headers });
@@ -86,7 +87,7 @@ export async function latestCommit(repo, fetchImpl) {
     if (limited) {
       const reset = Number(res.headers.get("x-ratelimit-reset")) * 1000;
       const when = reset ? ` Try again after ${new Date(reset).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.` : "";
-      throw new Error(`GitHub is limiting requests from this server.${when}${token ? "" : " Setting GITHUB_TOKEN raises the limit."}`);
+      throw new Error(`GitHub is limiting requests from this server.${when}${token ? "" : " Adding a GitHub token in Settings raises the limit."}`);
     }
     throw new Error(`GitHub answered ${res.status}`);
   }

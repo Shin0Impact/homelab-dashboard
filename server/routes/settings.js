@@ -1,6 +1,6 @@
 import express from "express";
 import { authenticateToken, requireAdmin } from "./auth.js";
-import { getSettings, saveSettings, getFeatures } from "../helpers/storage.js";
+import { getSettings, saveSettings, getFeatures, getGithubToken, saveGithubToken } from "../helpers/storage.js";
 
 const router = express.Router();
 
@@ -8,6 +8,17 @@ const router = express.Router();
 // has logged in, and nothing in them is sensitive.
 router.get("/", (req, res) => {
   res.json({ ...getSettings(), features: getFeatures() });
+});
+
+router.get("/github-token", authenticateToken, requireAdmin, (req, res) => {
+  res.json({ set: !!getGithubToken() });
+});
+
+router.put("/github-token", authenticateToken, requireAdmin, (req, res) => {
+  const token = String(req.body?.token ?? "").trim();
+  if (token.length > 255 || /\s/.test(token)) return res.status(400).json({ message: "That does not look like a token." });
+  saveGithubToken(token);
+  res.json({ set: !!token });
 });
 
 // These settings are shared by every user, so only admins can change them.

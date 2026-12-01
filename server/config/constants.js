@@ -70,8 +70,9 @@ export const DEFAULT_SETTINGS = {
   refresh: 10,
 };
 
-// Features an admin can switch off in Settings. All on by default.
-export const DEFAULT_FEATURES = { hostfs: true, hostfsWrite: false, ssh: true, lan: true };
+// Optional features. The compose file provides the access; an admin opts in here.
+export const DEFAULT_FEATURES = { hostfs: false, hostfsWrite: false, ssh: false, lan: false };
+export const GITHUB_TOKEN_FILE = path.join(DATA_DIR, "github_token");
 
 export const WELL_KNOWN_PORTS = {
   "home-assistant": 8123,

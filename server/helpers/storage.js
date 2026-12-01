@@ -6,6 +6,7 @@ import {
   STACKS_DIR,
   DEFAULT_SETTINGS,
   DEFAULT_FEATURES,
+  GITHUB_TOKEN_FILE,
 } from "../config/constants.js";
 
 // Writes go to a temp file then rename over the target, so a crash or full
@@ -91,4 +92,14 @@ export const featureGate = (key) => (req, res, next) =>
 
 export function saveSettings(settingsData) {
   atomicWrite(SETTINGS_FILE, JSON.stringify(settingsData, null, 2));
+}
+
+// A GitHub token (no scopes needed) raises the update-check limit. Kept in the data folder, never sent back to the browser.
+export function getGithubToken() {
+  try { return fs.readFileSync(GITHUB_TOKEN_FILE, "utf-8").trim(); } catch { return ""; }
+}
+
+export function saveGithubToken(token) {
+  if (!token) { try { fs.rmSync(GITHUB_TOKEN_FILE); } catch { /* none saved */ } return; }
+  atomicWrite(GITHUB_TOKEN_FILE, token, 0o600);
 }

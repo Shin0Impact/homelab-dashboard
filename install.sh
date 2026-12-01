@@ -11,7 +11,7 @@
 #   curl -fsSL <url> | sudo RECONFIGURE=1 bash
 #
 # That detects your disks and drives again, writes a fresh compose file (keeping
-# the old one as compose.yaml.bak and your GitHub token and JWT secret, if set) and restarts.
+# the old one as compose.yaml.bak and your JWT secret, if set) and restarts.
 #
 # Options (environment): BRANCH (default revamp), PORT (default 3333), RECONFIGURE=1,
 # DRY_RUN=1 prints the compose file it would write and changes nothing.
@@ -89,12 +89,6 @@ ${caps}${dev}    environment:
       - SELF_STACK=homelab-dashboard
       - TZ=${tz}
 ${jwt}\
-      # Optional: a GitHub token (no scopes needed) lifts the update-check limit.
-      - GITHUB_TOKEN=${KEEP_TOKEN:-${GITHUB_TOKEN:-}}
-      # Optional: sign in to SSH with a key kept on the server. Leave this off to
-      # create one inside the app (SSH page), or mount a key and set SSH_KEY_FILE.
-      # - SSH_KEY_FILE=/run/secrets/homelab_ssh_key
-      # - SSH_KEY_PASSPHRASE=
       # More drives for the file manager: add them here as path=Label, comma separated.
       - FILE_ROOTS=${roots}
       - DISK_PATHS=/opt/stacks=System
@@ -145,12 +139,11 @@ if [ -f compose.yaml ] && [ "$RECONFIGURE" = "1" ]; then
   say "Rewriting the compose file with everything this server has."
   cp compose.yaml compose.yaml.bak
   KEEP_JWT="$(sed -n 's/^ *- JWT_SECRET=//p' compose.yaml | head -1)"
-  KEEP_TOKEN="$(sed -n 's/^ *- GITHUB_TOKEN=//p' compose.yaml | head -1)"
-  if grep -q '^ *- SSH_KEY_FILE=' compose.yaml; then
-    dim "Your old file sets SSH_KEY_FILE: copy those lines from compose.yaml.bak if you still want them."
+  if grep -qE '^ *- (SSH_KEY_FILE|GITHUB_TOKEN)=' compose.yaml; then
+    dim "Your old file set SSH_KEY_FILE or GITHUB_TOKEN. Both still work if you copy them over from compose.yaml.bak, but the app now handles them itself."
   fi
   if grep -q '^\s*build:' compose.yaml; then MODE=build; else MODE=image; fi
-  export KEEP_JWT KEEP_TOKEN
+  export KEEP_JWT
   compose_file "$MODE" > compose.yaml
   chown "$OWNER" compose.yaml 2>/dev/null || true
   if [ "$MODE" = build ]; then docker compose build --no-cache; else docker compose pull; fi

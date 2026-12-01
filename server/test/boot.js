@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-export async function boot(extraEnv = {}) {
+// Optional features are off in a fresh install; tests turn on what they exercise.
+export async function boot(extraEnv = {}, features = { hostfs: true, ssh: true, lan: true }) {
   const PORT = 39100 + Math.floor(Math.random() * 800);
   const base = `http://127.0.0.1:${PORT}/api`;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hl-"));
@@ -29,5 +30,6 @@ export async function boot(extraEnv = {}) {
   const call = (p, opts = {}) => fetch(base + p, { ...opts, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(opts.headers || {}) } });
   const post = (p, body) => call(p, { method: "POST", body: JSON.stringify(body) });
   const put = (p, body) => call(p, { method: "PUT", body: JSON.stringify(body) });
+  await put("/settings", { features });
   return { base, tmp, token, call, post, put, stop: () => { proc.kill(); fs.rmSync(tmp, { recursive: true, force: true }); } };
 }

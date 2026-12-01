@@ -88,7 +88,7 @@ const TABS = [{ key: "tailscale", label: "Tailscale" }, { key: "lan", label: "Lo
 
 export function Network() {
   const [tab, setTab] = useState("tailscale")
-  const lanOn = useSelector((s) => s.settings.features?.lan !== false)
+  const lanOn = useSelector((s) => s.settings.features?.lan === true)
   const tabs = lanOn ? TABS : TABS.slice(0, 1)
   return (
     <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">

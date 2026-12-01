@@ -17,7 +17,7 @@ export function FeatureSettings({ isAdmin }) {
   const features = useSelector((s) => s.settings.features) || {}
 
   const toggle = async (key) => {
-    const next = { ...features, [key]: key === "hostfsWrite" ? features.hostfsWrite !== true : features[key] === false }
+    const next = { ...features, [key]: features[key] !== true }
     dispatch(setSettings({ features: next }))
     try {
       await authFetch("/api/settings", {
@@ -31,10 +31,10 @@ export function FeatureSettings({ isAdmin }) {
   }
 
   return (
-    <Section title="Features" icon={SlidersHorizontal} description={isAdmin ? "Turn off anything you do not use. It is hidden and blocked for everyone." : "Set by an admin."}>
+    <Section title="Features" icon={SlidersHorizontal} description={isAdmin ? "Off until you turn it on. What is off is hidden and blocked for everyone." : "Set by an admin."}>
       <ul className="space-y-3">
         {FEATURES.map((f) => {
-          const on = f.key === "hostfsWrite" ? features.hostfsWrite === true : features[f.key] !== false
+          const on = features[f.key] === true
           return (
             <li key={f.key} className="flex items-center justify-between gap-4">
               <div className="min-w-0">
@@ -46,7 +46,7 @@ export function FeatureSettings({ isAdmin }) {
                 role="switch"
                 aria-checked={on}
                 aria-label={f.label}
-                disabled={!isAdmin || (f.needs && features[f.needs] === false)}
+                disabled={!isAdmin || (f.needs && features[f.needs] !== true)}
                 onClick={() => toggle(f.key)}
                 className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-50 ${on ? "border-primary bg-primary" : "border-border bg-secondary"}`}
               >

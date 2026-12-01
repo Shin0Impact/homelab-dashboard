@@ -20,3 +20,19 @@ test("rejects an accent that is not a plain id", async () => {
   const s = await (await fetch(S.base + "/settings")).json();
   assert.equal(s.accent, "violet");
 });
+
+test("optional features start off and the GitHub token is write-only", async () => {
+  const fresh = await boot({}, {});
+  try {
+    const s = await (await fetch(fresh.base + "/settings")).json();
+    assert.deepEqual(s.features, { hostfs: false, hostfsWrite: false, ssh: false, lan: false });
+    assert.equal((await fresh.call("/network/lan")).status, 403);
+    assert.equal((await fresh.put("/settings/github-token", { token: "ghp_abc123" })).status, 200);
+    const got = await (await fresh.call("/settings/github-token")).json();
+    assert.deepEqual(got, { set: true });
+    assert.equal((await fresh.put("/settings/github-token", { token: "has space" })).status, 400);
+    assert.deepEqual(await (await fresh.put("/settings/github-token", { token: "" })).json(), { set: false });
+  } finally {
+    fresh.stop();
+  }
+});
