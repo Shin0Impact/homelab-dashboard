@@ -84,6 +84,13 @@ export function describe(method, url, status, body = {}) {
   if (method === "PUT" && u === "/api/backups/config") return { text: "Changed backup settings" };
   if (method === "POST" && u === "/api/updates/apply") return { text: `Ran updates${Array.isArray(body.stacks) && body.stacks.length ? ` for ${body.stacks.length} stack(s)` : ""}${body.self ? " and updated this app" : ""}` };
   if (method === "POST" && (r = m(/^\/api\/containers\/([^/]+)\/terminal-ticket$/))) return { text: "Opened a shell in a container", container: r[1] };
+  if (method === "POST" && u === "/api/docker/images/prune") return { text: body.all === true ? "Pruned all unused images" : "Pruned untagged images" };
+  if (method === "POST" && u === "/api/docker/networks/prune") return { text: "Pruned unused networks" };
+  if (method === "POST" && u === "/api/docker/volumes/remove-unused") return { text: `Removed unused volumes (${Array.isArray(body.names) ? body.names.length : 0} requested)` };
+  if (method === "DELETE" && (r = m(/^\/api\/docker\/(images|volumes|networks)\/([^/]+)$/))) {
+    const kind = { images: "image", volumes: "volume", networks: "network" }[r[1]];
+    return { text: `Removed ${kind}: ${r[1] === "images" ? shortId(dec(r[2]).replace("sha256:", "")) : dec(r[2])}`, target: dec(r[2]) };
+  }
   if (method === "POST" && (r = m(/^\/api\/containers\/([^/]+)\/(start|stop|restart)$/))) return { text: `Container ${r[2]}`, container: r[1] };
 
   if (method === "POST" && (r = m(/^\/api\/files\/(mkdir|rename|delete|move|copy)$/))) {

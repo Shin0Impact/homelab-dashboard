@@ -59,3 +59,11 @@ test("prune images asks for dangling only unless told otherwise", async () => {
   await pruneImages(true, d);
   assert.deepEqual(seen, [{ true: true }, { false: true }]);
 });
+
+import { describe as describeAudit } from "../helpers/audit.js";
+
+test("docker removals show up in the activity log", () => {
+  assert.equal(describeAudit("DELETE", "/api/docker/volumes/db", 200).text, "Removed volume: db");
+  assert.equal(describeAudit("POST", "/api/docker/images/prune", 200, { all: true }).text, "Pruned all unused images");
+  assert.equal(describeAudit("POST", "/api/docker/networks/prune", 500), null);
+});
