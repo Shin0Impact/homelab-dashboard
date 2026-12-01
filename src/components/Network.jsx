@@ -5,6 +5,7 @@ import { authFetch } from "../lib/api"
 import { StatusDot } from "./UIHelpers"
 import { LanTab } from "./network/LanTab"
 import { Tabs } from "./Tabs"
+import { TabPanels } from "./TabPanels"
 
 const OS_ICON = { android: Smartphone, ios: Smartphone, windows: Monitor, macos: Monitor, linux: Server }
 const ago = (t) => {
@@ -92,8 +93,8 @@ export function Network() {
   const tabs = lanOn ? TABS : TABS.slice(0, 1)
   return (
     <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">
-      {lanOn && <Tabs tabs={tabs} value={tab} onChange={setTab} peek />}
-      {tab === "tailscale" || !lanOn ? <TailscaleTab /> : <LanTab />}
+      {lanOn && <Tabs tabs={tabs} value={tab} onChange={setTab} />}
+      <TabPanels keys={tabs.map((t) => t.key)} value={lanOn ? tab : "tailscale"} onChange={setTab} render={(k) => (k === "lan" ? <LanTab /> : <TailscaleTab />)} />
     </div>
   )
 }

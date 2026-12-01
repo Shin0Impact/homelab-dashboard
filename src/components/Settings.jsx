@@ -13,6 +13,7 @@ import { OverviewSettings } from "./settings/OverviewSettings"
 import { Maintenance, MAINTENANCE_TABS } from "./Maintenance"
 import { authFetch, getToken } from "../lib/api"
 import { Tabs } from "./Tabs"
+import { TabPanels } from "./TabPanels"
 
 const TABS = [{ key: "general", label: "General" }, { key: "overview", label: "Overview" }, ...MAINTENANCE_TABS]
 
@@ -38,29 +39,30 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
     }).catch((e) => console.error("Failed to sync settings to server", e))
   }, [categories, refresh, token, isAdmin])
 
+  const renderTab = (k) => k === "general" ? (
+    <div className="space-y-5">
+      <div className="gap-5 lg:columns-2 [&>*]:mb-5 [&>*]:break-inside-avoid">
+        <AppearanceSettings isAdmin={isAdmin} />
+        <CategoriesSettings isAdmin={isAdmin} />
+        <HomeNetworkSettings />
+        <FeatureSettings isAdmin={isAdmin} />
+        <InstallSettings />
+        <GithubTokenSettings isAdmin={isAdmin} />
+        <NotificationSettings isAdmin={isAdmin} />
+      </div>
+      <UserSettings token={token} isAdmin={isAdmin} />
+      <BackupSettings isAdmin={isAdmin} />
+    </div>
+  ) : (
+    <div className="space-y-5">
+      {k === "overview" ? <OverviewSettings /> : <Maintenance tab={k} />}
+    </div>
+  )
+
   return (
     <div className="w-full space-y-5 p-4 sm:p-6 md:p-8">
-      {isAdmin && <Tabs tabs={TABS} value={tab} onChange={onTab} peek />}
-
-      {tab === "general" ? (
-        <div className="space-y-5">
-          <div className="gap-5 lg:columns-2 [&>*]:mb-5 [&>*]:break-inside-avoid">
-            <AppearanceSettings isAdmin={isAdmin} />
-            <CategoriesSettings isAdmin={isAdmin} />
-            <HomeNetworkSettings />
-            <FeatureSettings isAdmin={isAdmin} />
-            <InstallSettings />
-            <GithubTokenSettings isAdmin={isAdmin} />
-            <NotificationSettings isAdmin={isAdmin} />
-          </div>
-          <UserSettings token={token} isAdmin={isAdmin} />
-          <BackupSettings isAdmin={isAdmin} />
-        </div>
-      ) : (
-        <div className="space-y-5">
-          {tab === "overview" ? <OverviewSettings /> : <Maintenance tab={tab} />}
-        </div>
-      )}
+      {isAdmin && <Tabs tabs={TABS} value={tab} onChange={onTab} />}
+      <TabPanels keys={isAdmin ? TABS.map((t) => t.key) : ["general"]} value={tab} onChange={onTab} render={renderTab} />
     </div>
   )
 }

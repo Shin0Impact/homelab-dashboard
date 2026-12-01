@@ -8,6 +8,7 @@ import { useToast } from "./Toast"
 import { openMenu, copyText } from "./ContextMenu"
 import { Toolbar, SearchBox } from "./Toolbar"
 import { Tabs } from "./Tabs"
+import { TabPanels } from "./TabPanels"
 import { ImagesTab, VolumesTab, NetworksTab } from "./DockerResources"
 
 const TerminalModal = lazy(() => import("./TerminalModal").then((m) => ({ default: m.TerminalModal })))
@@ -70,13 +71,10 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
       <Toolbar title="Containers" count={tab === "containers" ? list.length : undefined}>
         {tab === "containers" && <SearchBox value={query} onChange={setQuery} placeholder="Search containers…" />}
       </Toolbar>
-      {isAdmin && <Tabs tabs={DOCKER_TABS} value={tab} onChange={setTab} peek />}
+      {isAdmin && <Tabs tabs={DOCKER_TABS} value={tab} onChange={setTab} />}
 
-      {tab === "images" && <ImagesTab />}
-      {tab === "volumes" && <VolumesTab />}
-      {tab === "networks" && <NetworksTab />}
-
-      {tab === "containers" && <div className={`divide-y divide-border overflow-hidden rounded-2xl ${glass}`}>
+      <TabPanels keys={isAdmin ? DOCKER_TABS.map((t) => t.key) : ["containers"]} value={isAdmin ? tab : "containers"} onChange={setTab} render={(k) => k === "images" ? <ImagesTab /> : k === "volumes" ? <VolumesTab /> : k === "networks" ? <NetworksTab /> : (
+      <div className={`divide-y divide-border overflow-hidden rounded-2xl ${glass}`}>
         {list.map((s) => {
           const online = isOnline(s)
           const url = getLaunchUrl(s)
@@ -113,7 +111,8 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
           )
         })}
         {list.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">No containers found.</p>}
-      </div>}
+      </div>
+      )} />
 
       {logs && <LogModal container={logs} onClose={() => setLogs(null)} />}
       {shell && (
