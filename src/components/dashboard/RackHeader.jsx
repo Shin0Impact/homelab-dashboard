@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from "react-redux"
 import { setServicesTelemetry } from "../../store/telemetrySlice"
 import { authFetch } from "../../lib/api"
 import { StatusDot } from "../UIHelpers"
+import { useRateUnit, setRateUnit, fmtRate, UNIT_LABEL } from "../../lib/rate"
 
 function greeting() {
   const h = new Date().getHours()
@@ -11,9 +12,6 @@ function greeting() {
   if (h < 18) return "Good afternoon"
   return "Good evening"
 }
-
-// The server measures KB/s; speeds are shown in megabits, like the Metrics page.
-const fmtRate = (kbs) => { const m = (kbs * 8) / 1024; return `${m >= 100 ? Math.round(m) : m.toFixed(1)} Mbps` }
 
 function Meter({ pct }) {
   const tone = pct > 85 ? "bg-destructive" : pct > 70 ? "bg-chart-4" : "bg-primary"
@@ -33,6 +31,23 @@ function Row({ label, value, pct, note }) {
       </div>
       {pct !== undefined && <div className="mt-1.5"><Meter pct={pct} /></div>}
       {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
+    </li>
+  )
+}
+
+// Download and upload side by side. Tapping the speeds switches between Mbps and MB/s.
+function NetRow({ net }) {
+  const unit = useRateUnit()
+  return (
+    <li>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-sm text-muted-foreground">Network</span>
+        <button type="button" onClick={() => setRateUnit(unit === "mbps" ? "mbs" : "mbps")} title={`Show in ${UNIT_LABEL[unit === "mbps" ? "mbs" : "mbps"]}`} className="text-xs text-muted-foreground hover:text-foreground">{UNIT_LABEL[unit]}</button>
+      </div>
+      <div className="mt-1 grid grid-cols-2 gap-3">
+        <div><p className="text-xs text-muted-foreground">Download</p><p className="num text-sm font-medium">{fmtRate(net.down, unit)}</p></div>
+        <div><p className="text-xs text-muted-foreground">Upload</p><p className="num text-sm font-medium">{fmtRate(net.up, unit)}</p></div>
+      </div>
     </li>
   )
 }
@@ -66,14 +81,14 @@ export function QuickResources({ storage }) {
           <Row label="Processor" value={`${cpu}%`} pct={cpu} />
           <Row label="Memory" value={`${used.toFixed(1)} GB`} pct={total ? (used / total) * 100 : 0} />
         </ul>
-        <p className="flex items-baseline justify-between text-sm"><span className="text-muted-foreground">Network</span><span className="num font-medium">{fmtRate(net.up)} sending · {fmtRate(net.down)} receiving</span></p>
+        <ul><NetRow net={net} /></ul>
         {drives.length > 0 && <div className="border-t border-border pt-3">{compactDrives}</div>}
       </div>
 
       <ul className="hidden space-y-3 sm:block sm:pr-5">
         <Row label="Processor" value={`${cpu}%`} pct={cpu} />
         <Row label="Memory" value={`${used.toFixed(1)} of ${total || "…"} GB`} pct={total ? (used / total) * 100 : 0} />
-        <Row label="Network" value={`${fmtRate(net.up)} sending`} note={`${fmtRate(net.down)} receiving`} />
+        <NetRow net={net} />
       </ul>
       <div className="hidden sm:block sm:pl-5">
         {drives.length <= 2 ? (

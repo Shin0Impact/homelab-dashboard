@@ -20,7 +20,8 @@ import { authFetch } from "../lib/api"
 import { DiskHealth } from "./DiskHealth"
 import { ProcessTable } from "./metrics/ProcessTable"
 import { CHART_COLORS, PIE_COLORS, tooltipStyle } from "./metrics/constants"
-import { ChartCard } from "./metrics/shared"
+import { ChartCard, UnitToggle } from "./metrics/shared"
+import { useRateUnit, toRate, UNIT_LABEL } from "../lib/rate"
 
 export function Metrics({ isAdmin = true }) {
   const dispatch = useDispatch()
@@ -53,12 +54,12 @@ export function Metrics({ isAdmin = true }) {
     }
   }
 
-  // The server measures KB/s; streaming is talked about in megabits, so show that.
-  const toMbps = (kbs) => Math.round(((kbs * 8) / 1024) * 100) / 100
-  const netMbps = netHistory.map((p) => ({ t: p.t, down: toMbps(p.down), up: toMbps(p.up) }))
-  const netNow = netMbps[netMbps.length - 1] || { down: 0, up: 0 }
-  const netPeak = { down: Math.max(0, ...netMbps.map((p) => p.down)), up: Math.max(0, ...netMbps.map((p) => p.up)) }
-  const fmtMbps = (n) => `${n >= 100 ? Math.round(n) : n.toFixed(1)} Mbps`
+  const unit = useRateUnit()
+  const rounded = (kbs) => Math.round(toRate(kbs, unit) * 100) / 100
+  const netRate = netHistory.map((p) => ({ t: p.t, down: rounded(p.down), up: rounded(p.up) }))
+  const netNow = netRate[netRate.length - 1] || { down: 0, up: 0 }
+  const netPeak = { down: Math.max(0, ...netRate.map((p) => p.down)), up: Math.max(0, ...netRate.map((p) => p.up)) }
+  const fmtNet = (n) => `${n >= 100 ? Math.round(n) : n.toFixed(1)} ${UNIT_LABEL[unit]}`
 
   // Per-container network rates come from the same stats endpoint as before.
   const [netByName, setNetByName] = useState({})
@@ -152,33 +153,33 @@ export function Metrics({ isAdmin = true }) {
         </ChartCard>
       </div>
 
-      <ChartCard title="Network Throughput" subtitle="Mbit/s · the last minute" icon={Network}>
+      <ChartCard title="Network Throughput" subtitle={`${UNIT_LABEL[unit]} · the last minute`} icon={Network} action={<UnitToggle unit={unit} />}>
         <div className="mb-3 flex flex-wrap gap-x-8 gap-y-2">
           <div>
-            <p className="num text-2xl font-semibold" style={{ color: CHART_COLORS.upload }}>{fmtMbps(netNow.up)}</p>
-            <p className="text-xs text-muted-foreground">Sending now, peak {fmtMbps(netPeak.up)}. Streams and downloads from this server.</p>
+            <p className="num text-2xl font-semibold" style={{ color: CHART_COLORS.network }}>{fmtNet(netNow.down)}</p>
+            <p className="text-xs text-muted-foreground">Download now, peak {fmtNet(netPeak.down)}. Data coming into this server.</p>
           </div>
           <div>
-            <p className="num text-2xl font-semibold" style={{ color: CHART_COLORS.network }}>{fmtMbps(netNow.down)}</p>
-            <p className="text-xs text-muted-foreground">Receiving now, peak {fmtMbps(netPeak.down)}. Downloads and uploads into this server.</p>
+            <p className="num text-2xl font-semibold" style={{ color: CHART_COLORS.upload }}>{fmtNet(netNow.up)}</p>
+            <p className="text-xs text-muted-foreground">Upload now, peak {fmtNet(netPeak.up)}. Streams and downloads from this server.</p>
           </div>
         </div>
         <ResponsiveContainer width="100%" height={240}>
-          <LineChart data={netMbps} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+          <LineChart data={netRate} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
             <XAxis dataKey="t" stroke="#8e8e93" fontSize={11} tickLine={false} axisLine={false} />
             <YAxis stroke="#8e8e93" fontSize={11} tickLine={false} axisLine={false} />
-            <Tooltip contentStyle={tooltipStyle} formatter={(v) => `${v} Mbit/s`} />
-            <Line type="monotone" dataKey="down" stroke={CHART_COLORS.network} strokeWidth={2} dot={false} name="Receiving" isAnimationActive={false} />
-            <Line type="monotone" dataKey="up" stroke={CHART_COLORS.upload} strokeWidth={2} dot={false} name="Sending" isAnimationActive={false} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(v) => `${v} ${UNIT_LABEL[unit]}`} />
+            <Line type="monotone" dataKey="down" stroke={CHART_COLORS.network} strokeWidth={2} dot={false} name="Download" isAnimationActive={false} />
+            <Line type="monotone" dataKey="up" stroke={CHART_COLORS.upload} strokeWidth={2} dot={false} name="Upload" isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
         <div className="mt-3 flex items-center gap-5 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CHART_COLORS.upload }} /> Sending
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CHART_COLORS.network }} /> Download
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CHART_COLORS.network }} /> Receiving
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CHART_COLORS.upload }} /> Upload
           </span>
         </div>
       </ChartCard>
