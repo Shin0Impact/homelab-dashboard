@@ -12,7 +12,7 @@ export function Tabs({ tabs, value, onChange, small = false, peek = false, class
     if (small || preview) return
     return registerSwipeTabs({ keys, value, peek, set: (k) => onChange?.(k) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, value, small])
+  }, [id, value, small, preview])
   // A preview of another tab shows that tab, nothing more.
   useEffect(() => {
     if (preview?.tab && preview.tab !== value) onChange?.(preview.tab)

@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react"
 import { canSwipeTabs, peekableTabs, swipeTabs } from "../lib/swipe"
 
-// Phone only: drag sideways and the page follows your finger. Let go past a short
-// distance and it slides to the next bottom bar page (or the next tab, on pages
-// with tabs). With nowhere to go it resists and springs back.
-export function SwipeNav({ page, pages, onNavigate, onPeek }) {
+// Phone only, on pages with a tab bar that are not in the page carousel: drag
+// sideways and the tab follows your finger; with no tab beyond it resists and
+// springs back.
+export function SwipeNav({ onPeek }) {
   const now = useRef({})
-  now.current = { page, pages, onNavigate, onPeek }
+  now.current = { onPeek }
 
   useEffect(() => {
     let start = null
@@ -20,11 +20,7 @@ export function SwipeNav({ page, pages, onNavigate, onPeek }) {
       }
       return false
     }
-    const target = (dir) => {
-      if (canSwipeTabs(dir)) return "tab"
-      const { page: cur, pages: order } = now.current
-      return order.includes(cur) && order[order.indexOf(cur) + dir] ? "page" : null
-    }
+    const target = (dir) => (canSwipeTabs(dir) ? "tab" : null)
     const set = (el, x, ms) => {
       el.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.22, 1, 0.36, 1)` : "none"
       el.style.transform = x ? `translate3d(${x}px, 0, 0)` : ""
@@ -36,12 +32,8 @@ export function SwipeNav({ page, pages, onNavigate, onPeek }) {
     const peekFor = (dir) => {
       if (peeking === dir) return
       peeking = dir
-      const { page: cur, pages: order, onPeek: peek } = now.current
       const tab = peekableTabs(dir)
-      if (tab) return peek?.({ page: cur, tab })
-      if (canSwipeTabs(dir)) return peek?.(null)
-      const next = order.includes(cur) ? order[order.indexOf(cur) + dir] : null
-      peek?.(next ? { page: next } : null)
+      now.current.onPeek?.(tab ? { tab } : null)
     }
     const endPeek = (later = 0) => {
       peeking = null
@@ -74,6 +66,7 @@ export function SwipeNav({ page, pages, onNavigate, onPeek }) {
       start = null
       drag = false
       if (e.touches.length !== 1 || !window.matchMedia("(max-width: 767px)").matches) return
+      if (document.querySelector("[data-carousel]")) return
       const { clientX: x, clientY: y } = e.touches[0]
       // The edges belong to the system back gesture.
       if (x < 24 || x > window.innerWidth - 24) return
@@ -116,10 +109,7 @@ export function SwipeNav({ page, pages, onNavigate, onPeek }) {
         if (el && wasDrag) { set(el, 0, 220); if (peeking) placePeek(peeking, 0, 220); setTimeout(() => { reset(el); endPeek() }, 240) }
         return
       }
-      const go = () => {
-        if (target(dir) === "tab") swipeTabs(dir)
-        else { const { page: cur, pages: order, onNavigate: nav } = now.current; nav(order[order.indexOf(cur) + dir]) }
-      }
+      const go = () => swipeTabs(dir)
       if (!el || reduced()) { go(); endPeek(); return }
       const W = window.innerWidth
       if (peekEl() && peeking === dir) {

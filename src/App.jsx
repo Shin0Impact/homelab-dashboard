@@ -23,6 +23,7 @@ import { Storage } from "./components/Storage"
 const Ssh = lazy(() => import("./components/Ssh"))
 import { CommandPalette } from "./components/CommandPalette"
 import { Sidebar, Topbar, SWIPE_PAGES } from "./components/Navigation"
+import { PageCarousel } from "./components/PageCarousel"
 import { Settings } from "./components/Settings"
 import { ToastProvider } from "./components/Toast"
 import { ContextMenuLayer } from "./components/ContextMenu"
@@ -63,6 +64,13 @@ function AppShell() {
   const [intent, setIntent] = useState(() => fromHash().intent) // one-shot hint for the page we are opening, e.g. "new"
   const [peek, setPeek] = useState(null) // page (and tab) previewed beside the current one while swiping
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [phone, setPhone] = useState(() => window.matchMedia("(max-width: 767px)").matches)
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)")
+    const on = () => setPhone(mq.matches)
+    mq.addEventListener("change", on)
+    return () => mq.removeEventListener("change", on)
+  }, [])
   const goTo = useCallback((p, i = null) => {
     if (p === "maintenance") { p = "settings"; i = i || "updates" } // Maintenance is a set of tabs in Settings
     setPage(p)
@@ -361,13 +369,17 @@ function AppShell() {
         </div>
 
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div data-swipe-surface className="flex-1 touch-pan-y touch-pinch-zoom overflow-y-auto pb-24 [scrollbar-gutter:stable] md:pb-0">
-          {renderPage(page)}
-        </div>
+        {phone && SWIPE_PAGES.includes(page) ? (
+          <PageCarousel page={page} pages={SWIPE_PAGES} render={renderPage} onNavigate={goTo} />
+        ) : (
+          <div data-swipe-surface className="flex-1 touch-pan-y touch-pinch-zoom overflow-y-auto pb-24 [scrollbar-gutter:stable] md:pb-0">
+            {renderPage(page)}
+          </div>
+        )}
         {peek && (
           <div data-swipe-peek aria-hidden inert className="pointer-events-none absolute inset-0 overflow-hidden bg-background" style={{ transform: "translate3d(100vw, 0, 0)" }}>
             <div className="h-full overflow-hidden pb-24">
-              <PreviewContext.Provider value={{ tab: peek.tab || null }}>{renderPage(peek.page, { preview: true, tab: peek.tab })}</PreviewContext.Provider>
+              <PreviewContext.Provider value={{ tab: peek.tab || null }}>{renderPage(page, { preview: true, tab: peek.tab })}</PreviewContext.Provider>
             </div>
           </div>
         )}
@@ -375,7 +387,7 @@ function AppShell() {
       </main>
       </div>
       <Fab page={page} isAdmin={isAdmin} onNavigate={goTo} />
-      <SwipeNav page={page} pages={SWIPE_PAGES} onNavigate={goTo} onPeek={(p) => startTransition(() => setPeek(p))} />
+      <SwipeNav onPeek={(p) => startTransition(() => setPeek(p))} />
       <ContextMenuLayer atHome={page === "dashboard"} page={meta.title} onHome={() => goTo("dashboard")} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} services={services} isAdmin={isAdmin} onNavigate={goTo} />
     </div>
