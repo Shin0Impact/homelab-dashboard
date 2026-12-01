@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
-import { Terminal as TermIcon, Plus, Trash2, Server, Unplug } from "lucide-react"
+import { Terminal as TermIcon, Plus, Trash2, Server, Unplug, Pencil, Check } from "lucide-react"
 import { Terminal } from "@xterm/xterm"
 import { FitAddon } from "@xterm/addon-fit"
 import "@xterm/xterm/css/xterm.css"
@@ -14,7 +14,25 @@ const KEYS = [
 ]
 const BLANK = { name: "", host: "127.0.0.1", port: "22", username: "", authType: "password", password: "", privateKey: "", passphrase: "", save: true }
 
+// On a phone the on-screen keyboard covers the bottom of the page. This follows the
+// part of the screen that is still visible so the extra keys stay above the keyboard.
+function useVisibleArea() {
+  const [area, setArea] = useState(null)
+  useEffect(() => {
+    const vv = window.visualViewport
+    const phone = window.matchMedia("(max-width: 767px)")
+    const update = () => setArea(phone.matches && vv ? { height: vv.height, top: vv.offsetTop } : null)
+    update()
+    vv?.addEventListener("resize", update)
+    vv?.addEventListener("scroll", update)
+    phone.addEventListener("change", update)
+    return () => { vv?.removeEventListener("resize", update); vv?.removeEventListener("scroll", update); phone.removeEventListener("change", update) }
+  }, [])
+  return area
+}
+
 function Session({ target, onExit }) {
+  const area = useVisibleArea()
   const hostRef = useRef(null)
   const sendRef = useRef(() => {})
   const ctrlRef = useRef(false)
@@ -73,11 +91,12 @@ function Session({ target, onExit }) {
       }
     })()
 
-    const onResize = () => fit.fit()
-    window.addEventListener("resize", onResize)
+    // Refit whenever the box changes size (window, keyboard, rotation).
+    const ro = new ResizeObserver(() => { try { fit.fit() } catch { /* not visible yet */ } })
+    ro.observe(hostRef.current)
     return () => {
       disposed = true
-      window.removeEventListener("resize", onResize)
+      ro.disconnect()
       ws?.close()
       term.dispose()
     }
@@ -85,7 +104,10 @@ function Session({ target, onExit }) {
 
   const live = state === "ready"
   return (
-    <div className="space-y-2">
+    <div
+      className={area ? "fixed inset-x-0 z-[60] flex flex-col gap-2 bg-background p-3" : "space-y-2"}
+      style={area ? { top: area.top, height: area.height } : undefined}
+    >
       <div className="flex flex-wrap items-center gap-3">
         <TermIcon className="h-4 w-4 text-primary" />
         <p className="font-mono text-sm">{target.username}@{target.host}{target.port !== 22 ? `:${target.port}` : ""}</p>
@@ -109,8 +131,8 @@ function Session({ target, onExit }) {
           )}
         </p>
       )}
-      <div ref={hostRef} className="h-[60dvh] min-h-[320px] overflow-hidden rounded-xl bg-[#09090b] p-2 md:h-[68vh]" />
-      <div className="flex gap-1.5 overflow-x-auto pb-1 md:hidden" aria-label="Extra keys">
+      <div ref={hostRef} className={`overflow-hidden rounded-xl bg-[#09090b] p-2 ${area ? "min-h-0 flex-1" : "h-[60dvh] min-h-[320px] md:h-[68vh]"}`} />
+      <div className="flex shrink-0 gap-1.5 overflow-x-auto pb-1 md:hidden" aria-label="Extra keys">
         <button onClick={() => { ctrlRef.current = !ctrlRef.current; setCtrl(ctrlRef.current) }} aria-pressed={ctrl} className={`shrink-0 rounded-lg border px-3 py-1.5 font-mono text-xs ${ctrl ? "border-primary bg-primary/15 text-primary" : "border-border"}`}>Ctrl</button>
         {KEYS.map(([label, seq]) => (
           <button key={label} onClick={() => sendRef.current(seq)} className="shrink-0 rounded-lg border border-border px-3 py-1.5 font-mono text-xs">{label}</button>
@@ -126,7 +148,10 @@ export default function Ssh({ isAdmin }) {
   const [form, setForm] = useState(BLANK)
   const [keyConfig, setKeyConfig] = useState({ serverKey: false, source: null, publicKey: "" })
   const serverKey = keyConfig.serverKey
-  const [adding, setAdding] = useState(false)
+  // mode: null (just the list), "connect" (asks for the secret), "edit" (one saved server), "add"
+  const [mode, setMode] = useState(null)
+  const [editIndex, setEditIndex] = useState(-1)
+  const [editing, setEditing] = useState(false) // page-level edit: key, new connection, remove
   const [target, setTarget] = useState(null)
 
   const load = useCallback(async () => {
@@ -139,7 +164,9 @@ export default function Ssh({ isAdmin }) {
   const loadKey = useCallback(async () => {
     try { const d = await (await authFetch("/api/ssh/config")).json(); setKeyConfig({ serverKey: Boolean(d.serverKey), source: d.source, publicKey: d.publicKey || "" }) } catch { /* leave as is */ }
   }, [])
-  useEffect(() => { if (isAdmin && !DEMO_MODE) loadKey() }, [isAdmin, loadKey])
+  useEffect(() => { if (isAdmin && !DEMO_MODE && editing) loadKey() }, [isAdmin, editing, loadKey])
+  // The server key is needed to offer it as a sign-in choice, even outside edit mode.
+  useEffect(() => { if (isAdmin && !DEMO_MODE && (mode === "edit" || mode === "add")) loadKey() }, [isAdmin, mode, loadKey])
 
   const persist = async (list) => {
     const res = await authFetch("/api/ssh/hosts", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hosts: list }) })
@@ -151,10 +178,18 @@ export default function Ssh({ isAdmin }) {
   if (!isAdmin) return <p className="p-8 text-sm text-muted-foreground">Only admins can open a terminal on the server.</p>
   if (DEMO_MODE) return <p className="p-8 text-sm text-muted-foreground">SSH is not available in the demo. On a real install, this page opens a terminal on your server.</p>
 
-  const connect = async (f) => {
-    if (f.save && adding) {
+  const close = () => { setMode(null); setEditIndex(-1); setForm(BLANK) }
+  const record = (f) => ({ name: f.name, host: f.host.trim(), port: Number(f.port) || 22, username: f.username.trim(), authType: f.authType })
+
+  const start = (f) => setTarget({
+    host: f.host.trim(), port: Number(f.port) || 22, username: f.username.trim(),
+    ...(f.authType === "server" ? { useServerKey: true } : f.authType === "key" ? { privateKey: f.privateKey, passphrase: f.passphrase || undefined } : { password: f.password }),
+  })
+
+  const connectNew = async (f) => {
+    if (f.save) {
       try {
-        const rec = { name: f.name, host: f.host, port: Number(f.port) || 22, username: f.username, authType: f.authType }
+        const rec = record(f)
         const same = (h) => h.host === rec.host && h.port === rec.port && h.username === rec.username
         await persist([...hosts.filter((h) => !same(h)), rec])
       } catch (err) {
@@ -162,71 +197,110 @@ export default function Ssh({ isAdmin }) {
         return
       }
     }
-    setTarget({
-      host: f.host.trim(), port: Number(f.port) || 22, username: f.username.trim(),
-      ...(f.authType === "server" ? { useServerKey: true } : f.authType === "key" ? { privateKey: f.privateKey, passphrase: f.passphrase || undefined } : { password: f.password }),
-    })
+    start(f)
   }
 
-  if (target) return <div className="p-4 sm:p-6 md:p-8"><Session target={target} onExit={() => { setTarget(null); setForm((f) => ({ ...f, password: "", privateKey: "", passphrase: "" })) }} /></div>
+  const saveEdit = async () => {
+    try {
+      await persist(hosts.map((h, i) => (i === editIndex ? { ...h, ...record(form) } : h)))
+      toast.success("Saved")
+      close()
+    } catch (err) { toast.error(err.message) }
+  }
 
-  const open = (h) => { setAdding(false); setForm({ ...BLANK, ...h, port: String(h.port), save: false }) }
+  const remove = async (i) => {
+    try { await persist(hosts.filter((_, k) => k !== i)); if (i === editIndex) close() } catch (err) { toast.error(err.message) }
+  }
+
+  const choose = (h) => {
+    const f = { ...BLANK, ...h, port: String(h.port), save: false }
+    setForm(f)
+    if (h.authType === "server") return start(f)
+    setMode("connect")
+  }
+  const edit = (h, i) => { setEditIndex(i); setForm({ ...BLANK, ...h, port: String(h.port), save: false }); setMode("edit") }
+
+  if (target) return <div className="p-4 sm:p-6 md:p-8"><Session target={target} onExit={() => { setTarget(null); close() }} /></div>
+
   const needsSecret = form.authType === "server" ? false : form.authType === "key" ? !form.privateKey.trim() : !form.password
-  const formVisible = adding || form.username
+  const full = mode === "edit" || mode === "add"
+  const where = (h) => `${h.username}@${h.host}${h.port !== 22 ? `:${h.port}` : ""}`
+  const pill = "inline-flex h-9 items-center gap-1.5 rounded-xl border border-border px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
 
   return (
     <div className="space-y-5 p-4 sm:p-6 md:p-8">
-      <p className="text-sm text-muted-foreground">A terminal on your server, or on any machine it can reach. Your password or key is used for this connection only and is never saved. The default address, 127.0.0.1, is this server.</p>
-
-      <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
-        {hosts.map((h) => (
-          <div key={`${h.username}@${h.host}:${h.port}`} className={`flex items-center gap-3 rounded-2xl p-3 ${glass}`}>
-            <button onClick={() => open(h)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary"><Server className="h-5 w-5" /></span>
-              <span className="min-w-0"><span className="block truncate font-medium">{h.name}</span><span className="block truncate font-mono text-xs text-muted-foreground">{h.username}@{h.host}{h.port !== 22 ? `:${h.port}` : ""}</span></span>
-            </button>
-            <button aria-label={`Remove ${h.name}`} title="Remove" onClick={() => persist(hosts.filter((x) => x !== h)).catch((e) => toast.error(e.message))} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
-          </div>
-        ))}
-        <button onClick={() => { setAdding(true); setForm(BLANK) }} className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-border p-3 text-sm text-muted-foreground hover:text-foreground">
-          <Plus className="h-4 w-4" /> New connection
+      <div className="flex items-start gap-3">
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground">Pick a server to open a terminal. Passwords and keys are used for that connection only and are never saved.</p>
+        <button onClick={() => { setEditing((v) => !v); close() }} aria-pressed={editing} className={`${pill} shrink-0 ${editing ? "border-primary text-primary" : ""}`}>
+          {editing ? <Check className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />} {editing ? "Done" : "Edit"}
         </button>
       </div>
 
-      {!DEMO_MODE && <ServerKeyPanel config={keyConfig} onChange={loadKey} toast={toast} />}
+      <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
+        {hosts.map((h, i) => (
+          <div key={`${where(h)}`} className={`flex items-center gap-2 rounded-2xl p-3 ${glass}`}>
+            <button onClick={() => choose(h)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary"><Server className="h-5 w-5" /></span>
+              <span className="min-w-0"><span className="block truncate font-medium">{h.name || h.host}</span><span className="block truncate font-mono text-xs text-muted-foreground">{where(h)}</span></span>
+            </button>
+            <button aria-label={`Edit ${h.name || h.host}`} title="Edit" onClick={() => edit(h, i)} className="rounded-lg p-2 text-muted-foreground hover:text-foreground"><Pencil className="h-4 w-4" /></button>
+            {editing && <button aria-label={`Remove ${h.name || h.host}`} title="Remove" onClick={() => remove(i)} className="rounded-lg p-2 text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button>}
+          </div>
+        ))}
+        {(editing || hosts.length === 0) && (
+          <button onClick={() => { setEditIndex(-1); setForm(BLANK); setMode("add") }} className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-border p-3 text-sm text-muted-foreground hover:text-foreground">
+            <Plus className="h-4 w-4" /> New connection
+          </button>
+        )}
+      </div>
 
-      {formVisible && (
-        <form onSubmit={(e) => { e.preventDefault(); connect(form) }} className={`space-y-3 rounded-2xl p-4 ${glass}`}>
-          <div className="grid gap-3 sm:grid-cols-[1fr_6rem_1fr]">
-            <label className="block text-xs font-medium text-muted-foreground">Address<input value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} className={field} required /></label>
-            <label className="block text-xs font-medium text-muted-foreground">Port<input value={form.port} onChange={(e) => setForm({ ...form, port: e.target.value })} inputMode="numeric" className={field} /></label>
-            <label className="block text-xs font-medium text-muted-foreground">User name<input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} autoComplete="off" autoCapitalize="off" className={field} required /></label>
-          </div>
-          <div role="group" aria-label="Sign in with" className="flex w-fit rounded-full border border-border p-0.5 text-xs">
-            {[["password", "Password"], ["key", "Private key"], ...(serverKey ? [["server", "Server key"]] : [])].map(([k, l]) => (
-              <button type="button" key={k} onClick={() => setForm({ ...form, authType: k })} aria-pressed={form.authType === k} className={`rounded-full px-3 py-1.5 ${form.authType === k ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}>{l}</button>
-            ))}
-          </div>
-          {form.authType === "server" ? (
-            <p className="text-xs text-muted-foreground">Signs in with the key kept on the server. Nothing to type.</p>
-          ) : form.authType === "password" ? (
-            <label className="block text-xs font-medium text-muted-foreground">Password<input type="password" autoComplete="off" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={field} /></label>
-          ) : (
+      {editing && <ServerKeyPanel config={keyConfig} onChange={loadKey} toast={toast} />}
+
+      {mode && (
+        <form
+          onSubmit={(e) => { e.preventDefault(); if (mode === "edit") saveEdit(); else if (mode === "add") connectNew(form); else start(form) }}
+          className={`space-y-3 rounded-2xl p-4 ${glass}`}
+        >
+          {full ? (
             <>
-              <label className="block text-xs font-medium text-muted-foreground">Private key (paste the whole file)<textarea value={form.privateKey} onChange={(e) => setForm({ ...form, privateKey: e.target.value })} rows={4} spellCheck={false} className={field} /></label>
-              <label className="block text-xs font-medium text-muted-foreground">Key passphrase, if it has one<input type="password" autoComplete="off" value={form.passphrase} onChange={(e) => setForm({ ...form, passphrase: e.target.value })} className={field} /></label>
+              <div className="grid gap-3 sm:grid-cols-[1fr_6rem_1fr]">
+                <label className="block text-xs font-medium text-muted-foreground">Address<input value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} className={field} required /></label>
+                <label className="block text-xs font-medium text-muted-foreground">Port<input value={form.port} onChange={(e) => setForm({ ...form, port: e.target.value })} inputMode="numeric" className={field} /></label>
+                <label className="block text-xs font-medium text-muted-foreground">User name<input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} autoComplete="off" autoCapitalize="off" className={field} required /></label>
+              </div>
+              <div role="group" aria-label="Sign in with" className="flex w-fit rounded-full border border-border p-0.5 text-xs">
+                {[["password", "Password"], ["key", "Private key"], ...(serverKey ? [["server", "Server key"]] : [])].map(([k, l]) => (
+                  <button type="button" key={k} onClick={() => setForm({ ...form, authType: k })} aria-pressed={form.authType === k} className={`rounded-full px-3 py-1.5 ${form.authType === k ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}>{l}</button>
+                ))}
+              </div>
+              <label className="block text-xs font-medium text-muted-foreground">Name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={field} /></label>
             </>
+          ) : (
+            <p className="font-mono text-sm">{where({ ...form, port: Number(form.port) || 22 })}</p>
           )}
-          {adding && (
-            <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-              <label className="block text-xs font-medium text-muted-foreground">Name this connection (optional)<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={field} /></label>
-              <label className="flex items-center gap-2 pb-2 text-xs text-muted-foreground"><input type="checkbox" checked={form.save} onChange={(e) => setForm({ ...form, save: e.target.checked })} /> Remember the address and user</label>
-            </div>
+
+          {mode === "add" || mode === "connect" ? (
+            form.authType === "server" ? (
+              <p className="text-xs text-muted-foreground">Signs in with the key kept on the server. Nothing to type.</p>
+            ) : form.authType === "password" ? (
+              <label className="block text-xs font-medium text-muted-foreground">Password<input type="password" autoComplete="off" autoFocus={mode === "connect"} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={field} /></label>
+            ) : (
+              <>
+                <label className="block text-xs font-medium text-muted-foreground">Private key (paste the whole file)<textarea value={form.privateKey} onChange={(e) => setForm({ ...form, privateKey: e.target.value })} rows={4} spellCheck={false} className={field} /></label>
+                <label className="block text-xs font-medium text-muted-foreground">Key passphrase, if it has one<input type="password" autoComplete="off" value={form.passphrase} onChange={(e) => setForm({ ...form, passphrase: e.target.value })} className={field} /></label>
+              </>
+            )
+          ) : null}
+
+          {mode === "add" && (
+            <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={form.save} onChange={(e) => setForm({ ...form, save: e.target.checked })} /> Remember the address and user</label>
           )}
+
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => { setAdding(false); setForm(BLANK) }} className="rounded-xl border border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">Cancel</button>
-            <button type="submit" disabled={!form.host || !form.username || needsSecret} className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-              Connect
+            {mode === "edit" && <button type="button" onClick={() => remove(editIndex)} className="mr-auto inline-flex items-center gap-1.5 rounded-xl border border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /> Remove</button>}
+            <button type="button" onClick={close} className="rounded-xl border border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">Cancel</button>
+            <button type="submit" disabled={!form.host || !form.username || (mode !== "edit" && needsSecret)} className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+              {mode === "edit" ? "Save" : "Connect"}
             </button>
           </div>
         </form>
