@@ -72,6 +72,8 @@ export const DEFAULT_SETTINGS = {
 
 // Optional features. The compose file provides the access; an admin opts in here.
 export const DEFAULT_FEATURES = { hostfs: false, hostfsWrite: false, ssh: false, lan: false };
+// The host's / mounted into the container (see the compose file).
+export const HOSTFS = process.env.HOSTFS_PATH || "/hostfs";
 export const GITHUB_TOKEN_FILE = path.join(DATA_DIR, "github_token");
 
 export const WELL_KNOWN_PORTS = {

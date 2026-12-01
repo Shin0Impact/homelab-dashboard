@@ -6,6 +6,7 @@ import { ZipArchive } from "archiver";
 import { authenticateToken, requireAdmin } from "./auth.js";
 import { mintTicket, redeemTicket } from "../helpers/tickets.js";
 import { getFeatures } from "../helpers/storage.js";
+import { HOSTFS } from "../config/constants.js";
 
 const router = express.Router();
 
@@ -33,7 +34,6 @@ const ROOTS = (process.env.FILE_ROOTS || "/opt/appdata=App data")
 
 // Mount the host's / at /hostfs in compose and the whole server shows up as a
 // "System" root. Admins only, like every other root. Deleting still goes to .trash.
-const HOSTFS = process.env.HOSTFS_PATH || "/hostfs";
 if (fs.existsSync(HOSTFS) && !ROOTS.some((r) => r.path === path.resolve(HOSTFS))) ROOTS.push({ path: path.resolve(HOSTFS), label: "System", system: true });
 
 function resolveSafe(rootIdx, rel = "/", { mustExist = true } = {}) {

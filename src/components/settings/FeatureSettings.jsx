@@ -35,18 +35,21 @@ export function FeatureSettings({ isAdmin }) {
       <ul className="space-y-3">
         {FEATURES.map((f) => {
           const on = features[f.key] === true
+          const mount = features.hostfsMount
+          const hint = f.key === "hostfsWrite" && mount === "ro" ? "The server drive is mounted read-only. Reinstall with HOSTFS_WRITE=1 to allow changes." : (f.key === "hostfs" || f.key === "hostfsWrite") && mount === null ? "The compose file does not share the server drive." : f.hint
+          const blocked = (f.key === "hostfs" && mount === null) || (f.key === "hostfsWrite" && mount !== "rw")
           return (
             <li key={f.key} className="flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-sm font-medium">{f.label}</p>
-                <p className="text-xs text-muted-foreground">{f.hint}</p>
+                <p className="text-xs text-muted-foreground">{hint}</p>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={on}
                 aria-label={f.label}
-                disabled={!isAdmin || (f.needs && features[f.needs] !== true)}
+                disabled={!isAdmin || blocked || (f.needs && features[f.needs] !== true)}
                 onClick={() => toggle(f.key)}
                 className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-50 ${on ? "border-primary bg-primary" : "border-border bg-secondary"}`}
               >

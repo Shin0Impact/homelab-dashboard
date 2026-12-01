@@ -13,15 +13,21 @@
 # That detects your disks and drives again, writes a fresh compose file (keeping
 # the old one as compose.yaml.bak and your JWT secret, if set) and restarts.
 #
-# Options (environment): BRANCH (default revamp), PORT (default 3333), RECONFIGURE=1,
+# Options (environment): BRANCH (default revamp), VERSION (pin a release, e.g. v1.0.0),
+# PORT (default 3333), HOSTFS_WRITE=1 (let admins change system files), RECONFIGURE=1,
 # DRY_RUN=1 prints the compose file it would write and changes nothing.
 #
 set -euo pipefail
 
 BRANCH="${BRANCH:-revamp}"
+# VERSION pins a release, e.g. VERSION=v1.0.0. It wins over BRANCH.
+VERSION="${VERSION:-}"
+REF="${VERSION:-$BRANCH}"
+HOSTFS_WRITE="${HOSTFS_WRITE:-0}"
 PORT="${PORT:-3333}"
 OWNER_REPO="Shin0Impact/homelab-dashboard"
-IMAGE="ghcr.io/$(echo "$OWNER_REPO" | tr '[:upper:]' '[:lower:]'):${BRANCH}"
+IMAGE="ghcr.io/$(echo "$OWNER_REPO" | tr '[:upper:]' '[:lower:]'):${VERSION#v}"
+[ -n "$VERSION" ] || IMAGE="ghcr.io/$(echo "$OWNER_REPO" | tr '[:upper:]' '[:lower:]'):${BRANCH}"
 STACK_DIR="/opt/stacks/homelab-dashboard"
 DATA_DIR="/opt/appdata/homelab-dashboard/data"
 OWNER="${SUDO_USER:-root}"
@@ -36,7 +42,8 @@ fail() { printf '\033[0;31mError: %s\033[0m\n' "$*" >&2; exit 1; }
 # The compose file. MODE is "image" (download) or "build" (from GitHub).
 compose_file() {
   local mode="$1" ts="" dev="" caps="" roots="/opt/appdata=App data" vols="" m n d
-  local tz jwt=""
+  local tz jwt="" hostmode=":ro"
+  [ "$HOSTFS_WRITE" = "1" ] && hostmode=""
   [ -n "${KEEP_JWT:-}" ] && jwt=$'      - JWT_SECRET='"${KEEP_JWT}"$'\n'
   tz="$(cat /etc/timezone 2>/dev/null || timedatectl show -p Timezone --value 2>/dev/null || echo UTC)"
   # Disk health: pass every physical disk through and allow raw SMART commands.
@@ -62,7 +69,7 @@ compose_file() {
   echo "  homelab-dashboard:"
   if [ "$mode" = "build" ]; then
     echo "    build:"
-    echo "      context: https://github.com/${OWNER_REPO}.git#${BRANCH}"
+    echo "      context: https://github.com/${OWNER_REPO}.git#${REF}"
     echo "    image: homelab-dashboard:local"
   else
     echo "    image: ${IMAGE}"
@@ -97,9 +104,9 @@ ${jwt}\
 ${ts}      - /opt/stacks:/opt/stacks
       - /opt/appdata:/opt/appdata
       - ${DATA_DIR}:/app/server/data
-${vols}      # The whole server, for the System tab in Files (admins only).
-      # Turn it off any time in Settings, Features.
-      - /:/hostfs
+${vols}      # The whole server, for the System tab in Files (admins only). Read-only unless
+      # you installed with HOSTFS_WRITE=1. It is off in Settings until you turn it on.
+      - /:/hostfs${hostmode}
 EOF
 }
 
@@ -142,6 +149,8 @@ if [ -f compose.yaml ] && [ "$RECONFIGURE" = "1" ]; then
   if grep -qE '^ *- (SSH_KEY_FILE|GITHUB_TOKEN)=' compose.yaml; then
     dim "Your old file set SSH_KEY_FILE or GITHUB_TOKEN. Both still work if you copy them over from compose.yaml.bak, but the app now handles them itself."
   fi
+  # Keep a read-write system mount if the old file had one.
+  grep -qE '^ *- /:/hostfs *$' compose.yaml && HOSTFS_WRITE=1
   if grep -q '^\s*build:' compose.yaml; then MODE=build; else MODE=image; fi
   export KEEP_JWT
   compose_file "$MODE" > compose.yaml

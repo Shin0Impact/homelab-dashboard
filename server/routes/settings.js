@@ -1,13 +1,14 @@
 import express from "express";
 import { authenticateToken, requireAdmin } from "./auth.js";
 import { getSettings, saveSettings, getFeatures, getGithubToken, saveGithubToken } from "../helpers/storage.js";
+import { hostfsMount } from "../helpers/localKey.js";
 
 const router = express.Router();
 
 // No auth here: the login screen needs the theme and categories before anyone
 // has logged in, and nothing in them is sensitive.
 router.get("/", (req, res) => {
-  res.json({ ...getSettings(), features: getFeatures() });
+  res.json({ ...getSettings(), features: { ...getFeatures(), hostfsMount: hostfsMount() } });
 });
 
 router.get("/github-token", authenticateToken, requireAdmin, (req, res) => {

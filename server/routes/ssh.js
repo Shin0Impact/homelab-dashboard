@@ -3,6 +3,7 @@ import { WebSocketServer } from "ws";
 import { authenticateToken, requireAdmin } from "./auth.js";
 import { mintTicket, redeemTicket } from "../helpers/tickets.js";
 import { featureGate, getFeatures } from "../helpers/storage.js";
+import { installLocalKey } from "../helpers/localKey.js";
 import { listHosts, saveHosts, openSession, forgetHostKey, validateTarget, serverKey, serverKeyStatus, generateServerKey, removeServerKey, installServerKey } from "../helpers/sshSession.js";
 
 const router = express.Router();
@@ -32,6 +33,16 @@ router.post("/ssh/server-key/install", authenticateToken, requireAdmin, async (r
   const s = serverKeyStatus();
   if (!s.configured || !s.publicKey) return res.status(400).json({ message: "Create the server key first." });
   const r = await installServerKey(req.body || {}, s.publicKey);
+  if (r.error) return res.status(400).json({ message: r.error });
+  res.json({ success: true });
+});
+
+router.post("/ssh/server-key/install-local", authenticateToken, requireAdmin, (req, res) => {
+  const f = getFeatures();
+  if (!f.hostfs || !f.hostfsWrite) return res.status(403).json({ message: "Turn on the System drive and changes to it in Settings, Features, first." });
+  const s = serverKeyStatus();
+  if (!s.configured || !s.publicKey) return res.status(400).json({ message: "Create the server key first." });
+  const r = installLocalKey(String(req.body?.username || ""), s.publicKey);
   if (r.error) return res.status(400).json({ message: r.error });
   res.json({ success: true });
 });

@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import { useSelector } from "react-redux"
 import { KeyRound, Copy, Trash2, Loader2 } from "lucide-react"
 import { authFetch } from "../../lib/api"
 import { copyText } from "../../lib/clipboard"
@@ -14,6 +15,9 @@ export function ServerKeyPanel({ config, onChange, toast }) {
   const [busy, setBusy] = useState(false)
   const [install, setInstall] = useState({ host: "127.0.0.1", port: "22", username: "", password: "" })
   const [done, setDone] = useState(false)
+  const [local, setLocal] = useState("")
+  const features = useSelector((st) => st.settings.features) || {}
+  const canLocal = features.hostfs === true && features.hostfsWrite === true && features.hostfsMount === "rw"
 
   const call = async (fn, ok) => {
     setBusy(true)
@@ -47,12 +51,24 @@ export function ServerKeyPanel({ config, onChange, toast }) {
           ) : (
             <>
               <p className="text-xs text-muted-foreground">
-                {done ? "Done. Choose Server key when you connect." : "The key exists, but the server has to accept it. Add it to an account below, or paste this line into that account's ~/.ssh/authorized_keys yourself."}
+                {done ? "Done. Choose Server key when you connect." : "The key exists, but the server has to accept it. Add it to an account below (or on another machine with its password), or paste this line into that account's ~/.ssh/authorized_keys yourself."}
               </p>
               <div className="flex items-start gap-2">
                 <code className="min-w-0 flex-1 break-all rounded-lg bg-secondary/60 p-2 font-mono text-[11px]">{config.publicKey}</code>
                 <button aria-label="Copy public key" onClick={() => copyText(config.publicKey).then(() => toast.success("Copied"))} className="rounded-lg border border-border p-2 text-muted-foreground hover:text-foreground"><Copy className="h-4 w-4" /></button>
               </div>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  const ok = await call(() => authFetch("/api/ssh/server-key/install-local", json({ username: local.trim() })), "Key added to the account")
+                  if (ok) setDone(true)
+                }}
+                className="flex flex-wrap items-end gap-2"
+              >
+                <label className="min-w-[10rem] flex-1 text-xs text-muted-foreground">Add it to an account on this server<input value={local} autoComplete="off" autoCapitalize="off" placeholder="user name" onChange={(e) => setLocal(e.target.value)} className={field} disabled={!canLocal} required /></label>
+                <button type="submit" disabled={busy || !canLocal} className={toolBtn("primary")}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Add key</button>
+                {!canLocal && <p className="basis-full text-xs text-muted-foreground">No password needed, but it has to write to the server drive. Turn on the System drive and changes to it in Settings, Features, and make sure the server drive is mounted read-write.</p>}
+              </form>
               <form
                 onSubmit={async (e) => {
                   e.preventDefault()
