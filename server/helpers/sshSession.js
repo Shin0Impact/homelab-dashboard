@@ -117,7 +117,12 @@ export function installServerKey(target, publicKey, { knownFile = KNOWN_FILE } =
         stream.stderr.resume();
       });
     });
-    client.on("error", (err) => end({ error: explain(err, host, port) }));
+    client.on("error", (err) => {
+      const refused = err?.level === "client-authentication" || /authentication methods failed/i.test(String(err?.message));
+      end({ error: refused
+        ? `${host} refused the password for ${username}. It may only allow keys, or not allow ${username === "root" ? "root" : "that account"} to sign in with a password. Copy the public key and add it to ~/.ssh/authorized_keys on that machine yourself.`
+        : explain(err, host, port) });
+    });
     client.on("keyboard-interactive", (_n, _i, _l, prompts, reply) => reply(prompts.map(() => target.password)));
     try {
       client.connect({
