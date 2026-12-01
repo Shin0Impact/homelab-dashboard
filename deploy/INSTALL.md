@@ -1,35 +1,36 @@
-# Install on the server (Debian + Docker + Dockge layout)
+# Install on a server (Debian or Ubuntu)
 
-No `.env` file is needed.
+```
+curl -fsSL https://raw.githubusercontent.com/Shin0Impact/homelab-dashboard/revamp/install.sh | sudo bash
+```
 
-1. In Dockge create a stack named `homelab-dashboard` and paste
-   `deploy/compose.yaml` into it (the name must match, the dashboard uses it
-   to avoid stopping itself).
-2. On the server: `mkdir -p /opt/appdata/homelab-dashboard/data`
-3. Press Deploy. The first build takes a minute or two.
-4. Open `http://<server>:3333` and create the admin account immediately
-   (the first visitor becomes the admin).
+Then open the address it prints and create the admin account. The first visitor becomes the admin, so do it right away.
 
-By default the app runs as root, like Dockge. To run unprivileged, uncomment
-`PUID` and `PGID` in the compose file (use `id -u` / `id -g`); the container
-fixes the data folder ownership and joins the Docker socket group itself.
+## What the installer does
 
-Updating: the image is built from GitHub, so Dockge's Update button does not
-rebuild it. Run `docker compose build --no-cache && docker compose up -d` in
-`/opt/stacks/homelab-dashboard`.
+1. Installs Docker (and the Compose plugin) if they are missing.
+2. Creates `/opt/stacks/homelab-dashboard` and `/opt/appdata/homelab-dashboard/data`, owned by the user who ran `sudo`.
+3. Writes `/opt/stacks/homelab-dashboard/compose.yaml`. It downloads the ready-made image, or builds from GitHub if the image can't be downloaded.
+4. Starts the app and waits until it answers.
 
-## Updating with Dockge's Update button
+Running it again updates the app and leaves your compose file alone. You can also update from Settings, Updates.
 
-The default `compose.yaml` builds from GitHub, so Dockge's Update (which only pulls) can't refresh it.
-After you push, GitHub Actions publishes `ghcr.io/shin0impact/homelab-dashboard`. To use it:
+The dashboard can control Docker, which is the same as root on the server. Keep it on your home network or Tailscale and never expose it to the internet.
 
-1. On GitHub, open the repo's Packages, then `homelab-dashboard`, then Package settings, and make it public.
-2. Paste `deploy/compose.ghcr.yaml` into the stack instead of `compose.yaml`.
-3. From then on, Update in Dockge pulls the new image and recreates the container.
+## Optional extras
 
-Change `:revamp` to `:latest` once the branch is merged to `main`.
+All of these are edits to `/opt/stacks/homelab-dashboard/compose.yaml`, followed by `docker compose up -d`.
 
-## Disk health (SMART)
+- **More drives in Files:** add them to `FILE_ROOTS` as `path=Label`, comma separated, and mount them under `volumes:`.
+- **The whole server in Files (admins only):** uncomment `- /:/hostfs`. A System tab appears.
+- **SSH page:** open it and press Create server key, then add the key to your account with your password once.
+- **Update checks hitting GitHub's limit:** add `- GITHUB_TOKEN=<token>` (a token with no scopes).
+- **Disk health (SMART):** list your disks under `devices:` and add `SYS_RAWIO` to `cap_add`. Find them with `lsblk -d -o NAME,MODEL`. NVMe drives also need `SYS_ADMIN`.
+- **Run without root:** set `PUID` and `PGID` (use `id -u` and `id -g`).
+- **Remote access:** install Tailscale on the server before or after; if it is present when the installer first runs, the compose file mounts it so the Network page works.
 
-Optional. List your disks in the `devices:` block of the compose file and add `SYS_RAWIO` to `cap_add`
-(NVMe drives also need `SYS_ADMIN`). Metrics then shows temperature, power-on time and warnings per disk.
+## The ready-made image
+
+GitHub Actions publishes `ghcr.io/shin0impact/homelab-dashboard`. If the installer says it is building instead, make the package public once:
+GitHub, your profile, Packages, `homelab-dashboard`, Package settings, change visibility.
+Change `:revamp` to `:latest` in the compose file once the branch is merged to `main`.

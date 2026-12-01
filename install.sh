@@ -1,77 +1,148 @@
 #!/usr/bin/env bash
 #
-# Homelab OS installer
+# Homelab OS installer for Debian and Ubuntu.
 #
-#   curl -fsSL https://raw.githubusercontent.com/Shin0Impact/homelab-dashboard/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Shin0Impact/homelab-dashboard/revamp/install.sh | sudo bash
 #
-# Clones (or updates) the repo and builds + starts it with Docker Compose.
-# Safe to re-run: if it's already installed, this pulls the latest code and
-# rebuilds instead of cloning again.
+# Installs Docker if it is missing, lays out /opt/stacks and /opt/appdata, writes
+# the compose file, starts the app and prints the address. Re-running it updates
+# the app and leaves your compose file alone.
+#
+# Options (environment): BRANCH (default revamp), PORT (default 3333), DRY_RUN=1
+# prints the compose file it would write and changes nothing.
 #
 set -euo pipefail
 
-REPO_URL="https://github.com/Shin0Impact/homelab-dashboard.git"
-INSTALL_DIR="${INSTALL_DIR:-$HOME/homelab-os}"
+BRANCH="${BRANCH:-revamp}"
+PORT="${PORT:-3333}"
+OWNER_REPO="Shin0Impact/homelab-dashboard"
+IMAGE="ghcr.io/$(echo "$OWNER_REPO" | tr '[:upper:]' '[:lower:]'):${BRANCH}"
+STACK_DIR="/opt/stacks/homelab-dashboard"
+DATA_DIR="/opt/appdata/homelab-dashboard/data"
+OWNER="${SUDO_USER:-root}"
+DRY_RUN="${DRY_RUN:-0}"
 
-c_green() { printf '\033[0;32m%s\033[0m\n' "$1"; }
-c_red()   { printf '\033[0;31m%s\033[0m\n' "$1"; }
-c_dim()   { printf '\033[2m%s\033[0m\n' "$1"; }
+say()  { printf '%s\n' "$*"; }
+good() { printf '\033[0;32m%s\033[0m\n' "$*"; }
+dim()  { printf '\033[2m%s\033[0m\n' "$*"; }
+fail() { printf '\033[0;31mError: %s\033[0m\n' "$*" >&2; exit 1; }
 
-fail() {
-  c_red "Error: $1"
-  exit 1
+# The compose file. MODE is "image" (download) or "build" (from GitHub).
+compose_file() {
+  local mode="$1" ts=""
+  if [ -S /var/run/tailscale/tailscaled.sock ] && [ -x /usr/bin/tailscale ]; then
+    ts=$'      - /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock\n      - /usr/bin/tailscale:/usr/bin/tailscale:ro\n'
+  fi
+  echo "# /opt/stacks/homelab-dashboard/compose.yaml, written by the Homelab OS installer."
+  echo "# Data lives in /opt/appdata/homelab-dashboard/data."
+  echo "services:"
+  echo "  homelab-dashboard:"
+  if [ "$mode" = "build" ]; then
+    echo "    build:"
+    echo "      context: https://github.com/${OWNER_REPO}.git#${BRANCH}"
+    echo "    image: homelab-dashboard:local"
+  else
+    echo "    image: ${IMAGE}"
+  fi
+  cat <<EOF
+    container_name: homelab-dashboard
+    restart: unless-stopped
+    network_mode: host
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Only what the entrypoint needs to fix ownership and drop privileges.
+    cap_add:
+      - CHOWN
+      - FOWNER
+      - DAC_OVERRIDE
+      - SETUID
+      - SETGID
+    environment:
+      - NODE_ENV=production
+      - PORT=${PORT}
+      - STACKS_DIR=/opt/stacks
+      - SELF_STACK=homelab-dashboard
+      # More drives for the file manager: add them here as path=Label, comma separated.
+      - FILE_ROOTS=/opt/appdata=App data
+      - DISK_PATHS=/opt/stacks=System
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+${ts}      - /opt/stacks:/opt/stacks
+      - /opt/appdata:/opt/appdata
+      - ${DATA_DIR}:/app/server/data
+      # To browse the whole server from the Files page (admins only), uncomment:
+      # - /:/hostfs
+EOF
 }
 
+if [ "$DRY_RUN" = "1" ]; then
+  compose_file image
+  exit 0
+fi
+
 echo "Homelab OS installer"
-echo "======================"
-echo
+echo "===================="
+[ "$(id -u)" -eq 0 ] || fail "run this as root: curl -fsSL <url> | sudo bash"
+command -v curl >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq curl ca-certificates >/dev/null; }
 
-# --- Prerequisites ---------------------------------------------------------
-command -v git >/dev/null 2>&1 || fail "git is required but not installed. Install it, then re-run this script."
-command -v docker >/dev/null 2>&1 || fail "Docker is required but not installed. See https://docs.docker.com/engine/install/"
+# --- Docker ---------------------------------------------------------------
+if ! command -v docker >/dev/null 2>&1; then
+  say "Installing Docker..."
+  curl -fsSL https://get.docker.com | sh
+fi
+systemctl enable --now docker >/dev/null 2>&1 || true
+if ! docker compose version >/dev/null 2>&1; then
+  say "Installing the Docker Compose plugin..."
+  apt-get update -qq && apt-get install -y -qq docker-compose-plugin >/dev/null
+fi
+docker info >/dev/null 2>&1 || fail "Docker is installed but not running."
+if [ "$OWNER" != "root" ] && ! id -nG "$OWNER" | tr ' ' '\n' | grep -qx docker; then
+  usermod -aG docker "$OWNER"
+  dim "Added $OWNER to the docker group. Log out and back in for it to apply to your shell."
+fi
 
-if docker compose version >/dev/null 2>&1; then
-  COMPOSE="docker compose"
-elif command -v docker-compose >/dev/null 2>&1; then
-  COMPOSE="docker-compose"
+# --- Folders --------------------------------------------------------------
+mkdir -p "$STACK_DIR" "$DATA_DIR"
+chown "$OWNER" /opt/stacks /opt/appdata "$STACK_DIR" 2>/dev/null || true
+
+# --- Compose file and start ---------------------------------------------
+cd "$STACK_DIR"
+if [ -f compose.yaml ]; then
+  say "Existing install found: updating it."
+  if grep -q '^\s*build:' compose.yaml; then
+    docker compose build --no-cache
+  else
+    docker compose pull
+  fi
 else
-  fail "Docker Compose is required (either the 'docker compose' plugin or standalone 'docker-compose')."
+  if docker pull "$IMAGE" >/dev/null 2>&1; then
+    MODE=image
+    say "Downloaded the ready-made image."
+  else
+    MODE=build
+    say "No ready-made image available: it will be built from GitHub (a few minutes)."
+  fi
+  compose_file "$MODE" > compose.yaml
+  chown "$OWNER" compose.yaml 2>/dev/null || true
 fi
+docker compose up -d
 
-if ! docker info >/dev/null 2>&1; then
-  fail "Docker is installed but not reachable — is the daemon running, and does this user have permission to use it? (try: sudo usermod -aG docker \$USER, then log back in)"
-fi
-
-# --- Clone or update ---------------------------------------------------------
-if [ -d "$INSTALL_DIR/.git" ]; then
-  echo "Existing install found at $INSTALL_DIR — updating instead of cloning."
-  git -C "$INSTALL_DIR" pull --ff-only
-elif [ -e "$INSTALL_DIR" ]; then
-  fail "$INSTALL_DIR already exists and isn't a git repo. Set INSTALL_DIR to somewhere else and re-run, e.g.:\n  INSTALL_DIR=\$HOME/homelab-os-2 bash install.sh"
-else
-  echo "Cloning into $INSTALL_DIR..."
-  git clone --depth 1 "$REPO_URL" "$INSTALL_DIR"
-fi
-
-cd "$INSTALL_DIR"
-
-# --- Build & start -----------------------------------------------------------
-echo
-echo "Building and starting (this can take a minute on first run)..."
-$COMPOSE up -d --build
-
-echo
-c_green "Homelab OS is up."
-echo
-
-PORT="$(grep -oP '(?<=PORT=)\d+' docker-compose.yml | head -1)"
-PORT="${PORT:-3333}"
+# --- Wait, then say where it is -----------------------------------------
+say "Waiting for it to start..."
+for _ in $(seq 1 60); do
+  curl -fs -o /dev/null "http://127.0.0.1:${PORT}/" && break
+  sleep 2
+done
 
 LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
-if [ -n "$LAN_IP" ]; then
-  echo "Open:  http://${LAN_IP}:${PORT}"
-fi
+echo
+good "Homelab OS is running."
+echo
+[ -n "${LAN_IP:-}" ] && echo "Open:  http://${LAN_IP}:${PORT}"
 echo "  or:  http://localhost:${PORT}  (from this machine)"
 echo
-c_dim "First time? You'll land on a setup screen to create your admin account — no default password to look up."
-c_dim "To update later, just re-run this script (or: cd $INSTALL_DIR && git pull && $COMPOSE up -d --build)."
+dim "The first person to open it creates the admin account, so do that now."
+dim "Keep it on your home network or Tailscale. It can control Docker, so never expose it to the internet."
+dim "To update later, run this command again."

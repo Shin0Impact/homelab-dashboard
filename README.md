@@ -13,12 +13,19 @@ widgets, bookmarks and uptime checks.
 - **Host:** accurate RAM, disks, temperatures, Tailscale status
 - Users with Admin/Viewer roles; sessions are revocable
 
-## Run it
-See [`deploy/INSTALL.md`](deploy/INSTALL.md) for the server layout, or
-`docker compose up -d --build` with the repo's `docker-compose.yml`.
+## Install
+On a fresh Debian or Ubuntu server:
+
+```
+curl -fsSL https://raw.githubusercontent.com/Shin0Impact/homelab-dashboard/revamp/install.sh | sudo bash
+```
+
+It installs Docker if needed, sets up `/opt/stacks` and `/opt/appdata`, starts the app and prints the
+address. Open it and create the admin account. Run the same command later to update.
+See [`deploy/INSTALL.md`](deploy/INSTALL.md) for what it does and the optional extras.
 
 Environment: `PORT`, `PUID`, `PGID`, `STACKS_DIR`, `SELF_STACK`, `FILE_ROOTS`, `DISK_PATHS`,
-`JWT_SECRET`, `TRUST_PROXY`, `ICON_BASE_URL`.
+`JWT_SECRET`, `TRUST_PROXY`, `ICON_BASE_URL`, `GITHUB_TOKEN`, `SSH_KEY_FILE`.
 
 ## Security notes
 The container has access to the Docker socket, which is effectively root on the
