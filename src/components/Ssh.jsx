@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { useSelector } from "react-redux"
-import { Terminal as TermIcon, Plus, Trash2, Server, Unplug, Pencil, Check } from "lucide-react"
+import { Terminal as TermIcon, Plus, Trash2, Server, Unplug, Pencil, Check, Copy, X } from "lucide-react"
 import { Terminal } from "@xterm/xterm"
 import { FitAddon } from "@xterm/addon-fit"
 import "@xterm/xterm/css/xterm.css"
@@ -14,6 +14,38 @@ const KEYS = [
   ["Esc", "\x1b"], ["Tab", "\t"], ["↑", "\x1b[A"], ["↓", "\x1b[B"], ["←", "\x1b[D"], ["→", "\x1b[C"], ["|", "|"], ["~", "~"], ["/", "/"], ["-", "-"],
 ]
 const BLANK = { name: "", host: "127.0.0.1", port: "22", username: "", authType: "password", password: "", privateKey: "", passphrase: "", save: true }
+
+// Everything in the terminal as plain text, scrollback included. Wrapped lines are joined.
+function bufferText(term) {
+  const buf = term.buffer.active
+  const out = []
+  for (let i = 0; i < buf.length; i++) {
+    const line = buf.getLine(i)
+    if (!line) continue
+    const text = line.translateToString(true)
+    if (line.isWrapped && out.length) out[out.length - 1] += text
+    else out.push(text)
+  }
+  while (out.length && !out[out.length - 1].trim()) out.pop()
+  return out.join("\n")
+}
+
+async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    const ta = document.createElement("textarea")
+    ta.value = text
+    ta.style.position = "fixed"
+    ta.style.opacity = "0"
+    document.body.appendChild(ta)
+    ta.select()
+    const ok = document.execCommand("copy")
+    ta.remove()
+    return ok
+  }
+}
 
 // On a phone the on-screen keyboard covers the bottom of the page. This follows the
 // part of the screen that is still visible so the extra keys stay above the keyboard.
@@ -34,7 +66,11 @@ function useVisibleArea() {
 
 function Session({ target, onExit }) {
   const area = useVisibleArea()
+  const toast = useToast()
   const hostRef = useRef(null)
+  const termRef = useRef(null)
+  const copyRef = useRef(null)
+  const [copyText, setCopyText] = useState(null)
   const sendRef = useRef(() => {})
   const ctrlRef = useRef(false)
   const [state, setState] = useState("connecting")
@@ -71,6 +107,7 @@ function Session({ target, onExit }) {
     term.loadAddon(fit)
     term.open(hostRef.current)
     fit.fit()
+    termRef.current = term
 
     ;(async () => {
       try {
@@ -117,9 +154,25 @@ function Session({ target, onExit }) {
       disposed = true
       ro.disconnect()
       ws?.close()
+      termRef.current = null
       term.dispose()
     }
   }, [target])
+
+  const openCopy = async () => {
+    const term = termRef.current
+    if (!term) return
+    if (term.hasSelection()) {
+      const ok = await copyToClipboard(term.getSelection())
+      if (ok) toast.success("Copied the selection")
+      else toast.error("Could not copy")
+      return
+    }
+    setCopyText(bufferText(term))
+  }
+  useEffect(() => {
+    if (copyText !== null && copyRef.current) copyRef.current.scrollTop = copyRef.current.scrollHeight
+  }, [copyText])
 
   const live = state === "ready"
   return (
@@ -133,7 +186,10 @@ function Session({ target, onExit }) {
         <span className={`text-xs ${live ? "text-chart-2" : state === "connecting" ? "text-muted-foreground" : "text-destructive"}`}>
           {live ? "Connected" : state === "connecting" ? "Connecting…" : state === "closed" ? "Disconnected" : "Not connected"}
         </span>
-        <button onClick={onExit} className="ml-auto flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
+        <button onClick={openCopy} className="ml-auto flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
+          <Copy className="h-3.5 w-3.5" /> Copy text
+        </button>
+        <button onClick={onExit} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
           <Unplug className="h-3.5 w-3.5" /> {live || state === "connecting" ? "Disconnect" : "Back"}
         </button>
       </div>
@@ -149,6 +205,18 @@ function Session({ target, onExit }) {
             </button>
           )}
         </p>
+      )}
+      {copyText !== null && (
+        <div className="fixed inset-0 z-[70] flex flex-col gap-2 bg-background p-3">
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium">Select the text you want, then copy</p>
+            <button onClick={async () => { if (await copyToClipboard(copyText)) toast.success("Copied everything"); else toast.error("Could not copy") }} className="ml-auto flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium">
+              <Copy className="h-3.5 w-3.5" /> Copy all
+            </button>
+            <button onClick={() => setCopyText(null)} aria-label="Close" className="rounded-lg border border-border p-1.5"><X className="h-4 w-4" /></button>
+          </div>
+          <pre ref={copyRef} className="min-h-0 flex-1 select-text overflow-auto whitespace-pre-wrap break-all rounded-xl bg-[#09090b] p-3 font-mono text-xs [-webkit-user-select:text]">{copyText || "(nothing on the screen yet)"}</pre>
+        </div>
       )}
       <div ref={hostRef} className={`overflow-hidden rounded-xl bg-[#09090b] p-2 ${area ? "min-h-0 flex-1" : "h-[60dvh] min-h-[320px] md:h-[68vh]"}`} />
       <div onMouseDown={keepFocus} className="flex shrink-0 gap-1.5 overflow-x-auto pb-1 md:hidden" aria-label="Extra keys">
