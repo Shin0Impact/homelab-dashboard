@@ -352,12 +352,12 @@ function AppShell() {
   const meta = PAGE_META[page] || PAGE_META.dashboard
 
   return (
-    <div className="flex min-h-svh w-full flex-col bg-background text-foreground">
+    <div className="flex w-full flex-col bg-background text-foreground max-md:h-dvh max-md:overflow-hidden md:min-h-svh">
       {DEMO_MODE && <DemoBanner />}
       <div className="flex min-h-0 w-full flex-1 flex-col md:flex-row">
         <Sidebar user={user} current={page} onNavigate={goTo} onLogout={handleLogout} onSearch={() => setPaletteOpen(true)} />
 
-      <main className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
         <div className="hidden md:block">
           <Topbar title={meta.title} subtitle={meta.subtitle} onSearch={() => setPaletteOpen(true)} />
         </div>
