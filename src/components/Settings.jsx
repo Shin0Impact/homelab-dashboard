@@ -4,8 +4,7 @@ import { CategoriesSettings } from "./settings/CategoriesSettings"
 import { AppearanceSettings } from "./settings/AppearanceSettings"
 import { UserSettings } from "./settings/UserSettings"
 import { BackupSettings } from "./settings/BackupSettings"
-import { NotificationSettings } from "./settings/NotificationSettings"
-import { InstallSettings } from "./settings/InstallSettings"
+import { PhoneSettings } from "./settings/PhoneSettings"
 import { HomeNetworkSettings } from "./settings/HomeNetworkSettings"
 import { GithubTokenSettings } from "./settings/GithubTokenSettings"
 import { FeatureSettings } from "./settings/FeatureSettings"
@@ -46,9 +45,8 @@ export function Settings({ isAdmin = true, tab: requested = null, onTab }) {
         <CategoriesSettings isAdmin={isAdmin} />
         <HomeNetworkSettings />
         <FeatureSettings isAdmin={isAdmin} />
-        <InstallSettings />
+        <PhoneSettings isAdmin={isAdmin} />
         <GithubTokenSettings isAdmin={isAdmin} />
-        <NotificationSettings isAdmin={isAdmin} />
       </div>
       <UserSettings token={token} isAdmin={isAdmin} />
       <BackupSettings isAdmin={isAdmin} />
