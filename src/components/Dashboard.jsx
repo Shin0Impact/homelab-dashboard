@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense } from "react"
 import { useSelector } from "react-redux"
-import { Search, Plus, Store, Upload, RefreshCw, Check, LayoutGrid, List, StretchHorizontal } from "lucide-react"
+import { Search, Plus, Store, Upload, RefreshCw, Check, LayoutGrid, List, StretchHorizontal, ArrowUpDown } from "lucide-react"
 import { useDynamicPolling } from "./UIHelpers"
 import { HomeGreeting, QuickResources, ServiceActivity } from "./dashboard/RackHeader"
 import { ServiceTile } from "./dashboard/ServiceTile"
+import { SortableTiles, tileKey } from "./dashboard/SortableTiles"
 import { HomeSections } from "./dashboard/HomeSections"
 import { authFetch } from "../lib/api"
 import { getLaunchUrl } from "../lib/utils"
@@ -26,6 +27,8 @@ const isOnlineFn = (s) => s.online || s.status === "online" || s.state === "runn
 
 export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigate }) {
   const [query, setQuery] = useState("")
+  const [editing, setEditing] = useState(false)
+  const [saved, setSaved] = useState(null)
   const toast = useToast()
   const activity = useSelector((st) => st.telemetry.servicesTelemetry)
   // Apps with something recent in Activity, by container name.
@@ -90,10 +93,29 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
   const match = (s) => s.name?.toLowerCase().includes(query.toLowerCase())
   const isFav = (s) => s.is_favorite || s.favorite
   // Apps are the services that have a web page to open; the rest run in the background.
-  const apps = services.filter((s) => getLaunchUrl(s)).filter(match).sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+  // Saved order first (set by dragging), then the rest by name.
+  const rank = (s) => (saved ? saved.indexOf(tileKey(s)) : s.order ?? -1)
+  const byOrder = (a, b) => {
+    const ra = rank(a), rb = rank(b)
+    if (ra !== rb) return (ra < 0 ? Infinity : ra) - (rb < 0 ? Infinity : rb)
+    return (a.name || "").localeCompare(b.name || "")
+  }
+  const apps = services.filter((s) => getLaunchUrl(s)).filter(match).sort(byOrder)
   const pinned = apps.filter(isFav)
   const others = apps.filter((s) => !isFav(s))
   const background = services.filter((s) => !getLaunchUrl(s)).filter(match).sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+
+  const saveOrder = async (group, keys) => {
+    const rest = [...pinned, ...others].filter((s) => !group.includes(s)).map(tileKey)
+    const all = group === pinned ? [...keys, ...rest] : [...pinned.map(tileKey), ...keys]
+    setSaved(all)
+    try {
+      const res = await authFetch("/api/services/order", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keys: all }) })
+      if (!res.ok) throw new Error("Could not save the order")
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }
 
   const toggle = async (service) => {
     if (!isAdmin) return
@@ -128,6 +150,9 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
   }
 
   const tile = (s) => <ServiceTile key={s.id} variant={view} service={s} isOnline={isOnlineFn(s)} isLoading={!!loadingMap[s.id]} onToggle={toggle} onAction={onAction} isAdmin={isAdmin} attention={hot[(s.containerName || s.name || "").toLowerCase()]} />
+  const group = (list) => editing && !query
+    ? <SortableTiles items={list} render={tile} list={view === "list"} onMove={(keys) => saveOrder(list, keys)} />
+    : list.map(tile)
   const grid = {
     cards: "grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-3 2xl:grid-cols-4",
     grid: "grid grid-cols-3 gap-x-2.5 gap-y-4 min-[480px]:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8",
@@ -170,6 +195,12 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter apps" aria-label="Filter apps" className="w-full bg-transparent outline-none placeholder:text-muted-foreground" />
             </label>
+            {isAdmin && (
+              <button onClick={() => setEditing((v) => !v)} aria-pressed={editing} title="Drag apps into a new order"
+                className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm ${editing ? "border-primary bg-primary/15 text-primary" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}>
+                <ArrowUpDown className="h-4 w-4" />{editing ? "Done" : "Reorder"}
+              </button>
+            )}
             <div role="group" aria-label="Apps layout" className="flex rounded-full border border-border bg-card p-0.5">
               {VIEWS.map((v) => (
                 <button key={v.key} onClick={() => chooseView(v.key)} aria-pressed={view === v.key} aria-label={v.label} title={v.label}
@@ -190,13 +221,13 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
             {pinned.length > 0 && (
               <div className="space-y-2">
                 <h3 className="text-sm font-medium text-muted-foreground">Pinned</h3>
-                {listHead}<div className={grid}>{pinned.map(tile)}</div>
+                {listHead}<div className={grid}>{group(pinned)}</div>
               </div>
             )}
             {others.length > 0 && (
               <div className="space-y-2">
                 {pinned.length > 0 && <h3 className="text-sm font-medium text-muted-foreground">Everything else</h3>}
-                {pinned.length === 0 && listHead}<div className={grid}>{others.map(tile)}</div>
+                {pinned.length === 0 && listHead}<div className={grid}>{group(others)}</div>
               </div>
             )}
           </>

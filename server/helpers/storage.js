@@ -1,4 +1,5 @@
 import fs from "fs";
+import path from "path";
 import {
   DATA_FILE,
   USERS_FILE,
@@ -54,6 +55,21 @@ export function getCustomServices() {
 
 export function saveCustomServices(data) {
   atomicWrite(DATA_FILE, JSON.stringify(data, null, 2));
+}
+
+const ORDER_FILE = path.join(path.dirname(DATA_FILE), "service-order.json");
+
+export function getServiceOrder() {
+  try {
+    const keys = readJson(ORDER_FILE, []);
+    return Array.isArray(keys) ? keys : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveServiceOrder(keys) {
+  atomicWrite(ORDER_FILE, JSON.stringify(keys));
 }
 
 // Throws StorageCorruptError if users.json exists but can't be parsed.

@@ -2,7 +2,8 @@ import express from "express";
 import crypto from "crypto";
 import { docker } from "../helpers/dockerUtils.js";
 import { buildAllServices } from "../helpers/serviceList.js";
-import { getCustomServices, saveCustomServices } from "../helpers/storage.js";
+import { getCustomServices, saveCustomServices, getServiceOrder, saveServiceOrder } from "../helpers/storage.js";
+import { cleanOrder, withOrder } from "../helpers/serviceOrder.js";
 import { authenticateToken, requireAdmin } from "./auth.js";
 
 const router = express.Router();
@@ -18,7 +19,7 @@ async function handleGetServices(req, res) {
   res.setHeader("Content-Type", "application/json");
   try {
     const all = await buildAllServices(req);
-    const visible = all.filter((s) => !s.hidden);
+    const visible = withOrder(all.filter((s) => !s.hidden), getServiceOrder());
 
     res.json({
       services: visible,
@@ -78,6 +79,14 @@ router.post("/services", authenticateToken, requireAdmin, (req, res) => {
   } catch (err) {
     res.status(500).json({ error: "Failed to create service" });
   }
+});
+
+// Must come before /services/:id, or "order" would be taken as an id.
+router.put("/services/order", authenticateToken, requireAdmin, (req, res) => {
+  const keys = cleanOrder(req.body?.keys);
+  if (!keys) return res.status(400).json({ message: "keys must be a list of names" });
+  saveServiceOrder(keys);
+  res.json({ saved: keys.length });
 });
 
 router.put("/services/:id", authenticateToken, requireAdmin, async (req, res) => {
