@@ -18,6 +18,7 @@ import { Files } from "./components/Files"
 import { Metrics } from "./components/Metrics"
 import { Network } from "./components/Network"
 import { Storage } from "./components/Storage"
+import { ErrorBoundary } from "./components/ErrorBoundary"
 const Ssh = lazy(() => import("./components/Ssh"))
 import { CommandPalette } from "./components/CommandPalette"
 import { Sidebar, Topbar, SWIPE_PAGES } from "./components/Navigation"
@@ -308,7 +309,7 @@ function AppShell() {
   }
 
   const renderPage = (p, o = {}) => (
-    <>
+    <ErrorBoundary resetKey={p}>
           {p === "dashboard" && (
             <Dashboard
               services={services}
@@ -341,11 +342,11 @@ function AppShell() {
           {p === "apps" && <Apps isAdmin={isAdmin} onInstalled={fetchContainers} />}
           {p === "files" && <Files isAdmin={isAdmin} />}
                     {p === "network" && <Network />}
-          {p === "ssh" && <Suspense fallback={null}><Ssh isAdmin={isAdmin} /></Suspense>}
+          {p === "ssh" && <Suspense fallback={<p className="p-8 text-sm text-muted-foreground">Loading...</p>}><Ssh isAdmin={isAdmin} /></Suspense>}
           {p === "storage" && <Storage isAdmin={isAdmin} />}
           {p === "metrics" && <Metrics isAdmin={isAdmin} />}
           {p === "settings" && <Settings isAdmin={isAdmin} tab={o.preview ? o.tab : intent} onTab={(t) => !o.preview && goTo("settings", t)} />}
-    </>
+    </ErrorBoundary>
   )
 
   const meta = PAGE_META[page] || PAGE_META.dashboard

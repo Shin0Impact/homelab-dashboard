@@ -71,10 +71,10 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
   const match = (s) => s.name?.toLowerCase().includes(query.toLowerCase())
   const isFav = (s) => s.is_favorite || s.favorite
   // Apps are the services that have a web page to open; the rest run in the background.
-  const apps = services.filter((s) => getLaunchUrl(s)).filter(match).sort((a, b) => a.name.localeCompare(b.name))
+  const apps = services.filter((s) => getLaunchUrl(s)).filter(match).sort((a, b) => (a.name || "").localeCompare(b.name || ""))
   const pinned = apps.filter(isFav)
   const others = apps.filter((s) => !isFav(s))
-  const background = services.filter((s) => !getLaunchUrl(s)).filter(match).sort((a, b) => a.name.localeCompare(b.name))
+  const background = services.filter((s) => !getLaunchUrl(s)).filter(match).sort((a, b) => (a.name || "").localeCompare(b.name || ""))
 
   const toggle = async (service) => {
     if (!isAdmin) return

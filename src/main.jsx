@@ -10,12 +10,18 @@ import '@fontsource/barlow-condensed/500.css'
 import '@fontsource/barlow-condensed/600.css'
 import './index.css'
 import App from './App.jsx'
+import { ErrorBoundary, reloadOnce } from './components/ErrorBoundary.jsx'
+
+// Vite fires this when a lazy page chunk from an older build is gone after an update.
+window.addEventListener('vite:preloadError', (e) => { e.preventDefault(); reloadOnce() })
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Provider store={store}>
       <BrowserRouter>
-        <App />
+        <ErrorBoundary full>
+          <App />
+        </ErrorBoundary>
       </BrowserRouter>
     </Provider>
   </StrictMode>,

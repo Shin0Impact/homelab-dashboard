@@ -33,7 +33,7 @@ export function Containers({ services = [], onRefresh, isAdmin = false }) {
   const list = services
     .filter((s) => !s.isCustom)
     .filter((s) => `${s.name} ${s.image || ""} ${s.stack || ""}`.toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) => (a.stack || "").localeCompare(b.stack || "") || a.name.localeCompare(b.name))
+    .sort((a, b) => (a.stack || "").localeCompare(b.stack || "") || (a.name || "").localeCompare(b.name || ""))
 
   const act = async (s, action) => {
     setBusy((b) => ({ ...b, [s.id]: action }))
