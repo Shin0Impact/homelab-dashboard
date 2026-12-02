@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense } from "react"
 import { useSelector } from "react-redux"
-import { Search, Plus, Store, Upload, RefreshCw, LayoutGrid, List, StretchHorizontal } from "lucide-react"
+import { Search, Plus, Store, Upload, RefreshCw, Check, LayoutGrid, List, StretchHorizontal } from "lucide-react"
 import { useDynamicPolling } from "./UIHelpers"
 import { HomeGreeting, QuickResources, ServiceActivity } from "./dashboard/RackHeader"
 import { ServiceTile } from "./dashboard/ServiceTile"
@@ -59,6 +59,25 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
     fetchTailscale()
     fetchStorage()
   }, [])
+
+  // How many updates are waiting (stacks and this app), for the button below. The server
+  // keeps its own answer for a while, so asking now and then is cheap.
+  const [updates, setUpdates] = useState(null)
+  useEffect(() => {
+    if (!isAdmin) return
+    let live = true
+    const load = async () => {
+      try {
+        const res = await authFetch("/api/updates")
+        if (!res.ok || !live) return
+        const j = await res.json()
+        setUpdates((j.stacks || []).filter((x) => x.hasUpdate).length + (j.self?.available ? 1 : 0))
+      } catch { /* leave the last answer */ }
+    }
+    load()
+    const t = setInterval(load, 10 * 60 * 1000)
+    return () => { live = false; clearInterval(t) }
+  }, [isAdmin])
 
   useDynamicPolling(() => {
     if (onRefresh) onRefresh()
@@ -130,7 +149,13 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
               <button onClick={() => onNavigate("stacks", "new")} className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4" /> New stack</button>
               <button onClick={() => onNavigate("apps")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><Store className="h-4 w-4" /> Install an app</button>
               <button onClick={() => onNavigate("files")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><Upload className="h-4 w-4" /> Upload files</button>
-              <button onClick={() => onNavigate("maintenance")} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm hover:bg-secondary"><RefreshCw className="h-4 w-4" /> Check for updates</button>
+              <button
+                onClick={() => onNavigate("maintenance")}
+                className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm ${updates > 0 ? "border-primary bg-primary/15 font-medium text-primary hover:bg-primary/25" : "border-border bg-card hover:bg-secondary"}`}
+              >
+                {updates === 0 ? <Check className="h-4 w-4 text-chart-2" /> : <RefreshCw className="h-4 w-4" />}
+                {updates > 0 ? `${updates} update${updates === 1 ? "" : "s"} available` : updates === 0 ? "Up to date" : "Check for updates"}
+              </button>
             </section>
           )}
         </div>
