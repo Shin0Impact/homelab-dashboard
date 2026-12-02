@@ -48,8 +48,8 @@ export const glass =
 // name is tried in the larger selfh.st collection before the plain icon is shown.
 export function iconCandidates(url) {
   if (!url) return [];
-  const m = /homarr-labs\/dashboard-icons\/png\/([^/?#]+)\.png$/.exec(url);
-  return m ? [url, `https://cdn.jsdelivr.net/gh/selfhst/icons/png/${m[1]}.png`] : [url];
+  const m = /homarr-labs\/dashboard-icons\/(png|svg)\/([^/?#]+)\.(?:png|svg)$/.exec(url);
+  return m ? [url, `https://cdn.jsdelivr.net/gh/selfhst/icons/${m[1]}/${m[2]}.${m[1]}`] : [url];
 }
 
 export function ServiceIcon({ service, className = "h-9 w-9" }) {
@@ -76,11 +76,13 @@ export function ServiceIcon({ service, className = "h-9 w-9" }) {
 }
 
 // A logo from the icon CDN, with the same contrast plate as ServiceIcon.
-// When the CDN has no logo for the app, a letter tile stands in.
-export function StoreLogo({ src, name = "", className = "h-9 w-9" }) {
+// When neither collection has a logo for the app, a letter tile stands in.
+export function StoreLogo({ src: first, name = "", className = "h-9 w-9" }) {
+  const [step, setStep] = useState(0);
+  const src = iconCandidates(first)[step];
   const plate = useLogoPlate(src);
-  const [missing, setMissing] = useState(false);
-  if (missing) {
+  useEffect(() => { setStep(0); }, [first]);
+  if (!src) {
     return (
       <span className={`${className} flex shrink-0 items-center justify-center rounded-lg bg-primary/15 text-sm font-semibold text-primary`}>
         {name.charAt(0).toUpperCase()}
@@ -93,7 +95,7 @@ export function StoreLogo({ src, name = "", className = "h-9 w-9" }) {
       alt=""
       className={`${className} shrink-0 rounded-lg object-contain`}
       style={plate}
-      onError={() => setMissing(true)}
+      onError={() => setStep((n) => n + 1)}
     />
   );
 }
