@@ -65,7 +65,7 @@ export function ServiceIcon({ service, className = "h-9 w-9" }) {
       <img
         src={src}
         alt={service.name}
-        className={`${className} object-contain ${plate ? "box-border" : "p-0.5"}`}
+        className={`${className} object-contain ${plate?.border ? "box-border" : "p-0.5"}`}
         style={plate}
         onError={() => setStep((n) => n + 1)}
       />
