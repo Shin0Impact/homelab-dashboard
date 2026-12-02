@@ -44,20 +44,30 @@ export const CATEGORY_STYLES = {
 export const glass =
   "border border-border bg-card";
 
+// The icon library does not have every app. When the guessed logo is missing, the same
+// name is tried in the larger selfh.st collection before the plain icon is shown.
+export function iconCandidates(url) {
+  if (!url) return [];
+  const m = /homarr-labs\/dashboard-icons\/png\/([^/?#]+)\.png$/.exec(url);
+  return m ? [url, `https://cdn.jsdelivr.net/gh/selfhst/icons/png/${m[1]}.png`] : [url];
+}
+
 export function ServiceIcon({ service, className = "h-9 w-9" }) {
-  const [imgError, setImgError] = useState(false);
+  const [step, setStep] = useState(0);
   const FallbackIcon = ICONS[service?.icon] || Container;
+  const src = iconCandidates(service?.iconUrl)[step];
 
-  const plate = useLogoPlate(service?.iconUrl);
+  useEffect(() => { setStep(0); }, [service?.iconUrl]);
+  const plate = useLogoPlate(src);
 
-  if (service?.iconUrl && !imgError) {
+  if (src) {
     return (
       <img
-        src={service.iconUrl}
+        src={src}
         alt={service.name}
         className={`${className} object-contain ${plate ? "box-border" : "p-0.5"}`}
         style={plate}
-        onError={() => setImgError(true)}
+        onError={() => setStep((n) => n + 1)}
       />
     );
   }
