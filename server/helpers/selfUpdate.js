@@ -89,11 +89,12 @@ const commitCache = new Map();
 
 export function resetCommitCache() { commitCache.clear(); }
 
-export async function latestCommit(repo, fetchImpl) {
+// force skips the 30 minute memory but still sends the saved ETag, so GitHub answers 304 when nothing changed.
+export async function latestCommit(repo, fetchImpl, force = false) {
   const branch = repo.branch || "HEAD";
   const key = `${repo.owner}/${repo.repo}#${branch}`;
   const hit = commitCache.get(key);
-  if (hit && Date.now() - hit.at < COMMIT_TTL_MS) return hit.body;
+  if (!force && hit && Date.now() - hit.at < COMMIT_TTL_MS) return hit.body;
   const headers = { Accept: "application/vnd.github+json", "User-Agent": "homelab-os" };
   const token = (getGithubToken() || process.env.GITHUB_TOKEN || "").trim();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -115,7 +116,7 @@ export async function latestCommit(repo, fetchImpl) {
   return body;
 }
 
-export async function selfStatus(fetchImpl = fetch) {
+export async function selfStatus(fetchImpl = fetch, { force = false } = {}) {
   const self = await findSelf();
   if (!self) return { canUpdate: false, reason: "Could not find this app's own container. Is it started by compose?" };
   if (!self.file || !fs.existsSync(self.file)) {
@@ -136,7 +137,7 @@ export async function selfStatus(fetchImpl = fetch) {
     } else {
       const repo = repoFromCompose(compose);
       if (!repo) { out.note = "No GitHub repository found in the compose file, so I can't tell if there's a newer version."; return out; }
-      const j = await latestCommit(repo, fetchImpl);
+      const j = await latestCommit(repo, fetchImpl, force);
       const date = j.commit?.committer?.date || j.commit?.author?.date;
       out.latest = { sha: String(j.sha || "").slice(0, 7), date, message: String(j.commit?.message || "").split("\n")[0].slice(0, 100) };
       out.available = Boolean(created && date && Date.parse(date) > Date.parse(created) + 60_000);

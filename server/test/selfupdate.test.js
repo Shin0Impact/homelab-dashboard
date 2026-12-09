@@ -40,6 +40,13 @@ test("commit checks are cached, and a rate limit explains itself", async () => {
   await latestCommit(repo, ok);
   assert.equal(calls, 1);
 
+  // "Check now" asks again, and sends the saved ETag so an unchanged answer is a cheap 304.
+  const seen = [];
+  const again = async (_u, o) => { seen.push(o.headers["If-None-Match"]); return reply(304, {}, {}); };
+  const j = await latestCommit(repo, again, true);
+  assert.deepEqual(seen, ["e1"]);
+  assert.equal(j.sha, "abc");
+
   resetCommitCache();
   const limited = async () => reply(403, {}, { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 600) });
   await assert.rejects(() => latestCommit(repo, limited), /limiting requests/);

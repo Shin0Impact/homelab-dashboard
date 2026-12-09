@@ -13,7 +13,7 @@ let running = false;
 
 router.get("/updates", authenticateToken, requireAdmin, async (req, res) => {
   try {
-    const [stacks, self] = await Promise.all([getUpdateStatus(req.query.refresh === "1"), selfStatus()]);
+    const [stacks, self] = await Promise.all([getUpdateStatus(req.query.refresh === "1"), selfStatus(undefined, { force: req.query.refresh === "1" })]);
     res.json({ ...stacks, self, applying: running });
   } catch (err) {
     res.status(500).json({ message: `Could not check for updates: ${err.message}` });
