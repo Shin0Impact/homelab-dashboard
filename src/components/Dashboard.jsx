@@ -6,6 +6,7 @@ import { HomeGreeting, QuickResources, ServiceActivity } from "./dashboard/RackH
 import { ServiceTile } from "./dashboard/ServiceTile"
 import { SortableTiles, tileKey } from "./dashboard/SortableTiles"
 import { DriveWatch } from "./dashboard/DriveWatch"
+import { StorageAlert } from "./dashboard/StorageAlert"
 import { HomeSections } from "./dashboard/HomeSections"
 import { authFetch } from "../lib/api"
 import { getLaunchUrl } from "../lib/utils"
@@ -188,6 +189,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
         <QuickResources storage={storage} />
       </div>
 
+      <StorageAlert isAdmin={isAdmin} />
       <DriveWatch isAdmin={isAdmin} />
 
       <section className="space-y-5" aria-label="Apps">

@@ -29,6 +29,7 @@ import pushRoutes from "./routes/push.js";
 import { startScheduler } from "./helpers/scheduler.js";
 import { startMountWatch } from "./helpers/mountWatch.js";
 import storageWatchRoutes from "./routes/storageWatch.js";
+import storageAlertRoutes from "./routes/storageAlert.js";
 import { auditMiddleware } from "./helpers/audit.js";
 import containerRoutes, { attachTerminal } from "./routes/containers.js";
 
@@ -68,6 +69,7 @@ app.use("/api", homepageRoutes);
 app.use("/api", fileRoutes);
 app.use("/api", diskRoutes);
 app.use("/api", storageWatchRoutes);
+app.use("/api", storageAlertRoutes);
 app.use("/api", lanRoutes);
 app.use("/api", sshRoutes);
 app.use("/api", activityRoutes);
