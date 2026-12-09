@@ -10,6 +10,7 @@ const FEATURES = [
   { key: "hostfs", label: "System drive in Files", hint: "Lets admins browse the whole server from the Files page." },
   { key: "hostfsWrite", label: "Allow changes to the System drive", hint: "Lets admins edit, move and delete system files. Off means look only.", needs: "hostfs" },
   { key: "ssh", label: "SSH terminal", hint: "Lets admins open a shell on this server or other machines." },
+  { key: "mountwatch", label: "Drive watch", hint: "Warns when a drive from fstab is not mounted or an app is writing to the system disk instead. Needs the System drive.", needs: "hostfs" },
   { key: "lan", label: "Local network scan", hint: "Lists the devices found on your home network." },
 ]
 

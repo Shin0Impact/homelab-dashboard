@@ -25,10 +25,11 @@ test("optional features start off and the GitHub token is write-only", async () 
   const fresh = await boot({}, {});
   try {
     const s = await (await fetch(fresh.base + "/settings")).json();
-    assert.deepEqual(s.features, { hostfs: false, hostfsWrite: false, ssh: false, lan: false });
+    assert.deepEqual(s.features, { hostfs: false, hostfsWrite: false, ssh: false, lan: false, mountwatch: false });
     assert.equal((await fetch(fresh.base + "/settings/system")).status, 401);
     assert.deepEqual(await (await fresh.call("/settings/system")).json(), { hostfsMount: null });
     assert.equal((await fresh.call("/network/lan")).status, 403);
+    assert.equal((await fresh.call("/storage-watch")).status, 403);
     assert.equal((await fresh.put("/settings/github-token", { token: "ghp_abc123" })).status, 200);
     const got = await (await fresh.call("/settings/github-token")).json();
     assert.deepEqual(got, { set: true });
