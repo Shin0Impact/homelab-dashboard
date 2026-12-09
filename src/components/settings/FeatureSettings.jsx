@@ -5,6 +5,7 @@ import { Section } from "./Section"
 import { authFetch } from "../../lib/api"
 import { setSettings } from "../../store/settingsSlice"
 import { useSystemInfo } from "../../lib/useSystemInfo"
+import { RemountSettings } from "./RemountSettings"
 
 const FEATURES = [
   { key: "hostfs", label: "System drive in Files", hint: "Lets admins browse the whole server from the Files page." },
@@ -63,6 +64,7 @@ export function FeatureSettings({ isAdmin }) {
           )
         })}
       </ul>
+      {isAdmin && features.mountwatch === true && <RemountSettings />}
     </Section>
   )
 }

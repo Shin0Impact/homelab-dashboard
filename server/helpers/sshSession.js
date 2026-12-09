@@ -155,7 +155,7 @@ export function forgetHostKey(hostPort, file = KNOWN_FILE) {
   writeJson(file, known);
 }
 
-function explain(err, host, port) {
+export function explain(err, host, port) {
   const m = String(err?.message || err);
   if (err?.level === "client-authentication" || /authentication methods failed/i.test(m)) return "Login refused. Check the user name and the password or key.";
   if (/ECONNREFUSED/.test(m)) return `Nothing is listening on ${host}:${port}. Is SSH running there?`;

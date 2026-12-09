@@ -104,6 +104,7 @@ export function describe(method, url, status, body = {}) {
   if (method === "PUT" && u === "/api/homepage") return { text: "Changed overview settings (widgets, monitors, alerts)" };
   if (method === "PUT" && u === "/api/settings") return { text: "Changed dashboard settings" };
   if (method === "POST" && u === "/api/services") return { text: "Added a custom service" };
+  if (method === "POST" && u === "/api/remount") return { text: "Tried to remount a drive" };
   if (method === "PUT" && u === "/api/services/order") return { text: "Reordered the apps on Home" };
   if (method === "PUT" && u.startsWith("/api/services/")) return { text: "Edited a service" };
   if (method === "DELETE" && u.startsWith("/api/services/")) return { text: "Removed a service" };
