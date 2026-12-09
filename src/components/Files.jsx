@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react"
-import { Home, ArrowUp, FolderInput, Folder, File as FileIcon, Upload, FolderPlus, Download, Pencil, Trash2, ChevronRight, Loader2, Copy, Scissors, ClipboardPaste, FileEdit, Archive, X } from "lucide-react"
+import { Home, ArrowUp, FolderInput, Folder, File as FileIcon, Upload, FolderPlus, FilePlus, Download, Pencil, Trash2, ChevronRight, Loader2, Copy, Scissors, ClipboardPaste, FileEdit, Archive, X } from "lucide-react"
 import { authFetch, getToken } from "../lib/api"
 import { glass } from "./UIHelpers"
 import { useToast } from "./Toast"
@@ -67,6 +67,7 @@ export function Files({ isAdmin = false }) {
   const [uploading, setUploading] = useState(null)
   const [previewName, setPreviewName] = useState(null)
   const [editName, setEditName] = useState(null)
+  const [newEdit, setNewEdit] = useState(null)
   const openFile = (e) => (canEdit(e) ? setEditName(e.name) : canPreview(e) && setPreviewName(e.name))
   const [selected, setSelected] = useState(() => new Set())
   const [clipboard, setClipboard] = useState(null) // { mode, root, paths }
@@ -108,6 +109,7 @@ export function Files({ isAdmin = false }) {
 
   usePageActions([
     { label: uploading ? "Uploading…" : "Upload", icon: Upload, onClick: () => !uploading && fileInput.current?.click() },
+    { label: "New file", icon: FilePlus, onClick: () => fabActions.current.newFile?.() },
     { label: "New folder", icon: FolderPlus, onClick: () => fabActions.current.mkdir?.() },
     clipboard && { label: `Paste ${clipboard.paths.length} here`, icon: ClipboardPaste, onClick: () => fabActions.current.paste?.() },
     trashInfo.items > 0 && { label: "Empty trash", icon: Trash2, onClick: () => fabActions.current.emptyTrash?.() },
@@ -142,13 +144,26 @@ export function Files({ isAdmin = false }) {
     load()
   }
 
-  const mkdir = async () => {
-    const name = await askConfirm({ title: "New folder", confirmLabel: "Create", input: { placeholder: "Folder name" } })
-    if (!name) return
-    const res = await authFetch("/api/files/mkdir", json({ root, path: cwd, name }))
-    if (!res.ok) return fail(res, "Could not create folder")
+  // Starts in the open folder, but the whole path can be changed. Folders that do not exist yet are created.
+  const create = async (type) => {
+    const label = type === "file" ? "file" : "folder"
+    const typed = await askConfirm({
+      title: `New ${label}`,
+      message: "Path inside this drive. Any folders that do not exist yet are created.",
+      confirmLabel: "Create",
+      input: { defaultValue: cwd === "/" ? "/" : `${cwd}/`, label: `Path of the new ${label}` },
+    })
+    if (!typed || !typed.trim() || typed.trim() === "/") return
+    let path = typed.trim()
+    if (!path.startsWith("/")) path = `${cwd === "/" ? "" : cwd}/${path}`
+    const res = await authFetch("/api/files/create", json({ root, path, type }))
+    if (!res.ok) return fail(res, `Could not create the ${label}`)
+    const made = (await res.json().catch(() => ({}))).path || path
+    if (type === "file") setNewEdit({ path: made, name: made.split("/").pop() })
+    else toast.success(`Created ${made}`)
     load()
   }
+  const mkdir = () => create("folder")
 
   const rename = async (e) => {
     const newName = await askConfirm({ title: "Rename", confirmLabel: "Rename", input: { defaultValue: e.name } })
@@ -289,7 +304,7 @@ export function Files({ isAdmin = false }) {
     a.remove()
   }
 
-  Object.assign(fabActions.current, { mkdir, paste, emptyTrash })
+  Object.assign(fabActions.current, { mkdir, newFile: () => create("file"), paste, emptyTrash })
 
   const quick = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border bg-secondary/40 px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
   // Jump links: the App data drive, and common server folders when the System drive is mounted.
@@ -316,6 +331,10 @@ export function Files({ isAdmin = false }) {
           {shortcuts.map((q) => (
             <button key={q.label} onClick={() => switchRoot(q.root, q.path)} className={quick}><Folder className="h-3.5 w-3.5" /> {q.label}</button>
           ))}
+        </div>
+        <div className="hidden shrink-0 items-center gap-2 pl-2 sm:flex">
+          <button onClick={() => create("file")} className={quick} title="New file"><FilePlus className="h-3.5 w-3.5" /> New file</button>
+          <button onClick={() => create("folder")} className={quick} title="New folder"><FolderPlus className="h-3.5 w-3.5" /> New folder</button>
         </div>
         <div className="ml-auto flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-sm text-muted-foreground">
           {crumbs.map((c, i) => (
@@ -374,8 +393,8 @@ export function Files({ isAdmin = false }) {
               <span className="truncate">{e.name}</span>
             </button>
             <div className="flex shrink-0 items-center gap-3">
-              <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">{fmtSize(e.size)}</span>
-              <div className="flex items-center gap-1 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+              <span className="hidden w-16 text-right font-mono text-[11px] tabular-nums text-muted-foreground sm:inline-block">{fmtSize(e.size)}</span>
+              <div className="flex items-center justify-end gap-1 sm:w-[220px] sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-within:opacity-100">
                 {canEdit(e) && <button onClick={() => setEditName(e.name)} title="Edit" className="rounded p-1.5 text-muted-foreground hover:text-foreground"><FileEdit className="h-4 w-4" /></button>}
                 <button onClick={() => putOnClipboard("copy", [e.name])} title="Copy" className="rounded p-1.5 text-muted-foreground hover:text-foreground"><Copy className="h-4 w-4" /></button>
                 <button onClick={() => putOnClipboard("cut", [e.name])} title="Cut" className="rounded p-1.5 text-muted-foreground hover:text-foreground"><Scissors className="h-4 w-4" /></button>
@@ -391,6 +410,7 @@ export function Files({ isAdmin = false }) {
         {!loading && entries.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">This folder is empty.</p>}
       </div>
 
+      {newEdit && <FileEditor root={root} path={newEdit.path} name={newEdit.name} onClose={() => { setNewEdit(null); load() }} />}
       {editName && <FileEditor root={root} path={join(editName)} name={editName} onClose={() => { setEditName(null); load() }} />}
 
       {previewIndex >= 0 && (

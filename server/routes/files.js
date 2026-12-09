@@ -107,6 +107,40 @@ router.post("/files/mkdir", wrap(async (req, res) => {
   res.status(201).json({ ok: true });
 }));
 
+// Creates a file or folder at a full path inside a root, making any missing folders on the way.
+router.post("/files/create", wrap(async (req, res) => {
+  const { root: idx, path: rel, type } = req.body || {};
+  if (type !== "file" && type !== "folder") throw httpError(400, "type must be file or folder");
+  if (typeof rel !== "string" || rel.includes("\0")) throw httpError(400, "Bad path");
+  const parts = rel.split("/").filter(Boolean);
+  if (!parts.length) throw httpError(400, "Enter a name");
+  if (parts.some((p) => !validName(p))) throw httpError(400, "That path has an invalid name in it");
+  if (type === "file" && rel.endsWith("/")) throw httpError(400, "A file name cannot end with a slash");
+  const { rootReal } = resolveSafe(idx, "/");
+  const inside = (p) => p === rootReal || p.startsWith(rootReal + path.sep);
+  // The deepest folder that exists must resolve inside the root, then the rest is created under it.
+  let base = rootReal;
+  let i = 0;
+  for (; i < parts.length; i++) {
+    const next = path.join(base, parts[i]);
+    let real;
+    try { real = fs.realpathSync(next); } catch { break; }
+    if (!inside(real)) throw httpError(403, "Outside allowed folders");
+    if (i < parts.length - 1 && !fs.statSync(real).isDirectory()) throw httpError(409, `${parts.slice(0, i + 1).join("/")} is a file, not a folder`);
+    if (i === parts.length - 1) throw httpError(409, "Already exists");
+    base = real;
+  }
+  const rest = parts.slice(i);
+  const target = path.join(base, ...rest);
+  if (!inside(target)) throw httpError(403, "Outside allowed folders");
+  if (type === "folder") fs.mkdirSync(target, { recursive: true });
+  else {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, "", { flag: "wx" });
+  }
+  res.status(201).json({ ok: true, path: "/" + path.relative(rootReal, target).split(path.sep).join("/") });
+}));
+
 router.post("/files/rename", wrap(async (req, res) => {
   const { root, path: rel, newName } = req.body || {};
   if (!validName(newName)) throw httpError(400, "Invalid name");

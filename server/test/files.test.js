@@ -34,6 +34,25 @@ test("copy and move a file, refuse overwrite and self-nesting", async () => {
   assert.ok(fs.existsSync(path.join(tmp, "root/b.txt")));
 });
 
+test("create makes missing folders on the way, for files and folders", async () => {
+  const r = await post("/files/create", { root: 0, path: "/new/deep/notes.txt", type: "file" });
+  assert.equal(r.status, 201);
+  assert.ok(fs.existsSync(path.join(tmp, "root/new/deep/notes.txt")));
+  assert.equal((await post("/files/create", { root: 0, path: "/new/deep/notes.txt", type: "file" })).status, 409);
+  assert.equal((await post("/files/create", { root: 0, path: "/more/a/b/", type: "folder" })).status, 201);
+  assert.ok(fs.statSync(path.join(tmp, "root/more/a/b")).isDirectory());
+  assert.equal((await post("/files/create", { root: 0, path: "/new/deep/notes.txt/x", type: "file" })).status, 409);
+});
+
+test("create refuses to leave the root", async () => {
+  for (const p of ["/../escape.txt", "/a/../../escape.txt", "/x/./y"]) {
+    assert.equal((await post("/files/create", { root: 0, path: p, type: "file" })).status, 400, p);
+  }
+  fs.symlinkSync("/tmp", path.join(tmp, "root/link"));
+  assert.equal((await post("/files/create", { root: 0, path: "/link/evil.txt", type: "file" })).status, 403);
+  assert.ok(!fs.existsSync("/tmp/evil.txt"));
+});
+
 test("text edit round trip with stale-write protection", async () => {
   const got = await (await call("/files/text?root=0&path=/a.txt")).json();
   assert.equal(got.content, "hello");
