@@ -141,6 +141,8 @@ export function UpdatesTab() {
       {error && <p className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
       {note && <p className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> {note}</p>}
 
+      <OutputPane text={out.text} running={out.running} className="max-h-72" />
+
       {self && (
         <section className="rounded-xl border border-border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -178,7 +180,6 @@ export function UpdatesTab() {
         ))}
       </section>
 
-      <OutputPane text={out.text} running={out.running} className="max-h-72" />
       <p className="text-xs text-muted-foreground">Containers started with plain docker run (not compose) and locally built images aren't checked. Before updating, each stack's compose file is saved so you can load an older version from the stack editor.</p>
     </div>
   )
