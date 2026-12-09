@@ -15,6 +15,7 @@ const PREVIEW_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|mp4|m4v|webm|mkv|mov|ogv|mp3
 // Anything small that is not obviously a binary. The server still refuses files that contain null bytes.
 const BINARY_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|ico|heic|mp4|m4v|webm|mkv|mov|avi|ogv|mp3|flac|wav|ogg|opus|m4a|aac|pdf|zip|gz|tgz|bz2|xz|7z|rar|tar|iso|img|bin|exe|dll|so|db|sqlite|sqlite3|woff2?|ttf|otf|docx?|xlsx?|pptx?)$/i
 const canEdit = (e) => !e.dir && (e.size ?? 0) <= 1024 * 1024 && !BINARY_EXT.test(e.name)
+// Text opens in the editor; images, video, audio and PDFs open in the viewer.
 const canPreview = (e) => !e.dir && PREVIEW_EXT.test(e.name)
 
 function fmtSize(n) {
@@ -66,6 +67,7 @@ export function Files({ isAdmin = false }) {
   const [uploading, setUploading] = useState(null)
   const [previewName, setPreviewName] = useState(null)
   const [editName, setEditName] = useState(null)
+  const openFile = (e) => (canEdit(e) ? setEditName(e.name) : canPreview(e) && setPreviewName(e.name))
   const [selected, setSelected] = useState(() => new Set())
   const [clipboard, setClipboard] = useState(null) // { mode, root, paths }
   const [progress, setProgress] = useState(null) // { name, pct, index, total }
@@ -365,8 +367,8 @@ export function Files({ isAdmin = false }) {
           <div key={e.name} onContextMenu={(ev) => openMenu(ev, rowItems(e))} className={`group flex items-center justify-between gap-3 border-b border-border px-4 py-2 last:border-0 hover:bg-secondary/20 ${selected.has(e.name) ? "bg-primary/5" : ""}`}>
             <input type="checkbox" checked={selected.has(e.name)} onChange={() => toggle(e.name)} aria-label={`Select ${e.name}`} className="shrink-0" />
             <button
-              onClick={() => (e.dir ? setCwd(join(e.name)) : canPreview(e) && setPreviewName(e.name))}
-              className={`flex min-w-0 flex-1 items-center gap-3 text-left text-sm ${e.dir || canPreview(e) ? "cursor-pointer" : "cursor-default"}`}
+              onClick={() => (e.dir ? setCwd(join(e.name)) : openFile(e))}
+              className={`flex min-w-0 flex-1 items-center gap-3 text-left text-sm ${e.dir || canEdit(e) || canPreview(e) ? "cursor-pointer" : "cursor-default"}`}
             >
               {e.dir ? <Folder className="h-4 w-4 shrink-0 text-amber-400" /> : <FileIcon className="h-4 w-4 shrink-0 text-muted-foreground" />}
               <span className="truncate">{e.name}</span>
