@@ -12,8 +12,9 @@ import { MovePicker } from "./files/MovePicker"
 import { usePageActions } from "../lib/pageChrome"
 
 const PREVIEW_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|mp4|m4v|webm|mkv|mov|ogv|mp3|flac|wav|ogg|opus|m4a|aac|pdf|txt|md|log|json|ya?ml|toml|ini|conf|env|csv|xml|sh|js|ts|py|css|html|srt|nfo)$/i
-const EDIT_EXT = /\.(txt|md|log|json|ya?ml|toml|ini|conf|env|csv|xml|sh|js|ts|py|css|html|srt|nfo|service|timer|cfg|list|sql|rules)$|^(\.env.*|Dockerfile|compose\.ya?ml)$/i
-const canEdit = (e) => !e.dir && (e.size ?? 0) <= 1024 * 1024 && EDIT_EXT.test(e.name)
+// Anything small that is not obviously a binary. The server still refuses files that contain null bytes.
+const BINARY_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|ico|heic|mp4|m4v|webm|mkv|mov|avi|ogv|mp3|flac|wav|ogg|opus|m4a|aac|pdf|zip|gz|tgz|bz2|xz|7z|rar|tar|iso|img|bin|exe|dll|so|db|sqlite|sqlite3|woff2?|ttf|otf|docx?|xlsx?|pptx?)$/i
+const canEdit = (e) => !e.dir && (e.size ?? 0) <= 1024 * 1024 && !BINARY_EXT.test(e.name)
 const canPreview = (e) => !e.dir && PREVIEW_EXT.test(e.name)
 
 function fmtSize(n) {
