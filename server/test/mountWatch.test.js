@@ -24,7 +24,7 @@ test("nothing wrong when every drive is mounted", () => {
 test("the Frigate case: drive not mounted, container writing to the system disk", () => {
   const r = evaluate({ mountpoints: ["/mnt/4TB1"], mounted: new Set(), binds: [{ container: "frigate", source: "/mnt/4TB1/frigate", dest: "/media/frigate" }, { container: "other", source: "/opt/x", dest: "/x" }] });
   assert.equal(r.problems.length, 2);
-  assert.match(r.problems[1], /frigate uses \/mnt\/4TB1\/frigate/);
+  assert.match(r.problems[1], /Frigate is recording to the system disk instead of \/mnt\/4TB1/);
   assert.equal(r.frigate.onSystemDisk, true);
   assert.deepEqual(r.writers.map((w) => w.container), ["frigate"]);
 });

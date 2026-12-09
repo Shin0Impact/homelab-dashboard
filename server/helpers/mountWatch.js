@@ -46,7 +46,9 @@ export function evaluate({ mountpoints, mounted, binds }) {
     const key = `${w.container}|${w.mountpoint}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    problems.push(`${w.container} uses ${w.source}, but ${w.mountpoint} is not mounted, so it is writing to the system disk.`);
+    problems.push(/frigate/i.test(w.container)
+      ? `Frigate is recording to the system disk instead of ${w.mountpoint}, because the drive is not mounted.`
+      : `${w.container} uses ${w.source}, but ${w.mountpoint} is not mounted, so it is writing to the system disk.`);
   }
 
   const fb = binds.filter((b) => /frigate/i.test(b.container) && /^\/media\/frigate\/?$/.test(b.dest))[0];
