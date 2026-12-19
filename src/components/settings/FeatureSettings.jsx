@@ -13,6 +13,7 @@ const FEATURES = [
   { key: "ssh", label: "SSH terminal", hint: "Lets admins open a shell on this server or other machines." },
   { key: "mountwatch", label: "Drive watch", hint: "Warns when a drive from fstab is not mounted or an app is writing to the system disk instead. Needs the System drive.", needs: "hostfs" },
   { key: "storagecheck", label: "Storage check result", hint: "Shows a warning on Home from your own storage check script (storage.json in /opt/appdata/homelab-alerts)." },
+  { key: "ups", label: "UPS status", hint: "Shows the battery, load and power state of your UPS on Home. Reads from a NUT server on this machine (127.0.0.1:3493, UPS named ups)." },
   { key: "lan", label: "Local network scan", hint: "Lists the devices found on your home network." },
 ]
 

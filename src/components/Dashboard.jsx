@@ -7,6 +7,7 @@ import { ServiceTile } from "./dashboard/ServiceTile"
 import { SortableTiles, tileKey } from "./dashboard/SortableTiles"
 import { DriveWatch } from "./dashboard/DriveWatch"
 import { StorageAlert } from "./dashboard/StorageAlert"
+import { PowerCard } from "./dashboard/PowerCard"
 import { HomeSections } from "./dashboard/HomeSections"
 import { authFetch } from "../lib/api"
 import { getLaunchUrl } from "../lib/utils"
@@ -191,6 +192,7 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
 
       <StorageAlert isAdmin={isAdmin} />
       <DriveWatch isAdmin={isAdmin} />
+      <PowerCard isAdmin={isAdmin} />
 
       <section className="space-y-5" aria-label="Apps">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
