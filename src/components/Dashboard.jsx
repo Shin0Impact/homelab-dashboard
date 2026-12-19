@@ -192,7 +192,6 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
 
       <StorageAlert isAdmin={isAdmin} />
       <DriveWatch isAdmin={isAdmin} />
-      <PowerCard isAdmin={isAdmin} />
 
       <section className="space-y-5" aria-label="Apps">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -251,6 +250,8 @@ export function Dashboard({ services = [], onRefresh, isAdmin = false, onNavigat
       <HomeSections isAdmin={isAdmin} onNavigate={onNavigate} />
 
       <ServiceActivity />
+
+      <PowerCard isAdmin={isAdmin} />
       {logs && <LogModal container={logs} onClose={() => setLogs(null)} />}
       {shell && (
         <Suspense fallback={null}>
