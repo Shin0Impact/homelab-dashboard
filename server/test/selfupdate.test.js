@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { detectMode, repoFromCompose, buildScript, latestCommit, resetCommitCache } from "../helpers/selfUpdate.js";
+import { detectMode, repoFromCompose, buildScript, applyScript, tidyLeftovers, latestCommit, resetCommitCache } from "../helpers/selfUpdate.js";
 
 test("detects build vs pull from the compose file", () => {
   assert.equal(detectMode("services:\n  a:\n    build:\n      context: https://github.com/o/r.git#revamp\n"), "build");
@@ -18,6 +18,17 @@ test("the helper script builds first and only then recreates; quotes odd paths",
   assert.match(s, /it'\\''s/);
   assert.match(s, /FAILED, the running version was left alone/);
   assert.match(buildScript({ mode: "pull", project: "p", file: "/f.yaml", service: "s", logFile: "/l" }), / pull 's' &&/);
+});
+
+test("stopped leftovers from an interrupted recreate are removed before the update runs", () => {
+  const t = tidyLeftovers("homelab-dashboard");
+  assert.match(t, /label=com\.docker\.compose\.project=homelab-dashboard/);
+  assert.match(t, /status=exited/);
+  assert.match(t, /\^\[0-9a-f\]\{12\}_/);
+  assert.doesNotMatch(t, /status=running/);
+  const s = buildScript({ mode: "build", project: "homelab-dashboard", file: "/f.yaml", service: "s", logFile: "/l" });
+  assert.ok(s.indexOf("removed leftover container") < s.indexOf("build --no-cache"));
+  assert.match(applyScript({ project: "p", file: "/f.yaml", service: "s", logFile: "/l" }), /removed leftover container/);
 });
 
 test("locateComposeFile prefers the label, then falls back to the stacks folder", async () => {

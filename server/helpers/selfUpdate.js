@@ -22,6 +22,14 @@ export function repoFromCompose(composeText) {
   return null;
 }
 
+// Compose renames the old container to <id>_<name> while it recreates it. If an earlier
+// run died half way, that stopped copy stays and blocks the next rename. Remove only
+// stopped containers of this project that carry that prefix.
+export function tidyLeftovers(project) {
+  const find = `docker ps -a --filter ${q(`label=com.docker.compose.project=${project}`)} --filter status=exited --filter status=created --filter status=dead --format '{{.Names}}'`;
+  return `${find} | grep -E '^[0-9a-f]{12}_' | while read -r n; do docker rm "$n" >/dev/null && echo "removed leftover container $n"; done; true`;
+}
+
 export function buildScript({ mode, project, file, service, logFile }) {
   const base = `docker compose -p ${q(project)} -f ${q(file)}`;
   const first = mode === "build" ? `${base} build --no-cache ${q(service)}` : `${base} pull ${q(service)}`;
@@ -29,6 +37,7 @@ export function buildScript({ mode, project, file, service, logFile }) {
     "sleep 3",
     `exec >> ${q(logFile)} 2>&1`,
     `echo "== $(date -u +%FT%TZ) self-update start (${mode})"`,
+    tidyLeftovers(project),
     `if ${first} && ${base} up -d --force-recreate ${q(service)}; then echo "== done"; else echo "== FAILED, the running version was left alone"; fi`,
   ].join("\n");
 }
@@ -43,6 +52,7 @@ export function applyScript({ project, file, service, logFile }) {
     "sleep 3",
     `exec >> ${q(logFile)} 2>&1`,
     `echo "== $(date -u +%FT%TZ) apply compose changes"`,
+    tidyLeftovers(project),
     `if ${up}; then echo "== done"; else`,
     `  echo "== FAILED, putting the previous compose file back"`,
     `  cp ${q(file + ".prev")} ${q(file)}`,
